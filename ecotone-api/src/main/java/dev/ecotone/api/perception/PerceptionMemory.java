@@ -1,0 +1,162 @@
+package dev.ecotone.api.perception;
+
+import dev.ecotone.api.core.EcoId;
+import dev.ecotone.api.core.EcoMath;
+
+import java.util.Optional;
+import java.util.function.Consumer;
+
+/**
+ * Memoria a corto plazo de una criatura. Tiene un numero fijo de huecos, asi que nunca crece ni
+ * crea basura. Cada recuerdo pierde confianza con el tiempo (vida media) y, cuando la memoria esta
+ * llena, un estimulo nuevo sustituye al recuerdo mas debil si es mas fuerte que el.
+ */
+public final class PerceptionMemory {
+    /** Ticks por segundo de Minecraft. */
+    private static final float TICKS_PER_SECOND = 20f;
+    /** Por debajo de esta confianza un recuerdo cuenta como olvidado. */
+    public static final float FORGET_THRESHOLD = 0.02f;
+
+    private final Entry[] entries;
+    private final float halfLifeSeconds;
+
+    /**
+     * @param capacity        cuantos recuerdos caben a la vez
+     * @param halfLifeSeconds segundos en que un recuerdo pierde la mitad de su confianza
+     */
+    public PerceptionMemory(int capacity, float halfLifeSeconds) {
+        if (capacity <= 0) throw new IllegalArgumentException("capacity debe ser mayor que 0");
+        this.entries = new Entry[capacity];
+        for (int i = 0; i < capacity; i++) entries[i] = new Entry();
+        this.halfLifeSeconds = halfLifeSeconds;
+    }
+
+    /** Guarda o refresca un estimulo. Devuelve false si no habia sitio y era demasiado debil. */
+    public boolean remember(Stimulus s) {
+        long now = s.gameTime();
+        Entry target = null;
+        Entry weakest = null;
+        float weakestConfidence = Float.MAX_VALUE;
+        for (Entry e : entries) {
+            if (e.used && e.sourceKey == s.sourceKey() && e.kind.equals(s.kind())) {
+                target = e;
+                break;
+            }
+            float c = e.used ? confidence(e, now) : -1f;
+            if (c < weakestConfidence) {
+                weakestConfidence = c;
+                weakest = e;
+            }
+        }
+        if (target == null) {
+            if (weakest == null || weakestConfidence > s.intensity()) return false;
+            weakest.set(s, s.intensity());
+            return true;
+        }
+        // Ya lo conociamos: se actualiza la posicion y se conserva la confianza mayor.
+        target.set(s, Math.max(confidence(target, now), s.intensity()));
+        return true;
+    }
+
+    /** Confianza actual de un recuerdo (0 a 1). */
+    private float confidence(Entry e, long now) {
+        if (!e.used) return 0f;
+        float elapsedSeconds = Math.max(0L, now - e.lastTime) / TICKS_PER_SECOND;
+        return e.intensity * EcoMath.halfLifeFactor(elapsedSeconds, halfLifeSeconds);
+    }
+
+    /** El recuerdo mas fuerte de un tipo, si queda alguno sin olvidar. */
+    public Optional<Memory> strongest(EcoId kind, long now) {
+        Entry best = null;
+        float bestConfidence = FORGET_THRESHOLD;
+        for (Entry e : entries) {
+            if (!e.used || !e.kind.equals(kind)) continue;
+            float c = confidence(e, now);
+            if (c > bestConfidence) {
+                bestConfidence = c;
+                best = e;
+            }
+        }
+        return best == null ? Optional.empty() : Optional.of(best.toMemory(bestConfidence));
+    }
+
+    /** Confianza del recuerdo mas fuerte de un tipo, o 0. Sin crear objetos: util en consideraciones. */
+    public float strongestConfidence(EcoId kind, long now) {
+        float best = 0f;
+        for (Entry e : entries) {
+            if (e.used && e.kind.equals(kind)) best = Math.max(best, confidence(e, now));
+        }
+        return best < FORGET_THRESHOLD ? 0f : best;
+    }
+
+    /** Cuantos recuerdos vivos hay de un tipo. */
+    public int count(EcoId kind, long now) {
+        int n = 0;
+        for (Entry e : entries) {
+            if (e.used && e.kind.equals(kind) && confidence(e, now) >= FORGET_THRESHOLD) n++;
+        }
+        return n;
+    }
+
+    /** Recorre los recuerdos vivos. */
+    public void forEach(long now, Consumer<Memory> action) {
+        for (Entry e : entries) {
+            if (!e.used) continue;
+            float c = confidence(e, now);
+            if (c >= FORGET_THRESHOLD) action.accept(e.toMemory(c));
+        }
+    }
+
+    /** Libera los huecos de recuerdos ya olvidados. */
+    public void prune(long now) {
+        for (Entry e : entries) {
+            if (e.used && confidence(e, now) < FORGET_THRESHOLD) e.used = false;
+        }
+    }
+
+    /** Olvida todo lo que venga de un origen (por ejemplo, una entidad que ha muerto). */
+    public void forgetSource(long sourceKey) {
+        for (Entry e : entries) {
+            if (e.used && e.sourceKey == sourceKey) e.used = false;
+        }
+    }
+
+    public void clear() {
+        for (Entry e : entries) e.used = false;
+    }
+
+    public int capacity() {
+        return entries.length;
+    }
+
+    /** Copia de solo lectura de un recuerdo, con su confianza en el momento de la consulta. */
+    public record Memory(EcoId kind, long sourceKey, Sense sense, double x, double y, double z,
+                         float confidence, long lastTime) {
+    }
+
+    private static final class Entry {
+        boolean used;
+        EcoId kind;
+        long sourceKey;
+        Sense sense;
+        double x, y, z;
+        float intensity;
+        long lastTime;
+
+        void set(Stimulus s, float newIntensity) {
+            used = true;
+            kind = s.kind();
+            sourceKey = s.sourceKey();
+            sense = s.sense();
+            x = s.x();
+            y = s.y();
+            z = s.z();
+            intensity = EcoMath.clamp01(newIntensity);
+            lastTime = s.gameTime();
+        }
+
+        Memory toMemory(float confidence) {
+            return new Memory(kind, sourceKey, sense, x, y, z, confidence, lastTime);
+        }
+    }
+}

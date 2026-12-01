@@ -1,0 +1,41 @@
+# Ecotone
+
+Un ecotono es la zona donde se mezclan dos ecosistemas. Ecotone reemplaza la IA de las criaturas de Minecraft para que se comporten como animales de verdad. Van en manada o solas, forman cadenas alimenticias, se defienden y toleran a otras criaturas. Comen, beben, descansan, duermen, juegan y luchan. Sus animaciones reaccionan al entorno.
+
+Estado: programando el motor. El núcleo de Ecotone API compila y pasa sus pruebas; falta conectarlo a las criaturas del juego.
+
+## Compilar
+
+Es un solo proyecto Gradle con un subproyecto por mod. Desde esta carpeta:
+
+```
+gradlew build
+```
+
+Hace falta Java 21 o superior para arrancar Gradle (`JAVA_HOME`). Gradle descarga solo el Java 25 que pide Minecraft 26.3.
+
+Si un antivirus intercepta las conexiones HTTPS en Windows, Java no se fía de su certificado y Gradle no puede descargar nada. Solución: añadir esta línea a `C:\Users\<usuario>\.gradle\gradle.properties` (o pasarla con `-D` al ejecutar Gradle):
+
+```
+org.gradle.jvmargs=-Xmx2G -Djavax.net.ssl.trustStoreType=Windows-ROOT
+```
+
+## Mods del proyecto
+
+| Carpeta | Mod | Qué hace | Licencia prevista |
+| --- | --- | --- | --- |
+| `ecotone-api/` | Ecotone API | El motor: percepción, necesidades, decisión, memoria, formato de datapack y API para otros mods | LGPL-3.0 |
+| `ecotone-wildlife/` | Ecotone: Wildlife | Aplica el motor a las criaturas de Minecraft | GPL-3.0 |
+
+Las criaturas de otros mods tendrán compatibilidad opcional, mediante datapacks o addons. La idea es que la comunidad pueda crear sus propios addons y, con el tiempo, incluir soporte nativo para los mods más importantes.
+
+## Otras carpetas
+
+- `docs/`: diseño y decisiones.
+- `arte/`: modelos y texturas de Blockbench, en estilo Minecraft.
+- `referencias/`: material de inspiración. Nada de código ni assets ajenos.
+
+## Enlaces
+
+- Documento de diseño completo: (documento de diseño privado)
+- Guía general de proyectos: `../GUIA-GENERAL.md`

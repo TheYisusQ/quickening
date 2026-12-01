@@ -1,0 +1,21 @@
+# Decisiones de Ecotone
+
+Registro de lo que se ha decidido, de lo más nuevo a lo más antiguo.
+
+| Fecha | Decisión |
+| --- | --- |
+| 2026-12-01 | Base técnica: NeoForge 26.3.0.118 (estable, ya no beta), Java 25, ModDevGradle 2.0.149, Gradle 9.2.1. Un solo proyecto Gradle en `Ecotone/` con un subproyecto por mod. Paquete Java `dev.ecotone`. |
+| 2026-12-01 | El núcleo del motor es Java puro, sin dependencias de Minecraft: se prueba con JUnit y se podría pasar a Rust por partes. Solo la capa de integración toca NeoForge. |
+| 2026-12-01 | Las necesidades se guardan como presión de 0 (satisfecha) a 1 (urgente) y solo se actualizan cuando la criatura piensa, con el tiempo real transcurrido. |
+| 2026-12-01 | Mod de contenido: Ecotone: Wildlife. Licencias: LGPL-3.0 para Ecotone API y GPL-3.0 para Ecotone: Wildlife. |
+| 2026-12-01 | Nombre del proyecto: Ecotone. Motor: Ecotone API. El nombre del mod de contenido sigue pendiente; "Overworld" se descartó porque dejaría fuera al Nether y al End. |
+| 2026-12-01 | Dos mods: un motor (API) y un mod que aplica el comportamiento a las criaturas de Minecraft. Compatibilidad opcional con otros mods y código abierto. |
+| 2026-12-01 | Alcance inicial: solo animales. Los mobs hostiles se añadirán más adelante. |
+| 2026-12-01 | Estilo visual Minecraft: cubos, con más articulaciones. |
+| 2026-12-01 | Se intentará simular un ecosistema completo. Si cuesta demasiado en recursos, se buscarán alternativas. Se acepta que una especie desaparezca de una zona y que el ecosistema se adapte. |
+| 2026-12-01 | Se empieza en Java. Rust no se descarta para partes concretas donde haga falta. |
+| 2026-12-01 | Book of Dragons (All Rights Reserved) sirve solo como inspiración. No se copia código ni assets. |
+
+## Pendiente
+
+- Nada por ahora.
