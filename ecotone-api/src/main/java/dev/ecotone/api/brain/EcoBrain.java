@@ -37,6 +37,8 @@ public final class EcoBrain {
     private UtilityReasoner.Decision current;
     private long currentSince = -1L;
     private long lastUpdateTick = -1L;
+    /** Temporizador libre para el comportamiento en curso. Vuelve a 0 al cambiar de accion. */
+    private long actionTimer;
 
     public EcoBrain(SpeciesProfile species, NeedState needs, PerceptionMemory memory, Personality personality) {
         this.species = species;
@@ -76,6 +78,7 @@ public final class EcoBrain {
         EcoId newId = decision == null ? null : decision.id();
         if (newId == null ? currentId != null : !newId.equals(currentId)) {
             currentSince = now;
+            actionTimer = 0L;
         }
         current = decision;
         return decision;
@@ -95,6 +98,7 @@ public final class EcoBrain {
         if (current != null) {
             current = null;
             currentSince = now;
+            actionTimer = 0L;
         }
     }
 
@@ -109,6 +113,18 @@ public final class EcoBrain {
     /** Ticks que lleva con la accion actual. */
     public long ticksInCurrentAction(long now) {
         return currentSince < 0L ? 0L : now - currentSince;
+    }
+
+    /**
+     * Temporizador del comportamiento en curso: cada comportamiento lo usa como quiera (por ejemplo,
+     * el tick en que termina de comer). Vale 0 cada vez que empieza una accion nueva.
+     */
+    public long actionTimer() {
+        return actionTimer;
+    }
+
+    public void setActionTimer(long value) {
+        this.actionTimer = value;
     }
 
     public SpeciesProfile species() {

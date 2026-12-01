@@ -1,6 +1,7 @@
 package dev.ecotone.api;
 
 import com.mojang.logging.LogUtils;
+import dev.ecotone.api.world.EcotoneWorld;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
@@ -19,6 +20,7 @@ public final class EcotoneApiMod {
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public EcotoneApiMod(IEventBus modBus, ModContainer container) {
+        EcotoneWorld.init(modBus);
         modBus.addListener(this::onLoadComplete);
     }
 

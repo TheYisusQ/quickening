@@ -34,6 +34,8 @@ neoForge {
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
         configureEach {
+            // Todos los mods comparten la misma carpeta de pruebas (y su eula.txt)
+            gameDirectory = rootProject.file('run')
             systemProperty 'forge.logging.markers', 'REGISTRIES'
             logLevel = org.slf4j.event.Level.DEBUG
         }

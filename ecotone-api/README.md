@@ -9,7 +9,7 @@ El motor de IA de Ecotone. Por sí solo no cambia el juego: lo usan otros mods, 
 
 ## Estado
 
-Núcleo del motor terminado y probado (15 pruebas). Aún no está conectado a las criaturas del juego.
+Núcleo del motor terminado y probado (15 pruebas) y conectado al juego: cada criatura de una especie registrada tiene su cerebro guardado en el mundo, percibe lo que la rodea, decide y actúa. Probado en servidor con la oveja de Ecotone: Wildlife.
 
 ## Cómo está organizado
 
@@ -27,15 +27,22 @@ El núcleo es Java puro, sin nada de Minecraft. Así se prueba con pruebas norma
 | `schedule` | Nivel de detalle: las criaturas lejanas piensan menos y cada una en un tick distinto |
 | `species` | Perfil de especie: vida social, sentidos, ritmos de necesidades y acciones |
 
-`EcotoneApiMod` es la única clase que toca NeoForge por ahora: congela los registros al terminar la carga.
+La conexión con Minecraft está en `world`:
+
+| Clase | Qué hace |
+| --- | --- |
+| `EcotoneSpecies` / `SpeciesBinding` | Qué tipos de entidad controla Ecotone, con qué perfil, cómo clasifican a los demás y qué IA original conservan |
+| `CreatureState` | Lo que se guarda en cada criatura (necesidades, personalidad) |
+| `CreatureTicker` | Cada tick: decide quién piensa, percepción por vista, oído y olfato, decisión y comportamiento. Un golpe hace pensar al momento |
+| `behavior.Behaviors` | Comportamientos genéricos: quieta, pasear, huir, descansar, dormir y buscar a los suyos |
+| `EcotoneCommands` | `/ecotone inspect` y `/ecotone setneed` para depurar |
 
 ## Próximo paso
 
-1. Adjuntar un `EcoBrain` a cada criatura (data attachments de NeoForge) y guardarlo en el mundo.
-2. Percepción real en el mundo usando la cuadrícula espacial.
-3. Comportamientos que ejecutan cada acción (moverse, comer, huir, dormir).
-4. Cargar perfiles de especie desde JSON en datapacks.
-5. Herramienta de depuración para ver en el juego qué piensa cada criatura.
+1. Cargar perfiles de especie desde JSON en datapacks.
+2. Beber agua y buscar refugio (percepción de bloques).
+3. Manadas con líder y caza (cadenas alimenticias).
+4. Medir el rendimiento con spark con cientos de criaturas.
 
 ## Compilar
 

@@ -4,6 +4,7 @@ Registro de lo que se ha decidido, de lo más nuevo a lo más antiguo.
 
 | Fecha | Decisión |
 | --- | --- |
+| 2026-12-01 | Las especies conservan de la IA original solo nadar, criar, seguir al jugador con comida y seguir a los padres, hasta que Ecotone tenga sus versiones. Todos los mods comparten la carpeta de pruebas `Ecotone/run`. |
 | 2026-12-01 | Base técnica: NeoForge 26.3.0.118 (estable, ya no beta), Java 25, ModDevGradle 2.0.149, Gradle 9.2.1. Un solo proyecto Gradle en `Ecotone/` con un subproyecto por mod. Paquete Java `dev.ecotone`. |
 | 2026-12-01 | El núcleo del motor es Java puro, sin dependencias de Minecraft: se prueba con JUnit y se podría pasar a Rust por partes. Solo la capa de integración toca NeoForge. |
 | 2026-12-01 | Las necesidades se guardan como presión de 0 (satisfecha) a 1 (urgente) y solo se actualizan cuando la criatura piensa, con el tiempo real transcurrido. |

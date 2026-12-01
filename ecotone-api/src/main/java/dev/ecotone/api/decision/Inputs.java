@@ -29,6 +29,16 @@ public final class Inputs {
         return ctx -> ctx.memory().strongestConfidence(kind, ctx.gameTime()) > 0f ? 1f : 0f;
     }
 
+    /**
+     * Cercania del recuerdo mas fuerte de un tipo: 1 encima, 0 a {@code range} bloques o mas lejos,
+     * o si no recuerda ninguno.
+     */
+    public static Input proximity(EcoId kind, float range) {
+        return ctx -> ctx.memory().strongest(kind, ctx.gameTime())
+                .map(m -> 1f - (float) Math.min(1.0, ctx.distanceTo(m.x(), m.y(), m.z()) / range))
+                .orElse(0f);
+    }
+
     /** Hora del dia (ver {@link DecisionContext#dayTime()}). */
     public static Input dayTime() {
         return DecisionContext::dayTime;

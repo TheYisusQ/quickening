@@ -12,4 +12,4 @@ plugins {
 rootProject.name = 'ecotone'
 
 include 'ecotone-api'
-// include 'ecotone-wildlife'  // se activa cuando empiece Ecotone: Wildlife
+include 'ecotone-wildlife'

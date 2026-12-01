@@ -2,7 +2,7 @@
 
 Un ecotono es la zona donde se mezclan dos ecosistemas. Ecotone reemplaza la IA de las criaturas de Minecraft para que se comporten como animales de verdad. Van en manada o solas, forman cadenas alimenticias, se defienden y toleran a otras criaturas. Comen, beben, descansan, duermen, juegan y luchan. Sus animaciones reaccionan al entorno.
 
-Estado: programando el motor. El núcleo de Ecotone API compila y pasa sus pruebas; falta conectarlo a las criaturas del juego.
+Estado: el motor funciona en el juego. Ecotone: Wildlife ya controla la oveja (pasta, pasea, descansa, duerme, busca a su rebaño y huye). Faltan lobo, conejo, vaca y zorro.
 
 ## Compilar
 
