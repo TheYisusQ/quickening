@@ -20,7 +20,9 @@ public final class EcotoneWorld {
         NeoForge.EVENT_BUS.addListener(CreatureTicker::onJoinLevel);
         NeoForge.EVENT_BUS.addListener(CreatureTicker::onEntityTick);
         NeoForge.EVENT_BUS.addListener(CreatureTicker::onIncomingDamage);
+        NeoForge.EVENT_BUS.addListener(CreatureTicker::onDeath);
         NeoForge.EVENT_BUS.addListener(EcotoneCommands::register);
+        NeoForge.EVENT_BUS.addListener(dev.ecotone.api.data.SpeciesReloadListener::register);
     }
 
     /** El cerebro de una entidad, si Ecotone la controla. */

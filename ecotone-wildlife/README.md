@@ -3,16 +3,19 @@
 Aplica el motor Ecotone API a las criaturas de Minecraft.
 
 - **Mod ID:** `ecotone_wildlife`
-- **Versión:** 0.1.0+26.3
+- **Versión:** 0.2.0+26.3
 - **Licencia:** GPL-3.0 (texto en `COPYING`)
 - **Paquete Java:** `dev.ecotone.wildlife`
-- **Necesita:** Ecotone API 0.1.x
+- **Necesita:** Ecotone API de la misma versión
 
 ## Estado
 
-Primera especie: la **oveja**. Pasta cuando tiene hambre (la hierba se vuelve tierra y le crece la lana, como en el juego original), pasea de día, descansa, duerme de noche, busca a su rebaño y huye de los monstruos y de quien la golpea. Conserva de la IA original solo nadar, criar, seguir al jugador con trigo y seguir a sus padres.
+Las especies se definen en JSON, en `src/main/resources/data/ecotone_wildlife/ecotone/species/`:
 
-Faltan lobo, conejo, vaca y zorro.
+- **Oveja** (`sheep.json`): pasta cuando tiene hambre (la hierba se vuelve tierra y le crece la lana), pasea de día, descansa, duerme de noche, busca a su rebaño y huye de lobos y monstruos. Se avisan entre ellas del peligro.
+- **Lobo** (`wolf.json`): manada que sigue al más dominante; con hambre explora, caza ovejas, conejos y zorros, y comparte la presa con los que están cerca. Los domesticados conservan su IA original.
+
+Faltan conejo, vaca y zorro.
 
 ## Probar
 

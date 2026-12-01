@@ -1,0 +1,112 @@
+package dev.ecotone.api.data;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.ecotone.api.core.EcoId;
+import dev.ecotone.api.decision.DecisionContext;
+import dev.ecotone.api.decision.Input;
+import dev.ecotone.api.decision.Inputs;
+import dev.ecotone.api.personality.Trait;
+import dev.ecotone.api.world.PackLogic;
+import dev.ecotone.api.world.WorldDecisionContext;
+
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * Entradas que se pueden escribir en JSON. Cada una tiene un {@code "type"} y sus campos:
+ *
+ * <pre>
+ * {"type": "need", "need": "ecotone:hunger"}
+ * {"type": "trait", "trait": "boldness"}
+ * {"type": "stimulus", "kind": "ecotone:threat"}      confianza del recuerdo mas fuerte
+ * {"type": "knows", "kind": "ecotone:prey"}           1 si recuerda alguno
+ * {"type": "proximity", "kind": "ecotone:threat", "range": 16}
+ * {"type": "night"} / {"type": "day_time"}
+ * {"type": "constant", "value": 0.5}
+ * {"type": "is_current", "action": "ecotone:hunt"}
+ * {"type": "leader_far", "range": 16}                 lejos del lider de la manada (0 si es el lider)
+ * </pre>
+ */
+public sealed interface InputSpec extends Input {
+    String type();
+
+    record Need(EcoId need) implements InputSpec {
+        public String type() { return "need"; }
+        public float read(DecisionContext ctx) { return ctx.needs().get(need); }
+    }
+
+    record TraitInput(Trait trait) implements InputSpec {
+        public String type() { return "trait"; }
+        public float read(DecisionContext ctx) { return ctx.personality().get(trait); }
+    }
+
+    record StimulusInput(EcoId kind) implements InputSpec {
+        public String type() { return "stimulus"; }
+        public float read(DecisionContext ctx) { return ctx.memory().strongestConfidence(kind, ctx.gameTime()); }
+    }
+
+    record Knows(EcoId kind) implements InputSpec {
+        public String type() { return "knows"; }
+        public float read(DecisionContext ctx) { return ctx.memory().strongestConfidence(kind, ctx.gameTime()) > 0f ? 1f : 0f; }
+    }
+
+    record Proximity(EcoId kind, float range) implements InputSpec {
+        public String type() { return "proximity"; }
+        public float read(DecisionContext ctx) { return Inputs.proximity(kind, range).read(ctx); }
+    }
+
+    record Night() implements InputSpec {
+        public String type() { return "night"; }
+        public float read(DecisionContext ctx) { return Inputs.night().read(ctx); }
+    }
+
+    record DayTime() implements InputSpec {
+        public String type() { return "day_time"; }
+        public float read(DecisionContext ctx) { return ctx.dayTime(); }
+    }
+
+    record Constant(float value) implements InputSpec {
+        public String type() { return "constant"; }
+        public float read(DecisionContext ctx) { return value; }
+    }
+
+    record IsCurrent(EcoId action) implements InputSpec {
+        public String type() { return "is_current"; }
+        public float read(DecisionContext ctx) { return action.equals(ctx.brain().currentActionId()) ? 1f : 0f; }
+    }
+
+    record LeaderFar(float range) implements InputSpec {
+        public String type() { return "leader_far"; }
+        public float read(DecisionContext ctx) {
+            if (!(ctx instanceof WorldDecisionContext w)) return 0f;
+            return PackLogic.leaderDistance(w.mob(), w.brain(), w.gameTime())
+                    .map(d -> (float) Math.min(1.0, Math.max(0.0, (d - 6.0) / range)))
+                    .orElse(0f);
+        }
+    }
+
+    Codec<Trait> TRAIT_CODEC = Codec.STRING.xmap(s -> Trait.valueOf(s.toUpperCase(Locale.ROOT)),
+            t -> t.name().toLowerCase(Locale.ROOT));
+
+    Map<String, MapCodec<? extends InputSpec>> TYPES = Map.of(
+            "need", RecordCodecBuilder.<Need>mapCodec(i -> i.group(EcoCodecs.ID.fieldOf("need").forGetter(Need::need)).apply(i, Need::new)),
+            "trait", RecordCodecBuilder.<TraitInput>mapCodec(i -> i.group(TRAIT_CODEC.fieldOf("trait").forGetter(TraitInput::trait)).apply(i, TraitInput::new)),
+            "stimulus", RecordCodecBuilder.<StimulusInput>mapCodec(i -> i.group(EcoCodecs.ID.fieldOf("kind").forGetter(StimulusInput::kind)).apply(i, StimulusInput::new)),
+            "knows", RecordCodecBuilder.<Knows>mapCodec(i -> i.group(EcoCodecs.ID.fieldOf("kind").forGetter(Knows::kind)).apply(i, Knows::new)),
+            "proximity", RecordCodecBuilder.<Proximity>mapCodec(i -> i.group(
+                    EcoCodecs.ID.fieldOf("kind").forGetter(Proximity::kind),
+                    Codec.FLOAT.optionalFieldOf("range", 16f).forGetter(Proximity::range)).apply(i, Proximity::new)),
+            "night", MapCodec.unit(new Night()),
+            "day_time", MapCodec.unit(new DayTime()),
+            "constant", RecordCodecBuilder.<Constant>mapCodec(i -> i.group(Codec.FLOAT.fieldOf("value").forGetter(Constant::value)).apply(i, Constant::new)),
+            "is_current", RecordCodecBuilder.<IsCurrent>mapCodec(i -> i.group(EcoCodecs.ID.fieldOf("action").forGetter(IsCurrent::action)).apply(i, IsCurrent::new)),
+            "leader_far", RecordCodecBuilder.<LeaderFar>mapCodec(i -> i.group(Codec.FLOAT.optionalFieldOf("range", 16f).forGetter(LeaderFar::range)).apply(i, LeaderFar::new)));
+
+    Codec<InputSpec> CODEC = Codec.STRING
+            .validate(t -> TYPES.containsKey(t) ? DataResult.success(t)
+                    : DataResult.error(() -> "Tipo de entrada desconocido: " + t + ". Validos: " + TYPES.keySet()))
+            .dispatch(InputSpec::type, TYPES::get);
+}

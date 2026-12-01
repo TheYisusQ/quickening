@@ -38,3 +38,6 @@ run/
 **/src/generated/**/.cache/
 repo/
 !**/src/**/repo/
+
+### Entregas (.jar por version, se guardan solo en local)
+entregas/

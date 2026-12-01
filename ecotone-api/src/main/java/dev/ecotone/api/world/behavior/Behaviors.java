@@ -5,6 +5,11 @@ import dev.ecotone.api.core.EcoId;
 import dev.ecotone.api.need.Needs;
 import dev.ecotone.api.perception.PerceptionMemory;
 import dev.ecotone.api.perception.StimulusKinds;
+import dev.ecotone.api.world.PackLogic;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.util.LandRandomPos;
 import net.minecraft.world.phys.Vec3;
@@ -28,6 +33,9 @@ public final class Behaviors {
     public static final EcoId REST = EcoId.of("rest");
     public static final EcoId SLEEP = EcoId.of("sleep");
     public static final EcoId SOCIALIZE = EcoId.of("socialize");
+    public static final EcoId EXPLORE = EcoId.of("explore");
+    public static final EcoId FOLLOW_LEADER = EcoId.of("follow_leader");
+    public static final EcoId HUNT = EcoId.of("hunt");
 
     /** Registra (o sustituye) el comportamiento de una accion. */
     public static void register(EcoId action, ActionBehavior behavior) {
@@ -42,9 +50,12 @@ public final class Behaviors {
         register(IDLE, new Stay(Needs.FATIGUE, 1f / 60f));
         register(REST, new Stay(Needs.FATIGUE, 1f / 30f));
         register(SLEEP, new Stay(Needs.SLEEP, 1f / 120f));
-        register(WANDER, new Wander());
+        register(WANDER, new Wander(10, 1.0));
+        register(EXPLORE, new Wander(28, 1.15));
         register(FLEE, new Flee());
         register(SOCIALIZE, new Socialize());
+        register(FOLLOW_LEADER, new FollowLeader());
+        register(HUNT, new Hunt());
     }
 
     /** Quedarse quieta y recuperar una necesidad poco a poco. */
@@ -61,15 +72,18 @@ public final class Behaviors {
         }
     }
 
-    /** Pasear sin rumbo. */
-    public static final class Wander implements ActionBehavior {
+    /**
+     * Pasear sin rumbo ({@code wander}) o recorrer el territorio buscando algo ({@code explore},
+     * con distancias mas largas: un depredador con hambre que aun no ha visto presas).
+     */
+    public record Wander(int radius, double speed) implements ActionBehavior {
         @Override
         public Status tick(PathfinderMob mob, EcoBrain brain, long gameTime, float seconds) {
             brain.needs().add(Needs.FATIGUE, seconds / 400f);
             if (mob.getNavigation().isDone()) {
-                Vec3 target = LandRandomPos.getPos(mob, 10, 7);
+                Vec3 target = LandRandomPos.getPos(mob, radius, 7);
                 if (target == null) return Status.FAILURE;
-                mob.getNavigation().moveTo(target.x, target.y, target.z, 1.0);
+                mob.getNavigation().moveTo(target.x, target.y, target.z, speed);
             }
             return Status.RUNNING;
         }
@@ -89,7 +103,11 @@ public final class Behaviors {
             if (mob.distanceToSqr(from) > safe * safe) return Status.SUCCESS;
             if (mob.getNavigation().isDone() || mob.distanceToSqr(from) < 36.0) {
                 Vec3 away = LandRandomPos.getPosAway(mob, 16, 7, from);
-                if (away != null) mob.getNavigation().moveTo(away.x, away.y, away.z, 1.6);
+                if (away != null) {
+                    // Cuanto mas cansada, mas despacio: asi un depredador puede alcanzarla.
+                    double speed = 1.6 - 0.6 * brain.needs().get(Needs.FATIGUE);
+                    mob.getNavigation().moveTo(away.x, away.y, away.z, speed);
+                }
             }
             return Status.RUNNING;
         }
@@ -109,6 +127,56 @@ public final class Behaviors {
                 return brain.needs().get(Needs.SOCIAL) <= 0f ? Status.SUCCESS : Status.RUNNING;
             }
             if (mob.getNavigation().isDone()) mob.getNavigation().moveTo(k.x(), k.y(), k.z(), 1.0);
+            return Status.RUNNING;
+        }
+    }
+
+    /** Ir detras del lider de la manada (ver {@link PackLogic}). */
+    public static final class FollowLeader implements ActionBehavior {
+        @Override
+        public Status tick(PathfinderMob mob, EcoBrain brain, long gameTime, float seconds) {
+            Entity leader = PackLogic.findLeader(mob, brain, gameTime);
+            if (leader == null) return Status.FAILURE;
+            if (mob.distanceToSqr(leader) < 36.0) {
+                mob.getNavigation().stop();
+                brain.needs().satisfy(Needs.SOCIAL, seconds / 30f);
+                return Status.SUCCESS;
+            }
+            if (mob.getNavigation().isDone()) mob.getNavigation().moveTo(leader, 1.1);
+            return Status.RUNNING;
+        }
+    }
+
+    /**
+     * Cazar la presa mas fuerte que recuerda: perseguirla a la carrera y morderla cuando esta a su
+     * alcance. Al matarla se alimenta (ver {@code CreatureTicker}). No depende de la IA original,
+     * asi que sirve para cualquier especie que pueda atacar.
+     */
+    public static final class Hunt implements ActionBehavior {
+        /** Ticks entre mordiscos. */
+        private static final long ATTACK_COOLDOWN = 20L;
+        private static final double CHASE_SPEED = 1.5;
+
+        @Override
+        public Status tick(PathfinderMob mob, EcoBrain brain, long gameTime, float seconds) {
+            Optional<PerceptionMemory.Memory> prey = brain.memory().strongest(StimulusKinds.PREY, gameTime);
+            if (prey.isEmpty()) return Status.FAILURE;
+            Entity target = mob.level().getEntity((int) prey.get().sourceKey());
+            if (!(target instanceof LivingEntity living) || !living.isAlive()) {
+                brain.memory().forgetSource(prey.get().sourceKey());
+                return Status.FAILURE;
+            }
+            brain.needs().add(Needs.FATIGUE, seconds / 90f);
+            mob.getLookControl().setLookAt(living, 30f, 30f);
+            if (mob.isWithinMeleeAttackRange(living)) {
+                if (gameTime >= brain.actionTimer() && mob.level() instanceof ServerLevel server) {
+                    mob.swingForAttack(InteractionHand.MAIN_HAND);
+                    mob.doHurtTarget(server, living);
+                    brain.setActionTimer(gameTime + ATTACK_COOLDOWN);
+                }
+            } else {
+                mob.getNavigation().moveTo(living, CHASE_SPEED);
+            }
             return Status.RUNNING;
         }
     }

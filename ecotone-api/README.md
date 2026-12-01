@@ -3,13 +3,13 @@
 El motor de IA de Ecotone. Por sí solo no cambia el juego: lo usan otros mods, como Ecotone: Wildlife, para dar comportamiento a las criaturas.
 
 - **Mod ID:** `ecotone_api`
-- **Versión:** 0.1.0+26.3 (Minecraft 26.3, NeoForge 26.3.0.118, Java 25)
+- **Versión:** 0.2.0+26.3 (Minecraft 26.3, NeoForge 26.3.0.118, Java 25)
 - **Licencia:** LGPL-3.0 (textos en `COPYING` y `COPYING.LESSER`)
 - **Paquete Java:** `dev.ecotone.api`
 
 ## Estado
 
-Núcleo del motor terminado y probado (15 pruebas) y conectado al juego: cada criatura de una especie registrada tiene su cerebro guardado en el mundo, percibe lo que la rodea, decide y actúa. Probado en servidor con la oveja de Ecotone: Wildlife.
+Núcleo del motor terminado y probado (17 pruebas) y conectado al juego: cada criatura de una especie registrada tiene su cerebro guardado en el mundo, percibe lo que la rodea, decide y actúa. Probado en servidor con la oveja de Ecotone: Wildlife.
 
 ## Cómo está organizado
 
@@ -34,15 +34,19 @@ La conexión con Minecraft está en `world`:
 | `EcotoneSpecies` / `SpeciesBinding` | Qué tipos de entidad controla Ecotone, con qué perfil, cómo clasifican a los demás y qué IA original conservan |
 | `CreatureState` | Lo que se guarda en cada criatura (necesidades, personalidad) |
 | `CreatureTicker` | Cada tick: decide quién piensa, percepción por vista, oído y olfato, decisión y comportamiento. Un golpe hace pensar al momento |
-| `behavior.Behaviors` | Comportamientos genéricos: quieta, pasear, huir, descansar, dormir y buscar a los suyos |
+| `behavior.Behaviors` | Comportamientos genéricos: quieta, pasear, explorar, huir, descansar, dormir, buscar a los suyos, seguir al líder y cazar |
+| `PackLogic` | Vida en grupo: líder de la manada (el más dominante) y avisos de amenazas y presas entre los suyos |
 | `EcotoneCommands` | `/ecotone inspect` y `/ecotone setneed` para depurar |
+
+## Especies en JSON
+
+Cada especie es un archivo `data/<espacio>/ecotone/species/<nombre>.json` en un datapack o en el jar de un mod. Se recarga con `/reload` y sustituye a la registrada en código para la misma entidad. Formato en `data/SpeciesFile.java` y `data/InputSpec.java`; ejemplos completos en Ecotone: Wildlife.
 
 ## Próximo paso
 
-1. Cargar perfiles de especie desde JSON en datapacks.
-2. Beber agua y buscar refugio (percepción de bloques).
-3. Manadas con líder y caza (cadenas alimenticias).
-4. Medir el rendimiento con spark con cientos de criaturas.
+1. Beber agua y buscar refugio (percepción de bloques).
+2. Conejo, vaca y zorro.
+3. Medir el rendimiento con spark con cientos de criaturas.
 
 ## Compilar
 

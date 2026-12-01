@@ -53,8 +53,12 @@ public final class PerceptionMemory {
             weakest.set(s, s.intensity());
             return true;
         }
-        // Ya lo conociamos: se actualiza la posicion y se conserva la confianza mayor.
-        target.set(s, Math.max(confidence(target, now), s.intensity()));
+        // Ya lo conociamos: se actualiza la posicion y se conserva la confianza mayor. Si la nueva
+        // noticia es mas debil (un aviso oido de otro), se mantiene el sentido por el que se percibio.
+        float current = confidence(target, now);
+        Sense keptSense = current > s.intensity() ? target.sense : s.sense();
+        target.set(s, Math.max(current, s.intensity()));
+        target.sense = keptSense;
         return true;
     }
 

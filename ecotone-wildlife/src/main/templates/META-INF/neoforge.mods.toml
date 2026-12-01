@@ -26,6 +26,6 @@ Da comportamiento realista a las criaturas de Minecraft usando el motor Ecotone 
 [[dependencies.${mod_id}]]
     modId="ecotone_api"
     type="required"
-    versionRange="[0.1.0,0.2.0)"
+    versionRange="[${mod_version},)"
     ordering="AFTER"
     side="BOTH"

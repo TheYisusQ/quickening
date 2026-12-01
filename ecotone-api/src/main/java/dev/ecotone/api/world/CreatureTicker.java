@@ -15,10 +15,12 @@ import dev.ecotone.api.world.behavior.Behaviors;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
@@ -53,9 +55,11 @@ public final class CreatureTicker {
         if (event.getLevel().isClientSide() || !(event.getEntity() instanceof PathfinderMob mob)) return;
         Optional<SpeciesBinding> binding = EcotoneSpecies.get(mob.getType());
         if (binding.isEmpty()) return;
+        if (isIgnoredTame(mob, binding.get())) return;
         CreatureState state = mob.getData(EcotoneAttachments.CREATURE);
         if (!state.vanillaAiRemoved()) {
-            mob.goalSelector.removeAllGoals(binding.get().keepVanillaGoal().negate());
+            SpeciesBinding.VanillaAi ai = binding.get().vanillaAi();
+            mob.goalSelector.removeAllGoals(goal -> !ai.keeps(goal));
             state.setVanillaAiRemoved();
         }
     }
@@ -82,11 +86,23 @@ public final class CreatureTicker {
         think(mob, state, brain, now);
     }
 
-    private static void think(PathfinderMob mob, CreatureState state, EcoBrain brain, long now) {
+    /** Las criaturas domesticadas siguen con su IA de siempre si la especie lo pide. */
+    private static boolean isIgnoredTame(PathfinderMob mob, SpeciesBinding binding) {
+        return binding.ignoreTamed() && mob instanceof TamableAnimal t && t.isTame();
+    }
+
+    private static void think(PathfinderMob mob, CreatureState state, EcoBrain current, long now) {
         SpeciesBinding binding = EcotoneSpecies.get(mob.getType()).orElse(null);
-        if (binding == null) return;
+        if (binding == null || isIgnoredTame(mob, binding)) return;
+        if (current.species() != binding.profile()) {
+            // La especie cambio (por ejemplo, con /reload): se rehace el cerebro conservando lo importante.
+            state.rebind(binding.profile());
+        }
+        final EcoBrain brain = state.brain();
+        if (brain == null) return;
         perceive(mob, brain, binding, now);
         updateSafety(brain, now);
+        PackLogic.shareWithGroup(mob, brain, now);
 
         EcoId before = brain.currentActionId();
         float dayTime = dayTime(mob.level());
@@ -162,7 +178,32 @@ public final class CreatureTicker {
                     attacker.getX(), attacker.getY(), attacker.getZ(), 1f, now));
         }
         brain.needs().set(Needs.SAFETY, 1f);
+        PackLogic.shareWithGroup(mob, brain, now);
         state.markUrgent();
+    }
+
+    /** Fraccion del hambre que quita una presa al cazador; los suyos cercanos comen algo menos. */
+    private static final float KILL_MEAL = 0.6f;
+    private static final float SHARED_MEAL = 0.4f;
+
+    /** Cuando una criatura de Ecotone mata a una de sus presas, come; su manada cercana tambien. */
+    static void onDeath(LivingDeathEvent event) {
+        if (event.getEntity().level().isClientSide()) return;
+        if (!(event.getSource().getEntity() instanceof PathfinderMob killer)) return;
+        EcoBrain brain = EcotoneWorld.brainOf(killer).orElse(null);
+        SpeciesBinding binding = EcotoneSpecies.get(killer.getType()).orElse(null);
+        if (brain == null || binding == null) return;
+        if (!StimulusKinds.PREY.equals(binding.classifier().classify(killer, event.getEntity()))) return;
+        long now = killer.level().getGameTime();
+        brain.needs().satisfy(Needs.HUNGER, KILL_MEAL);
+        brain.memory().forgetSource(event.getEntity().getId());
+        for (Entity kin : PackLogic.kinInMemory(killer, brain, now)) {
+            if (kin.distanceToSqr(killer) > 16 * 16) continue;
+            EcotoneWorld.brainOf(kin).ifPresent(b -> {
+                b.needs().satisfy(Needs.HUNGER, SHARED_MEAL);
+                b.memory().forgetSource(event.getEntity().getId());
+            });
+        }
     }
 
     /** Hora del dia de 0 a 1 (0 amanecer, 0.25 mediodia). */

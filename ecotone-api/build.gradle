@@ -46,6 +46,12 @@ neoForge {
             sourceSet(sourceSets.main)
         }
     }
+
+    // Las pruebas pueden usar clases de Minecraft (codecs, JSON...).
+    unitTest {
+        enable()
+        testedMod = mods."${mod_id}"
+    }
 }
 
 dependencies {

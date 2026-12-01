@@ -10,7 +10,11 @@ public final class Inputs {
 
     /** Presion de una necesidad (0 satisfecha, 1 urgente). */
     public static Input need(NeedType need) {
-        EcoId id = need.id();
+        return need(need.id());
+    }
+
+    /** Presion de una necesidad por su id (0 si no existe). */
+    public static Input need(EcoId id) {
         return ctx -> ctx.needs().get(id);
     }
 

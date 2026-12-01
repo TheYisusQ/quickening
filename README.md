@@ -2,7 +2,11 @@
 
 Un ecotono es la zona donde se mezclan dos ecosistemas. Ecotone reemplaza la IA de las criaturas de Minecraft para que se comporten como animales de verdad. Van en manada o solas, forman cadenas alimenticias, se defienden y toleran a otras criaturas. Comen, beben, descansan, duermen, juegan y luchan. Sus animaciones reaccionan al entorno.
 
-Estado: el motor funciona en el juego. Ecotone: Wildlife ya controla la oveja (pasta, pasea, descansa, duerme, busca a su rebaño y huye). Faltan lobo, conejo, vaca y zorro.
+Estado: versión 0.2.0. El motor funciona en el juego y Ecotone: Wildlife controla la oveja y el lobo (manada y caza). Faltan conejo, vaca y zorro.
+
+## Entregas
+
+`gradlew entregar` copia los .jar de la versión actual a `entregas/<versión>/` junto con `CHANGELOG.md`. Nunca sobrescribe: antes de cada entrega hay que subir `mod_version` en `gradle.properties`. Todos los mods llevan la misma versión.
 
 ## Compilar
 

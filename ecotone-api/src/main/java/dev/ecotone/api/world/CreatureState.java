@@ -23,7 +23,7 @@ import java.util.SplittableRandom;
  * mirar a su alrededor.
  */
 public final class CreatureState implements ValueIOSerializable {
-    private final @Nullable EcoBrain brain;
+    private @Nullable EcoBrain brain;
     private long lastBehaviorTick = -1L;
     private boolean urgent;
     private boolean vanillaAiRemoved;
@@ -38,6 +38,20 @@ public final class CreatureState implements ValueIOSerializable {
     /** El cerebro, o null si la entidad no es de una especie controlada por Ecotone. */
     public @Nullable EcoBrain brain() {
         return brain;
+    }
+
+    /**
+     * Cambia el perfil de especie (por ejemplo, tras {@code /reload}) conservando necesidades,
+     * personalidad y reloj. La memoria a corto plazo se pierde.
+     */
+    void rebind(dev.ecotone.api.species.SpeciesProfile profile) {
+        EcoBrain fresh = EcoBrain.create(profile, EcotoneRegistries.NEEDS, new SplittableRandom());
+        if (brain != null) {
+            fresh.needs().restore(brain.needs().snapshot());
+            fresh.setPersonality(brain.personality());
+            fresh.setLastUpdateTick(brain.lastUpdateTick());
+        }
+        brain = fresh;
     }
 
     /** Pide que piense en el proximo tick aunque no le toque (por ejemplo, tras recibir un golpe). */

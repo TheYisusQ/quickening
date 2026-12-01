@@ -2,3 +2,24 @@
 plugins {
     id 'net.neoforged.moddev' version '2.0.149' apply false
 }
+
+// Copia los .jar de todos los mods a entregas/<version>/ para probarlos en una instancia propia
+// del juego. Nunca sobrescribe: si esa version ya se entrego, falla y hay que subir mod_version.
+def entregaVersion = providers.gradleProperty('mod_version').get()
+def entregaDir = layout.projectDirectory.dir("entregas/${entregaVersion}")
+tasks.register('entregar', Copy) {
+    group = 'ecotone'
+    description = 'Copia los .jar de esta version a entregas/<version>/'
+    from(project(':ecotone-api').tasks.named('jar'))
+    from(project(':ecotone-wildlife').tasks.named('jar'))
+    from('CHANGELOG.md')
+    into(entregaDir)
+    def dirFile = entregaDir.asFile
+    def ver = entregaVersion
+    doFirst {
+        // Gradle crea la carpeta vacia antes de copiar, asi que se mira si ya tiene archivos
+        if (dirFile.list()?.length > 0) {
+            throw new GradleException("La version ${ver} ya se entrego. Sube mod_version en gradle.properties.")
+        }
+    }
+}
