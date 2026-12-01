@@ -41,5 +41,6 @@ Las criaturas de otros mods tendrán compatibilidad opcional, mediante datapacks
 
 ## Enlaces
 
+- Repositorio (privado): https://github.com/TheYisusQ/ecotone
 - Documento de diseño completo: (documento de diseño privado)
 - Guía general de proyectos: `../GUIA-GENERAL.md`
