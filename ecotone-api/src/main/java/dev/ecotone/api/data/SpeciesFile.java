@@ -7,6 +7,7 @@ import dev.ecotone.api.decision.ActionDefinition;
 import dev.ecotone.api.species.PerceptionProfile;
 import dev.ecotone.api.species.SocialMode;
 import dev.ecotone.api.species.SpeciesProfile;
+import dev.ecotone.api.world.BlockClassifier;
 import dev.ecotone.api.world.RelationClassifier;
 import dev.ecotone.api.world.SpeciesBinding;
 
@@ -30,7 +31,8 @@ import java.util.Map;
 public record SpeciesFile(EcoId entity, SocialMode social, PerceptionProfile perception,
                           Map<EcoId, Float> needRates, float personalitySpread,
                           SpeciesBinding.VanillaAi vanillaAi, boolean ignoreTamed,
-                          Map<String, EcoId> relations, List<ActionDefinition> actions) {
+                          Map<String, EcoId> relations, Map<String, EcoId> blockRelations,
+                          List<ActionDefinition> actions) {
 
     public static final Codec<SpeciesFile> CODEC = RecordCodecBuilder.create(i -> i.group(
             EcoCodecs.ID.fieldOf("entity").forGetter(SpeciesFile::entity),
@@ -41,6 +43,7 @@ public record SpeciesFile(EcoId entity, SocialMode social, PerceptionProfile per
             EcoCodecs.lowerEnum(SpeciesBinding.VanillaAi.class).optionalFieldOf("vanilla_ai", SpeciesBinding.VanillaAi.KEEP_BASIC).forGetter(SpeciesFile::vanillaAi),
             Codec.BOOL.optionalFieldOf("ignore_tamed", true).forGetter(SpeciesFile::ignoreTamed),
             Codec.unboundedMap(Codec.STRING, EcoCodecs.ID).optionalFieldOf("relations", Map.of()).forGetter(SpeciesFile::relations),
+            Codec.unboundedMap(Codec.STRING, EcoCodecs.ID).optionalFieldOf("block_relations", Map.of()).forGetter(SpeciesFile::blockRelations),
             EcoCodecs.ACTION.listOf().fieldOf("actions").forGetter(SpeciesFile::actions)
     ).apply(i, SpeciesFile::new));
 
@@ -51,6 +54,7 @@ public record SpeciesFile(EcoId entity, SocialMode social, PerceptionProfile per
                 .personalitySpread(personalitySpread);
         needRates.forEach(b::needRate);
         actions.forEach(b::action);
-        return new SpeciesBinding(b.build(), new RelationClassifier(relations), vanillaAi, ignoreTamed);
+        return new SpeciesBinding(b.build(), new RelationClassifier(relations), vanillaAi, ignoreTamed,
+                blockRelations.isEmpty() ? BlockClassifier.NONE : new BlockClassifier(blockRelations));
     }
 }

@@ -1,5 +1,20 @@
 # Cambios de Ecotone
 
+## 0.3.0 (1 de diciembre de 2026)
+
+Hacen falta los dos .jar de esta versión: `ecotone_api` y `ecotone_wildlife`. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.
+
+**Animales nuevos**
+- **Vaca:** como la oveja: rebaño, pasta, bebe, duerme de noche y huye de los lobos.
+- **Conejo:** vive en colonia, come plantas sueltas (no deja tierra), es muy asustadizo y huye de lobos, zorros, gatos y jugadores.
+- **Zorro:** solitario. Con hambre caza conejos y gallinas, y huye de lobos, osos polares y jugadores. Sigue durmiendo de día como en el juego original.
+
+**Agua**
+- Los animales tienen sed. Buscan agua con la vista, la recuerdan unos minutos y van a beber. Si no saben dónde hay, exploran.
+
+**Arreglos**
+- Un lobo domesticado recupera toda su IA original (también pasear solo).
+
 ## 0.2.0 (1 de diciembre de 2026)
 
 Primera versión para probar en una instancia propia del juego. Hacen falta los dos .jar: `ecotone_api` y `ecotone_wildlife`. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.
@@ -13,5 +28,5 @@ Primera versión para probar en una instancia propia del juego. Hacen falta los 
 - Comandos para ver qué piensa un animal: `/ecotone inspect <entidad>` y `/ecotone setneed <entidades> <necesidad> <0-1>`.
 
 **Limitaciones conocidas**
-- Las ovejas todavía no beben; los lobos domesticados ya no pasean solos cuando no siguen a su dueño.
+- Los lobos domesticados ya no pasean solos cuando no siguen a su dueño (arreglado en 0.3.0).
 - Las animaciones siguen siendo las de siempre.

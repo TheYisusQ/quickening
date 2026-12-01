@@ -25,16 +25,17 @@ import java.util.function.Predicate;
  * @param classifier  como clasifica a las demas entidades
  * @param vanillaAi   que hacer con la IA original de Minecraft
  * @param ignoreTamed si es true, las criaturas domesticadas (lobos con dueno...) siguen con su IA de siempre
+ * @param blocks      que bloques le interesan (agua, comida...)
  */
 public record SpeciesBinding(SpeciesProfile profile, EntityClassifier classifier, VanillaAi vanillaAi,
-                             boolean ignoreTamed) {
+                             boolean ignoreTamed, BlockClassifier blocks) {
 
     public EcoId id() {
         return profile.id();
     }
 
     public static SpeciesBinding of(SpeciesProfile profile) {
-        return new SpeciesBinding(profile, EntityClassifier.DEFAULT, VanillaAi.KEEP_BASIC, false);
+        return new SpeciesBinding(profile, EntityClassifier.DEFAULT, VanillaAi.KEEP_BASIC, false, BlockClassifier.NONE);
     }
 
     /** Que objetivos de IA de Minecraft se conservan cuando Ecotone toma el control. */

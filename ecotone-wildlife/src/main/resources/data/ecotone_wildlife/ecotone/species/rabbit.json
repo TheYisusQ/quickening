@@ -1,0 +1,286 @@
+{
+  "entity": "minecraft:rabbit",
+  "social": "colony",
+  "perception": {
+    "sight": 14,
+    "fov": 340,
+    "hearing": 18,
+    "smell": 10,
+    "memory": 12,
+    "memory_half_life": 30
+  },
+  "need_rates": {
+    "ecotone:hunger": 2.5,
+    "ecotone:thirst": 0.8,
+    "ecotone:social": 0.6,
+    "ecotone:play": 0
+  },
+  "vanilla_ai": "keep_basic",
+  "relations": {
+    "minecraft:wolf": "ecotone:threat",
+    "minecraft:fox": "ecotone:threat",
+    "minecraft:player": "ecotone:threat",
+    "minecraft:cat": "ecotone:threat",
+    "minecraft:ocelot": "ecotone:threat"
+  },
+  "block_relations": {
+    "minecraft:water": "ecotone:water"
+  },
+  "actions": [
+    {
+      "id": "ecotone:idle",
+      "weight": 0.15
+    },
+    {
+      "id": "ecotone:wander",
+      "weight": 0.3,
+      "considerations": [
+        {
+          "name": "actividad",
+          "input": {
+            "type": "trait",
+            "trait": "activity"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.6,
+            "y_shift": 0.4
+          }
+        },
+        {
+          "name": "de dia",
+          "input": {
+            "type": "night"
+          },
+          "curve": "inverse"
+        }
+      ]
+    },
+    {
+      "id": "ecotone_wildlife:nibble",
+      "weight": 1,
+      "inertia": 0.3,
+      "considerations": [
+        {
+          "name": "hambre",
+          "input": {
+            "type": "need",
+            "need": "ecotone:hunger"
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 1.5
+          }
+        },
+        {
+          "name": "tranquilo",
+          "input": {
+            "type": "need",
+            "need": "ecotone:safety"
+          },
+          "curve": "inverse"
+        }
+      ]
+    },
+    {
+      "id": "ecotone:drink",
+      "weight": 1.1,
+      "inertia": 0.3,
+      "considerations": [
+        {
+          "name": "sed",
+          "input": {
+            "type": "need",
+            "need": "ecotone:thirst"
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 1.5
+          }
+        },
+        {
+          "name": "sabe donde hay agua",
+          "input": {
+            "type": "knows",
+            "kind": "ecotone:water"
+          }
+        },
+        {
+          "name": "tranquilo",
+          "input": {
+            "type": "need",
+            "need": "ecotone:safety"
+          },
+          "curve": "inverse"
+        }
+      ]
+    },
+    {
+      "id": "ecotone:explore",
+      "weight": 0.7,
+      "considerations": [
+        {
+          "name": "sed",
+          "input": {
+            "type": "need",
+            "need": "ecotone:thirst"
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": 10,
+            "x_shift": 0.55
+          }
+        },
+        {
+          "name": "no sabe donde hay agua",
+          "input": {
+            "type": "knows",
+            "kind": "ecotone:water"
+          },
+          "curve": "inverse"
+        }
+      ]
+    },
+    {
+      "id": "ecotone:flee",
+      "weight": 3.5,
+      "inertia": 0.4,
+      "considerations": [
+        {
+          "name": "hay amenaza",
+          "input": {
+            "type": "knows",
+            "kind": "ecotone:threat"
+          }
+        },
+        {
+          "name": "amenaza",
+          "input": {
+            "type": "stimulus",
+            "kind": "ecotone:threat"
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": 15,
+            "x_shift": 0.35
+          }
+        },
+        {
+          "name": "cerca",
+          "input": {
+            "type": "proximity",
+            "kind": "ecotone:threat",
+            "range": 10
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": 8,
+            "x_shift": 0.2
+          }
+        },
+        {
+          "name": "miedo",
+          "input": {
+            "type": "trait",
+            "trait": "boldness"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": -0.4,
+            "y_shift": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "ecotone:rest",
+      "weight": 0.8,
+      "considerations": [
+        {
+          "name": "cansancio",
+          "input": {
+            "type": "need",
+            "need": "ecotone:fatigue"
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "ecotone:sleep",
+      "weight": 1,
+      "inertia": 0.5,
+      "considerations": [
+        {
+          "name": "sueno",
+          "input": {
+            "type": "need",
+            "need": "ecotone:sleep"
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 1.5
+          }
+        },
+        {
+          "name": "noche",
+          "input": {
+            "type": "night"
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": 10,
+            "x_shift": 0.6
+          }
+        },
+        {
+          "name": "tranquilo",
+          "input": {
+            "type": "need",
+            "need": "ecotone:safety"
+          },
+          "curve": "inverse"
+        }
+      ]
+    },
+    {
+      "id": "ecotone:socialize",
+      "weight": 0.4,
+      "considerations": [
+        {
+          "name": "soledad",
+          "input": {
+            "type": "need",
+            "need": "ecotone:social"
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 1.5
+          }
+        },
+        {
+          "name": "ve a los suyos",
+          "input": {
+            "type": "knows",
+            "kind": "ecotone:kin"
+          }
+        },
+        {
+          "name": "sociable",
+          "input": {
+            "type": "trait",
+            "trait": "sociability"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.6,
+            "y_shift": 0.4
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -33,6 +33,33 @@ public final class PerceptionMemory {
 
     /** Guarda o refresca un estimulo. Devuelve false si no habia sitio y era demasiado debil. */
     public boolean remember(Stimulus s) {
+        return remember(s, halfLifeSeconds);
+    }
+
+    /**
+     * Recuerda un lugar (agua, comida, refugio): dura mas que un recuerdo normal y, si ya recuerda
+     * un lugar del mismo tipo a menos de {@code mergeRadius} bloques, lo actualiza en vez de ocupar
+     * otro hueco. Asi un lago no llena la memoria con cada uno de sus bloques.
+     *
+     * @param halfLifeSeconds vida media de este recuerdo, normalmente varios minutos
+     */
+    public boolean rememberPlace(Stimulus s, float mergeRadius, float halfLifeSeconds) {
+        double r2 = (double) mergeRadius * mergeRadius;
+        for (Entry e : entries) {
+            if (!e.used || !e.kind.equals(s.kind())) continue;
+            double dx = e.x - s.x(), dy = e.y - s.y(), dz = e.z - s.z();
+            if (dx * dx + dy * dy + dz * dz <= r2) {
+                float current = confidence(e, s.gameTime());
+                long key = e.sourceKey;
+                e.set(s, Math.max(current, s.intensity()), halfLifeSeconds);
+                e.sourceKey = key;
+                return true;
+            }
+        }
+        return remember(s, halfLifeSeconds);
+    }
+
+    private boolean remember(Stimulus s, float entryHalfLife) {
         long now = s.gameTime();
         Entry target = null;
         Entry weakest = null;
@@ -50,14 +77,14 @@ public final class PerceptionMemory {
         }
         if (target == null) {
             if (weakest == null || weakestConfidence > s.intensity()) return false;
-            weakest.set(s, s.intensity());
+            weakest.set(s, s.intensity(), entryHalfLife);
             return true;
         }
         // Ya lo conociamos: se actualiza la posicion y se conserva la confianza mayor. Si la nueva
         // noticia es mas debil (un aviso oido de otro), se mantiene el sentido por el que se percibio.
         float current = confidence(target, now);
         Sense keptSense = current > s.intensity() ? target.sense : s.sense();
-        target.set(s, Math.max(current, s.intensity()));
+        target.set(s, Math.max(current, s.intensity()), Math.max(entryHalfLife, target.halfLife));
         target.sense = keptSense;
         return true;
     }
@@ -66,7 +93,7 @@ public final class PerceptionMemory {
     private float confidence(Entry e, long now) {
         if (!e.used) return 0f;
         float elapsedSeconds = Math.max(0L, now - e.lastTime) / TICKS_PER_SECOND;
-        return e.intensity * EcoMath.halfLifeFactor(elapsedSeconds, halfLifeSeconds);
+        return e.intensity * EcoMath.halfLifeFactor(elapsedSeconds, e.halfLife);
     }
 
     /** El recuerdo mas fuerte de un tipo, si queda alguno sin olvidar. */
@@ -146,8 +173,10 @@ public final class PerceptionMemory {
         double x, y, z;
         float intensity;
         long lastTime;
+        float halfLife;
 
-        void set(Stimulus s, float newIntensity) {
+        void set(Stimulus s, float newIntensity, float newHalfLife) {
+            halfLife = newHalfLife;
             used = true;
             kind = s.kind();
             sourceKey = s.sourceKey();

@@ -9,6 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.animal.sheep.Sheep;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -17,9 +18,19 @@ import net.neoforged.neoforge.event.EventHooks;
 /**
  * Pastar: buscar hierba cerca, ir hasta ella y comerla. Igual que la oveja original, la hierba
  * alta desaparece y el bloque de cesped se vuelve tierra (si las reglas del mundo lo permiten).
+ *
+ * <p>Con {@code eatsGrassBlocks = false} ({@code nibble}) solo come plantas sueltas, como un conejo,
+ * y no deja tierra.
  */
 public final class Graze implements ActionBehavior {
     public static final EcoId ID = EcoId.of(EcotoneWildlifeMod.MOD_ID, "graze");
+    public static final EcoId NIBBLE_ID = EcoId.of(EcotoneWildlifeMod.MOD_ID, "nibble");
+
+    private final boolean eatsGrassBlocks;
+
+    public Graze(boolean eatsGrassBlocks) {
+        this.eatsGrassBlocks = eatsGrassBlocks;
+    }
 
     /** Ticks que dura la animacion de comer (como en Minecraft). */
     private static final int EAT_TICKS = 40;
@@ -42,7 +53,8 @@ public final class Graze implements ActionBehavior {
 
         if (isEdibleHere(level, mob.blockPosition())) {
             mob.getNavigation().stop();
-            level.broadcastEntityEvent(mob, EAT_EVENT);
+            // El evento 10 solo significa "comer" para la oveja; en otras entidades es otra cosa.
+            if (mob instanceof Sheep) level.broadcastEntityEvent(mob, EAT_EVENT);
             brain.setActionTimer(gameTime + EAT_TICKS);
             return Status.RUNNING;
         }
@@ -54,18 +66,18 @@ public final class Graze implements ActionBehavior {
         return Status.RUNNING;
     }
 
-    private static boolean isEdibleHere(Level level, BlockPos feet) {
+    private boolean isEdibleHere(Level level, BlockPos feet) {
         return level.getBlockState(feet).is(BlockTags.EDIBLE_FOR_SHEEP)
-                || level.getBlockState(feet.below()).is(Blocks.GRASS_BLOCK);
+                || (eatsGrassBlocks && level.getBlockState(feet.below()).is(Blocks.GRASS_BLOCK));
     }
 
-    private static boolean eat(PathfinderMob mob, EcoBrain brain) {
+    private boolean eat(PathfinderMob mob, EcoBrain brain) {
         Level level = mob.level();
         BlockPos feet = mob.blockPosition();
         boolean grief = level instanceof ServerLevel server && EventHooks.canEntityGrief(server, mob);
         if (level.getBlockState(feet).is(BlockTags.EDIBLE_FOR_SHEEP)) {
             if (grief) level.destroyBlock(feet, false);
-        } else if (level.getBlockState(feet.below()).is(Blocks.GRASS_BLOCK)) {
+        } else if (eatsGrassBlocks && level.getBlockState(feet.below()).is(Blocks.GRASS_BLOCK)) {
             if (grief) {
                 level.levelEvent(2001, feet.below(), Block.getId(Blocks.GRASS_BLOCK.defaultBlockState()));
                 level.setBlock(feet.below(), Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
@@ -79,7 +91,7 @@ public final class Graze implements ActionBehavior {
     }
 
     /** Busca al azar un sitio con hierba donde ponerse. Devuelve la posicion de los pies. */
-    private static BlockPos findGrass(PathfinderMob mob) {
+    private BlockPos findGrass(PathfinderMob mob) {
         Level level = mob.level();
         BlockPos origin = mob.blockPosition();
         var random = mob.getRandom();

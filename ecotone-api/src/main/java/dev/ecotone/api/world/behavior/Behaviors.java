@@ -36,6 +36,7 @@ public final class Behaviors {
     public static final EcoId EXPLORE = EcoId.of("explore");
     public static final EcoId FOLLOW_LEADER = EcoId.of("follow_leader");
     public static final EcoId HUNT = EcoId.of("hunt");
+    public static final EcoId DRINK = EcoId.of("drink");
 
     /** Registra (o sustituye) el comportamiento de una accion. */
     public static void register(EcoId action, ActionBehavior behavior) {
@@ -56,6 +57,7 @@ public final class Behaviors {
         register(SOCIALIZE, new Socialize());
         register(FOLLOW_LEADER, new FollowLeader());
         register(HUNT, new Hunt());
+        register(DRINK, new Drink());
     }
 
     /** Quedarse quieta y recuperar una necesidad poco a poco. */
@@ -176,6 +178,41 @@ public final class Behaviors {
                 }
             } else {
                 mob.getNavigation().moveTo(living, CHASE_SPEED);
+            }
+            return Status.RUNNING;
+        }
+    }
+
+    /** Ir hasta el agua que recuerda y beber. */
+    public static final class Drink implements ActionBehavior {
+        private static final long DRINK_TICKS = 40L;
+        /** Cuanta sed quita un trago. */
+        private static final float SIP = 0.6f;
+
+        @Override
+        public Status tick(PathfinderMob mob, EcoBrain brain, long gameTime, float seconds) {
+            long drinkUntil = brain.actionTimer();
+            if (drinkUntil > 0L) {
+                if (gameTime < drinkUntil) return Status.RUNNING;
+                brain.needs().satisfy(Needs.THIRST, SIP);
+                return Status.SUCCESS;
+            }
+            Optional<PerceptionMemory.Memory> water = brain.memory().strongest(StimulusKinds.WATER, gameTime);
+            if (water.isEmpty()) return Status.FAILURE;
+            PerceptionMemory.Memory w = water.get();
+            double dx = mob.getX() - w.x(), dz = mob.getZ() - w.z();
+            boolean close = dx * dx + dz * dz < 2.5 * 2.5 && Math.abs(mob.getY() - w.y()) < 2.5;
+            if (close) {
+                mob.getNavigation().stop();
+                mob.getLookControl().setLookAt(w.x(), w.y(), w.z());
+                brain.setActionTimer(gameTime + DRINK_TICKS);
+                return Status.RUNNING;
+            }
+            if (mob.getNavigation().isDone()
+                    && !mob.getNavigation().moveTo(w.x(), w.y() + 1, w.z(), 1, 1.0)) {
+                // No hay camino: se olvida de esa agua y buscara otra.
+                brain.memory().forgetSource(w.sourceKey());
+                return Status.FAILURE;
             }
             return Status.RUNNING;
         }

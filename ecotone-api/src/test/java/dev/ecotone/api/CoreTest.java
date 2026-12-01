@@ -142,4 +142,19 @@ class CoreTest {
         }
         assertEquals(1000, total, "cada criatura piensa exactamente una vez cada 4 ticks");
     }
+
+    @Test
+    void placesMergeAndLastLonger() {
+        PerceptionMemory m = new PerceptionMemory(4, 10f);
+        // Un lago: diez bloques juntos ocupan un solo recuerdo.
+        for (int i = 0; i < 10; i++) {
+            m.rememberPlace(new Stimulus(StimulusKinds.WATER, 100 + i, Sense.SIGHT, i, 0, 0, 0.5f, 0), 8f, 300f);
+        }
+        assertEquals(1, m.count(StimulusKinds.WATER, 0));
+        // Otro lago lejos es otro recuerdo.
+        m.rememberPlace(new Stimulus(StimulusKinds.WATER, 200, Sense.SIGHT, 40, 0, 0, 0.5f, 0), 8f, 300f);
+        assertEquals(2, m.count(StimulusKinds.WATER, 0));
+        // Tras 2 minutos un recuerdo normal estaria olvidado; un lugar no.
+        assertTrue(m.strongest(StimulusKinds.WATER, 20 * 120).isPresent());
+    }
 }

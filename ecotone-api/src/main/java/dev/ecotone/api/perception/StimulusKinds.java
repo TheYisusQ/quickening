@@ -15,7 +15,7 @@ public final class StimulusKinds {
     public static final EcoId FOOD = EcoId.of("food");
     /** Una presa que la especie puede cazar. */
     public static final EcoId PREY = EcoId.of("prey");
-    /** Agua para beber. */
+    /** Agua para beber (normalmente un bloque). */
     public static final EcoId WATER = EcoId.of("water");
     /** Un miembro de la misma especie o de la manada. */
     public static final EcoId KIN = EcoId.of("kin");

@@ -72,6 +72,13 @@ public final class CreatureState implements ValueIOSerializable {
         return Math.min(s, 10f);
     }
 
+    /** Objetivos de IA originales que se quitaron, para devolverlos si la criatura se domestica. */
+    private final java.util.List<net.minecraft.world.entity.ai.goal.WrappedGoal> removedGoals = new java.util.ArrayList<>();
+
+    java.util.List<net.minecraft.world.entity.ai.goal.WrappedGoal> removedGoals() {
+        return removedGoals;
+    }
+
     boolean vanillaAiRemoved() {
         return vanillaAiRemoved;
     }

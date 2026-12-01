@@ -3,7 +3,7 @@
 Aplica el motor Ecotone API a las criaturas de Minecraft.
 
 - **Mod ID:** `ecotone_wildlife`
-- **Versión:** 0.2.0+26.3
+- **Versión:** 0.3.0+26.3
 - **Licencia:** GPL-3.0 (texto en `COPYING`)
 - **Paquete Java:** `dev.ecotone.wildlife`
 - **Necesita:** Ecotone API de la misma versión
@@ -12,10 +12,12 @@ Aplica el motor Ecotone API a las criaturas de Minecraft.
 
 Las especies se definen en JSON, en `src/main/resources/data/ecotone_wildlife/ecotone/species/`:
 
-- **Oveja** (`sheep.json`): pasta cuando tiene hambre (la hierba se vuelve tierra y le crece la lana), pasea de día, descansa, duerme de noche, busca a su rebaño y huye de lobos y monstruos. Se avisan entre ellas del peligro.
-- **Lobo** (`wolf.json`): manada que sigue al más dominante; con hambre explora, caza ovejas, conejos y zorros, y comparte la presa con los que están cerca. Los domesticados conservan su IA original.
+- **Oveja** (`sheep.json`) y **vaca** (`cow.json`): rebaño; pastan (la hierba se vuelve tierra), beben, pasean de día, duermen de noche y huyen de lobos y monstruos avisándose entre ellas.
+- **Conejo** (`rabbit.json`): colonia; come plantas sueltas y huye de lobos, zorros, gatos y jugadores.
+- **Lobo** (`wolf.json`): manada que sigue al más dominante; con hambre explora, caza ovejas, conejos y zorros, y comparte la presa. Los domesticados conservan su IA original.
+- **Zorro** (`fox.json`): solitario; caza conejos y gallinas y huye de lobos, osos polares y jugadores. Duerme de día con su IA original.
 
-Faltan conejo, vaca y zorro.
+Todos beben agua: la buscan con la vista, la recuerdan unos minutos y exploran si no saben dónde hay.
 
 ## Probar
 

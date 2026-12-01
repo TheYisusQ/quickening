@@ -10,7 +10,7 @@ import org.slf4j.Logger;
 
 /**
  * Ecotone: Wildlife. Aplica el motor Ecotone API a las criaturas de Minecraft.
- * Especies: oveja y lobo. Despues conejo, vaca y zorro.
+ * Especies: oveja, vaca, conejo, lobo y zorro.
  */
 @Mod(EcotoneWildlifeMod.MOD_ID)
 public final class EcotoneWildlifeMod {
@@ -18,7 +18,8 @@ public final class EcotoneWildlifeMod {
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public EcotoneWildlifeMod(IEventBus modBus, ModContainer container) {
-        Behaviors.register(Graze.ID, new Graze());
+        Behaviors.register(Graze.ID, new Graze(true));
+        Behaviors.register(Graze.NIBBLE_ID, new Graze(false));
         // Las especies (oveja, lobo...) estan en data/ecotone_wildlife/ecotone/species/*.json
         LOGGER.info("Ecotone: Wildlife cargado");
     }

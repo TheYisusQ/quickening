@@ -12,7 +12,9 @@ import dev.ecotone.api.schedule.ThinkScheduler;
 import dev.ecotone.api.species.PerceptionProfile;
 import dev.ecotone.api.world.behavior.ActionBehavior;
 import dev.ecotone.api.world.behavior.Behaviors;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ai.goal.WrappedGoal;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.TamableAnimal;
@@ -59,6 +61,9 @@ public final class CreatureTicker {
         CreatureState state = mob.getData(EcotoneAttachments.CREATURE);
         if (!state.vanillaAiRemoved()) {
             SpeciesBinding.VanillaAi ai = binding.get().vanillaAi();
+            for (WrappedGoal wrapped : mob.goalSelector.getAvailableGoals()) {
+                if (!ai.keeps(wrapped.getGoal())) state.removedGoals().add(wrapped);
+            }
             mob.goalSelector.removeAllGoals(goal -> !ai.keeps(goal));
             state.setVanillaAiRemoved();
         }
@@ -75,6 +80,9 @@ public final class CreatureTicker {
         CreatureState state = mob.getData(EcotoneAttachments.CREATURE);
         EcoBrain brain = state.brain();
         if (brain == null) return;
+
+        // Dormida a la manera de Minecraft (zorros, aldeanos en cama...): no piensa hasta despertar.
+        if (mob.isSleeping()) return;
 
         long now = level.getGameTime();
         boolean urgent = state.consumeUrgent();
@@ -93,7 +101,11 @@ public final class CreatureTicker {
 
     private static void think(PathfinderMob mob, CreatureState state, EcoBrain current, long now) {
         SpeciesBinding binding = EcotoneSpecies.get(mob.getType()).orElse(null);
-        if (binding == null || isIgnoredTame(mob, binding)) return;
+        if (binding == null) return;
+        if (isIgnoredTame(mob, binding)) {
+            restoreVanillaAi(mob, state);
+            return;
+        }
         if (current.species() != binding.profile()) {
             // La especie cambio (por ejemplo, con /reload): se rehace el cerebro conservando lo importante.
             state.rebind(binding.profile());
@@ -101,6 +113,7 @@ public final class CreatureTicker {
         final EcoBrain brain = state.brain();
         if (brain == null) return;
         perceive(mob, brain, binding, now);
+        perceiveBlocks(mob, brain, binding.blocks(), now);
         updateSafety(brain, now);
         PackLogic.shareWithGroup(mob, brain, now);
 
@@ -124,6 +137,76 @@ public final class CreatureTicker {
             behavior.get().stop(mob, brain);
             brain.finishCurrentAction(now);
         }
+    }
+
+    /** Devuelve los objetivos de IA originales (por ejemplo, a un lobo recien domesticado). */
+    private static void restoreVanillaAi(PathfinderMob mob, CreatureState state) {
+        if (state.removedGoals().isEmpty()) return;
+        EcoBrain brain = state.brain();
+        if (brain != null && brain.currentActionId() != null) {
+            Behaviors.get(brain.currentActionId()).ifPresent(b -> b.stop(mob, brain));
+            brain.finishCurrentAction(mob.level().getGameTime());
+        }
+        for (WrappedGoal wrapped : state.removedGoals()) {
+            mob.goalSelector.addGoal(wrapped.getPriority(), wrapped.getGoal());
+        }
+        state.removedGoals().clear();
+    }
+
+    /** Cuantos sitios al azar mira en cada pensamiento buscando bloques que le interesen. */
+    private static final int BLOCK_SAMPLES = 10;
+    /** Marca para distinguir bloques de entidades en la memoria. */
+    private static final long BLOCK_KEY_FLAG = 1L << 63;
+    /** Lugares del mismo tipo a menos de esta distancia se recuerdan como uno solo. */
+    private static final float PLACE_MERGE_RADIUS = 8f;
+    /** Vida media de los recuerdos de lugares, en segundos. */
+    private static final float PLACE_HALF_LIFE = 300f;
+
+    /** Clave de memoria de un bloque (nunca coincide con la de una entidad). */
+    public static long blockKey(BlockPos pos) {
+        return pos.asLong() | BLOCK_KEY_FLAG;
+    }
+
+    /**
+     * Mira unos cuantos sitios al azar a su alrededor buscando bloques que le interesen (agua...).
+     * De cada tipo solo recuerda el mas cercano que encuentre en cada pensamiento, para no llenar
+     * la memoria de bloques. Con el tiempo, los sitios al azar cubren todo su alrededor.
+     */
+    private static void perceiveBlocks(PathfinderMob mob, EcoBrain brain, BlockClassifier blocks, long now) {
+        if (blocks.isEmpty()) return;
+        PerceptionProfile p = brain.species().perception();
+        int range = (int) Math.max(4, p.sightRange());
+        Level level = mob.level();
+        BlockPos origin = mob.blockPosition();
+        var random = mob.getRandom();
+        java.util.Map<EcoId, BlockPos> nearest = new java.util.HashMap<>(2);
+        java.util.Map<EcoId, Double> nearestDist = new java.util.HashMap<>(2);
+        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+        for (int i = 0; i < BLOCK_SAMPLES; i++) {
+            int dx = random.nextInt(range * 2 + 1) - range;
+            int dz = random.nextInt(range * 2 + 1) - range;
+            // Recorre una columna corta de arriba abajo alrededor de la altura de la criatura.
+            for (int dy = 3; dy >= -5; dy--) {
+                cursor.set(origin.getX() + dx, origin.getY() + dy, origin.getZ() + dz);
+                if (!level.isLoaded(cursor)) break;
+                EcoId kind = blocks.classify(level.getBlockState(cursor));
+                if (kind == null) continue;
+                double d = cursor.distSqr(origin);
+                Double best = nearestDist.get(kind);
+                if (best == null || d < best) {
+                    nearestDist.put(kind, d);
+                    nearest.put(kind, cursor.immutable());
+                }
+                break;
+            }
+        }
+        nearest.forEach((kind, pos) -> {
+            double dist = Math.sqrt(nearestDist.get(kind));
+            float intensity = 0.7f * (1f - (float) (dist / (range * 1.75)));
+            // Los lugares se recuerdan varios minutos y los cercanos entre si cuentan como uno solo.
+            brain.memory().rememberPlace(new Stimulus(kind, blockKey(pos), Sense.SIGHT, pos.getX() + 0.5, pos.getY(),
+                    pos.getZ() + 0.5, EcoMath.clamp01(Math.max(0.15f, intensity)), now), PLACE_MERGE_RADIUS, PLACE_HALF_LIFE);
+        });
     }
 
     /** Mira alrededor y anota lo que ve, oye y huele. */
