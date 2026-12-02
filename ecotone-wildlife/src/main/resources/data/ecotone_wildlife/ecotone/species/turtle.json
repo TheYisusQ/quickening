@@ -364,6 +364,27 @@
           }
         }
       ]
+    },
+    {
+      "id": "ecotone_wildlife:lay_egg",
+      "weight": 3.0,
+      "inertia": 0.9,
+      "considerations": [
+        {
+          "name": "lleva huevos",
+          "input": {
+            "type": "has_egg"
+          }
+        },
+        {
+          "name": "tranquila",
+          "input": {
+            "type": "need",
+            "need": "ecotone:safety"
+          },
+          "curve": "inverse"
+        }
+      ]
     }
   ]
 }

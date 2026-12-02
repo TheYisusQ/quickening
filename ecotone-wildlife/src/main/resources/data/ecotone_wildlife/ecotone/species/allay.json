@@ -127,6 +127,19 @@
           "curve": "inverse"
         }
       ]
+    },
+    {
+      "id": "ecotone_wildlife:fetch",
+      "weight": 1.5,
+      "inertia": 0.5,
+      "considerations": [
+        {
+          "name": "lleva un objeto que le gusta",
+          "input": {
+            "type": "holding_item"
+          }
+        }
+      ]
     }
   ],
   "default_relations": false

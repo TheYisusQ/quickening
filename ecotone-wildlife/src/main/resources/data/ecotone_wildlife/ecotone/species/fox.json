@@ -116,7 +116,7 @@
       ]
     },
     {
-      "id": "ecotone:hunt",
+      "id": "ecotone_wildlife:stalk",
       "weight": 1.4,
       "inertia": 0.5,
       "considerations": [
@@ -375,6 +375,43 @@
             "slope": 0.6,
             "y_shift": 0.4
           }
+        }
+      ]
+    },
+    {
+      "id": "ecotone_wildlife:nap",
+      "weight": 1.0,
+      "inertia": 0.6,
+      "considerations": [
+        {
+          "name": "sueno",
+          "input": {
+            "type": "need",
+            "need": "ecotone:sleep"
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 1.5
+          }
+        },
+        {
+          "name": "de dia",
+          "input": {
+            "type": "night"
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": -12,
+            "x_shift": 0.45
+          }
+        },
+        {
+          "name": "tranquilo",
+          "input": {
+            "type": "need",
+            "need": "ecotone:safety"
+          },
+          "curve": "inverse"
         }
       ]
     }

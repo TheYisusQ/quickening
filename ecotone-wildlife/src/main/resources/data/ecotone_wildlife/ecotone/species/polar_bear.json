@@ -326,12 +326,12 @@
       ]
     },
     {
-      "id": "ecotone:defend",
+      "id": "ecotone_wildlife:bear_charge",
       "weight": 3.5,
-      "inertia": 0.5,
+      "inertia": 0.6,
       "considerations": [
         {
-          "name": "le han atacado",
+          "name": "le atacan",
           "input": {
             "type": "hurt_recently"
           }
@@ -344,20 +344,8 @@
           },
           "curve": {
             "type": "linear",
-            "slope": 0.6,
-            "y_shift": 0.4
-          }
-        },
-        {
-          "name": "valiente",
-          "input": {
-            "type": "trait",
-            "trait": "boldness"
-          },
-          "curve": {
-            "type": "linear",
-            "slope": 0.6,
-            "y_shift": 0.4
+            "slope": 0.4,
+            "y_shift": 0.6
           }
         }
       ]

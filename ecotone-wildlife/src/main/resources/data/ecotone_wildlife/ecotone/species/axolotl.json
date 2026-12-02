@@ -304,6 +304,30 @@
           }
         }
       ]
+    },
+    {
+      "id": "ecotone_wildlife:play_dead",
+      "weight": 5.0,
+      "inertia": 1.0,
+      "considerations": [
+        {
+          "name": "le atacan",
+          "input": {
+            "type": "hurt_recently"
+          }
+        },
+        {
+          "name": "malherido",
+          "input": {
+            "type": "health_low"
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": 10,
+            "x_shift": 0.5
+          }
+        }
+      ]
     }
   ]
 }

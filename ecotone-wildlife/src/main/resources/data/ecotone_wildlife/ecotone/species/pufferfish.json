@@ -136,6 +136,32 @@
           }
         }
       ]
+    },
+    {
+      "id": "ecotone_wildlife:puff",
+      "weight": 4.0,
+      "inertia": 0.6,
+      "considerations": [
+        {
+          "name": "hay amenaza",
+          "input": {
+            "type": "knows",
+            "kind": "ecotone:threat"
+          }
+        },
+        {
+          "name": "cerca",
+          "input": {
+            "type": "proximity",
+            "kind": "ecotone:threat",
+            "range": 6
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 0.5
+          }
+        }
+      ]
     }
   ]
 }

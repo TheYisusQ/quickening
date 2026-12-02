@@ -79,9 +79,9 @@
       ]
     },
     {
-      "id": "ecotone_wildlife:forage",
-      "weight": 1,
-      "inertia": 0.3,
+      "id": "ecotone_wildlife:dig",
+      "weight": 1.0,
+      "inertia": 0.9,
       "considerations": [
         {
           "name": "hambre",
@@ -91,7 +91,7 @@
           },
           "curve": {
             "type": "polynomial",
-            "exponent": 1.5
+            "exponent": 1.2
           }
         },
         {

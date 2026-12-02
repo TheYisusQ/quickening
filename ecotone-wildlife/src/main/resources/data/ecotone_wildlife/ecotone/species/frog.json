@@ -75,7 +75,7 @@
       ]
     },
     {
-      "id": "ecotone:hunt",
+      "id": "ecotone_wildlife:tongue",
       "weight": 1.3,
       "inertia": 0.5,
       "considerations": [
@@ -108,18 +108,6 @@
           "curve": {
             "type": "polynomial",
             "exponent": 0.5
-          }
-        },
-        {
-          "name": "valiente",
-          "input": {
-            "type": "trait",
-            "trait": "boldness"
-          },
-          "curve": {
-            "type": "linear",
-            "slope": 0.5,
-            "y_shift": 0.5
           }
         }
       ]

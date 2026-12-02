@@ -14,7 +14,7 @@
     "ecotone:hunger": 1.2,
     "ecotone:thirst": 0,
     "ecotone:social": 1,
-    "ecotone:play": 0
+    "ecotone:play": 1
   },
   "relations": {
     "minecraft:cod": "ecotone:prey",
@@ -314,6 +314,44 @@
             "type": "logistic",
             "slope": 12,
             "x_shift": 0.55
+          }
+        }
+      ]
+    },
+    {
+      "id": "ecotone_wildlife:leap",
+      "weight": 0.7,
+      "inertia": 0.4,
+      "considerations": [
+        {
+          "name": "ganas de jugar",
+          "input": {
+            "type": "need",
+            "need": "ecotone:play"
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 1.5
+          }
+        },
+        {
+          "name": "sin hambre",
+          "input": {
+            "type": "need",
+            "need": "ecotone:hunger"
+          },
+          "curve": "inverse"
+        },
+        {
+          "name": "juguetón",
+          "input": {
+            "type": "trait",
+            "trait": "playfulness"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.6,
+            "y_shift": 0.4
           }
         }
       ]

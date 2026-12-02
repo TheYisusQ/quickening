@@ -80,6 +80,16 @@ public sealed interface InputSpec extends Input {
         public float read(DecisionContext ctx) { return action.equals(ctx.brain().currentActionId()) ? 1f : 0f; }
     }
 
+    /** La mayor de varias entradas: "le han atacado O hay alguien cerca", por ejemplo. */
+    record Any(java.util.List<InputSpec> inputs) implements InputSpec {
+        public String type() { return "any"; }
+        public float read(DecisionContext ctx) {
+            float best = 0f;
+            for (InputSpec i : inputs) best = Math.max(best, i.read(ctx));
+            return best;
+        }
+    }
+
     record LeaderFar(float range) implements InputSpec {
         public String type() { return "leader_far"; }
         public float read(DecisionContext ctx) {
@@ -110,6 +120,9 @@ public sealed interface InputSpec extends Input {
                 case "is_baby" -> mob.isBaby() ? 1f : 0f;
                 case "has_parent_nearby" -> BasicBehaviors.findParent(mob, 12) != null ? 1f : 0f;
                 case "hurt_recently" -> BasicBehaviors.recentAttacker(mob) != null ? 1f : 0f;
+                case "has_egg" -> mob instanceof net.minecraft.world.entity.animal.turtle.Turtle t && t.hasEgg() ? 1f : 0f;
+                case "holding_item" -> mob.getMainHandItem().isEmpty() ? 0f : 1f;
+                case "health_low" -> 1f - Math.max(0f, mob.getHealth() / mob.getMaxHealth());
                 case "air_low" -> mob.getMaxAirSupply() <= 0 ? 0f
                         : 1f - Math.max(0f, (float) mob.getAirSupply() / mob.getMaxAirSupply());
                 default -> 0f;
@@ -138,7 +151,12 @@ public sealed interface InputSpec extends Input {
             Map.entry("is_baby", MapCodec.unit(new World("is_baby"))),
             Map.entry("has_parent_nearby", MapCodec.unit(new World("has_parent_nearby"))),
             Map.entry("hurt_recently", MapCodec.unit(new World("hurt_recently"))),
-            Map.entry("air_low", MapCodec.unit(new World("air_low"))));
+            Map.entry("air_low", MapCodec.unit(new World("air_low"))),
+            Map.entry("health_low", MapCodec.unit(new World("health_low"))),
+            Map.entry("has_egg", MapCodec.unit(new World("has_egg"))),
+            Map.entry("holding_item", MapCodec.unit(new World("holding_item"))),
+            Map.entry("any", RecordCodecBuilder.<Any>mapCodec(i -> i.group(
+                    Codec.lazyInitialized(() -> InputSpec.CODEC).listOf().fieldOf("inputs").forGetter(Any::inputs)).apply(i, Any::new))));
 
     Codec<InputSpec> CODEC = Codec.STRING
             .validate(t -> TYPES.containsKey(t) ? DataResult.success(t)

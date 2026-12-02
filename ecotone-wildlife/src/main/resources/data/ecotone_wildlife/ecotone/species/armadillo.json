@@ -380,6 +380,32 @@
           }
         }
       ]
+    },
+    {
+      "id": "ecotone_wildlife:curl_up",
+      "weight": 3.8,
+      "inertia": 0.8,
+      "considerations": [
+        {
+          "name": "hay amenaza",
+          "input": {
+            "type": "knows",
+            "kind": "ecotone:threat"
+          }
+        },
+        {
+          "name": "muy cerca",
+          "input": {
+            "type": "proximity",
+            "kind": "ecotone:threat",
+            "range": 8
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 0.5
+          }
+        }
+      ]
     }
   ]
 }

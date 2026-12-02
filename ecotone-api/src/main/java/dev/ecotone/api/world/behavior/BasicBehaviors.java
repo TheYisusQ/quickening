@@ -29,6 +29,15 @@ public final class BasicBehaviors {
     public static final EcoId DEFEND = EcoId.of("defend");
     public static final EcoId SURFACE = EcoId.of("surface");
 
+    /** Como cria cada especie, si no es tener una cria al momento (la tortuga, por ejemplo, pone huevos). */
+    private static final java.util.Map<net.minecraft.world.entity.EntityType<?>, java.util.function.BiConsumer<Animal, Animal>> BREEDING =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Cambia lo que pasa al criar para una especie (lo usan los mods de contenido). */
+    public static void setBreedingHandler(net.minecraft.world.entity.EntityType<?> type, java.util.function.BiConsumer<Animal, Animal> handler) {
+        BREEDING.put(type, handler);
+    }
+
     static void registerAll() {
         Behaviors.register(MATE, new Mate());
         Behaviors.register(TEMPTED, new Tempted());
@@ -79,7 +88,9 @@ public final class BasicBehaviors {
             mob.getLookControl().setLookAt(partner, 10f, mob.getMaxHeadXRot());
             if (mob.distanceToSqr(partner) < 9.0) {
                 if (mob.level() instanceof ServerLevel server && mob instanceof Animal animal) {
-                    animal.spawnChildFromBreeding(server, partner);
+                    var handler = BREEDING.get(animal.getType());
+                    if (handler != null) handler.accept(animal, partner);
+                    else animal.spawnChildFromBreeding(server, partner);
                 }
                 return Status.SUCCESS;
             }

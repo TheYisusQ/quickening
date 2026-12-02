@@ -16,7 +16,9 @@
     "ecotone:social": 1.2,
     "ecotone:play": 0
   },
-  "relations": {},
+  "relations": {
+    "minecraft:wolf": "ecotone:threat"
+  },
   "block_relations": {
     "minecraft:water": "ecotone:water"
   },
@@ -380,33 +382,31 @@
       ]
     },
     {
-      "id": "ecotone:defend",
-      "weight": 2.5,
-      "inertia": 0.5,
+      "id": "ecotone_wildlife:spit",
+      "weight": 2.8,
+      "inertia": 0.6,
       "considerations": [
         {
-          "name": "le han atacado",
+          "name": "amenaza o ataque",
           "input": {
-            "type": "hurt_recently"
+            "type": "any",
+            "inputs": [
+              {
+                "type": "hurt_recently"
+              },
+              {
+                "type": "proximity",
+                "kind": "ecotone:threat",
+                "range": 12
+              }
+            ]
           }
         },
         {
-          "name": "agresivo",
+          "name": "agresiva",
           "input": {
             "type": "trait",
             "trait": "aggression"
-          },
-          "curve": {
-            "type": "linear",
-            "slope": 0.6,
-            "y_shift": 0.4
-          }
-        },
-        {
-          "name": "valiente",
-          "input": {
-            "type": "trait",
-            "trait": "boldness"
           },
           "curve": {
             "type": "linear",

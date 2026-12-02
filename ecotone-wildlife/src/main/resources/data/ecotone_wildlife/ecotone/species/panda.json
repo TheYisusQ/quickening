@@ -14,7 +14,7 @@
     "ecotone:hunger": 2.5,
     "ecotone:thirst": 1,
     "ecotone:social": 0,
-    "ecotone:play": 0
+    "ecotone:play": 1
   },
   "block_relations": {
     "minecraft:bamboo": "ecotone:food",
@@ -396,6 +396,44 @@
             "slope": 0.6,
             "y_shift": 0.4
           }
+        }
+      ]
+    },
+    {
+      "id": "ecotone_wildlife:panda_play",
+      "weight": 0.8,
+      "inertia": 0.4,
+      "considerations": [
+        {
+          "name": "ganas de jugar",
+          "input": {
+            "type": "need",
+            "need": "ecotone:play"
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 1.5
+          }
+        },
+        {
+          "name": "juguetón",
+          "input": {
+            "type": "trait",
+            "trait": "playfulness"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.6,
+            "y_shift": 0.4
+          }
+        },
+        {
+          "name": "tranquilo",
+          "input": {
+            "type": "need",
+            "need": "ecotone:safety"
+          },
+          "curve": "inverse"
         }
       ]
     }

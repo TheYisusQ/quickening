@@ -1,5 +1,28 @@
 # Cambios de Ecotone
 
+## 0.13.0 (2 de diciembre de 2026)
+
+Hacen falta los dos .jar de esta versión. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.
+
+**Comportamientos propios, ahora de Ecotone** (se eligen por utilidad, como todo lo demás)
+- **Cabra:** embiste a quien le ataca o, si es agresiva, a quien se mete en su sitio: baja la cabeza, carga y empuja. Embestir cansa.
+- **Armadillo:** con el peligro muy cerca se enrolla en su caparazón; algo más lejos, huye.
+- **Ajolote:** malherido, se hace el muerto y se recupera.
+- **Rana:** caza con la lengua.
+- **Llama:** escupe a los lobos y a quien la ataca, desde lejos.
+- **Pez globo:** se hincha si algo se acerca.
+- **Calamar:** suelta tinta al ser atacado y sale disparado.
+- **Zorro, gato y ocelote:** acechan agachados y saltan sobre la presa.
+- **Zorro:** duerme de día hecho un ovillo.
+- **Camello:** se echa a descansar.
+- **Panda:** juega rodando por el suelo; las crías a veces estornudan.
+- **Oso polar:** se levanta sobre las patas al defenderse.
+- **Tortuga:** tras criar queda preñada, vuelve a su playa y pone huevos en la arena.
+- **Sniffer:** olfatea, escarba y saca semillas antiguas.
+- **Allay:** recoge los objetos iguales al que lleva y se los trae al jugador.
+- **Delfín:** salta fuera del agua cuando tiene ganas de jugar.
+- Las llamas ahora reconocen a los lobos como amenaza (para escupirles).
+
 ## 0.12.0 (2 de diciembre de 2026)
 
 Hacen falta los dos .jar de esta versión. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.

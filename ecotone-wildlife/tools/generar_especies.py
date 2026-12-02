@@ -112,7 +112,7 @@ def surface():
 NOT_ANIMALS = {"cod", "salmon", "tropical_fish", "pufferfish", "squid", "glow_squid", "dolphin", "tadpole", "allay", "bat"}
 # Quien planta cara si le atacan (peso de defenderse). El resto huye.
 DEFENDERS = {"wolf": 3.0, "polar_bear": 3.5, "dolphin": 2.5, "panda": 2.5, "fox": 2.0, "axolotl": 2.5,
-             "goat": 2.5, "llama": 2.5, "trader_llama": 2.5, "cat": 1.5, "ocelot": 1.5, "pig": 1.2}
+              "cat": 1.5, "ocelot": 1.5, "pig": 1.2}
 # Quien necesita salir a respirar.
 AIR_BREATHERS_IN_WATER = {"dolphin"}
 
@@ -124,6 +124,78 @@ def add_basics(name, obj):
         acts.append(defend(DEFENDERS[name]))
     if name in AIR_BREATHERS_IN_WATER:
         acts.append(surface())
+    return obj
+
+
+# --- Comportamientos propios de cada especie (Ecotone: Wildlife), elegidos por utilidad ---
+W = "ecotone_wildlife:"
+
+def prox(kind, rng):
+    return {"type": "proximity", "kind": "ecotone:" + kind, "range": rng}
+
+def any_of(*inputs):
+    return {"type": "any", "inputs": list(inputs)}
+
+def special(action_id, weight, *considerations, inertia=0.4):
+    return {"id": W + action_id, "weight": weight, "inertia": inertia, "considerations": list(considerations)}
+
+def replace_action(obj, old_id, new_action):
+    obj["actions"] = [new_action if a["id"] == old_id else a for a in obj["actions"]]
+
+def add_specials(name, obj):
+    acts = obj["actions"]
+    if name == "goat":
+        # Embiste si le atacan o, si es agresiva, a quien se mete en su sitio. Cansa: no lo repite sin parar.
+        acts.append(special("ram", 2.2,
+                            C("le atacan o alguien cerca", any_of({"type": "hurt_recently"}, prox("player", 10)), poly(0.5)),
+                            C("agresiva", trait("aggression"), lin(0.8, 0.2)),
+                            C("con fuerzas", need("fatigue"), "inverse"), inertia=0.8))
+    if name == "armadillo":
+        # Con el peligro muy cerca se enrolla; algo mas lejos, huye.
+        acts.append(special("curl_up", 3.8, C("hay amenaza", knows("threat")),
+                            C("muy cerca", prox("threat", 8), poly(0.5)), inertia=0.8))
+    if name == "axolotl":
+        acts.append(special("play_dead", 5.0, C("le atacan", {"type": "hurt_recently"}),
+                            C("malherido", {"type": "health_low"}, logi(10, 0.5)), inertia=1.0))
+    if name == "frog":
+        replace_action(obj, "ecotone:hunt", special("tongue", 1.3,
+                       C("hambre", need("hunger"), logi(10, 0.45)), C("hay presa", knows("prey")),
+                       C("cerca", prox("prey", 12), poly(0.5)), inertia=0.5))
+    if name in ("llama", "trader_llama"):
+        acts.append(special("spit", 2.8, C("amenaza o ataque", any_of({"type": "hurt_recently"}, prox("threat", 12))),
+                            C("agresiva", trait("aggression"), lin(0.6, 0.4)), inertia=0.6))
+    if name == "pufferfish":
+        acts.append(special("puff", 4.0, C("hay amenaza", knows("threat")), C("cerca", prox("threat", 6), poly(0.5)),
+                            inertia=0.6))
+    if name in ("squid", "glow_squid"):
+        acts.append(special("ink", 4.0, C("le atacan", {"type": "hurt_recently"}), inertia=0.8))
+    if name in ("fox", "cat", "ocelot"):
+        for a in acts:
+            if a["id"] == "ecotone:hunt":
+                a["id"] = W + "stalk"
+    if name == "fox":
+        # El zorro duerme de dia hecho un ovillo.
+        acts.append(special("nap", 1.0, C("sueno", need("sleep"), poly(1.5)), C("de dia", {"type": "night"}, logi(-12, 0.45)),
+                            C("tranquilo", need("safety"), "inverse"), inertia=0.6))
+    if name == "camel":
+        replace_action(obj, "ecotone:rest", special("lie_down", 0.9, C("cansancio", need("fatigue"), poly(1.5)), inertia=0.6))
+    if name == "panda":
+        acts.append(special("panda_play", 0.8, C("ganas de jugar", need("play"), poly(1.5)),
+                            C("juguet\u00f3n", trait("playfulness"), lin(0.6, 0.4)), C("tranquilo", need("safety"), "inverse")))
+    if name == "polar_bear":
+        replace_action(obj, "ecotone:defend", special("bear_charge", 3.5, C("le atacan", {"type": "hurt_recently"}),
+                       C("agresivo", trait("aggression"), lin(0.4, 0.6)), inertia=0.6))
+    if name == "turtle":
+        acts.append(special("lay_egg", 3.0, C("lleva huevos", {"type": "has_egg"}), C("tranquila", need("safety"), "inverse"),
+                            inertia=0.9))
+    if name == "sniffer":
+        replace_action(obj, "ecotone_wildlife:forage", special("dig", 1.0, C("hambre", need("hunger"), poly(1.2)),
+                       C("tranquilo", need("safety"), "inverse"), inertia=0.9))
+    if name == "allay":
+        acts.append(special("fetch", 1.5, C("lleva un objeto que le gusta", {"type": "holding_item"}), inertia=0.5))
+    if name == "dolphin":
+        acts.append(special("leap", 0.7, C("ganas de jugar", need("play"), poly(1.5)),
+                            C("sin hambre", need("hunger"), "inverse"), C("juguet\u00f3n", trait("playfulness"), lin(0.6, 0.4))))
     return obj
 
 water = {"minecraft:water": "ecotone:water"}
@@ -183,8 +255,8 @@ species = {
     "mule": herbivore("minecraft:mule", "herd", perception(18, 320, 18, 10), rates(1.5, 1, 1), wolves,
                       flee_args=(2.5, -0.4, 14)),
     # Las llamas no huyen: escupen a los lobos con su IA original (por eso remove_wandering).
-    "llama": {**herbivore("minecraft:llama", "herd", perception(18, 300, 14, 10), rates(1.5, 0.8, 1.2), [])},
-    "trader_llama": {**herbivore("minecraft:trader_llama", "herd", perception(18, 300, 14, 10), rates(1.5, 0.8, 1.2), [])},
+    "llama": {**herbivore("minecraft:llama", "herd", perception(18, 300, 14, 10), rates(1.5, 0.8, 1.2), wolves)},
+    "trader_llama": {**herbivore("minecraft:trader_llama", "herd", perception(18, 300, 14, 10), rates(1.5, 0.8, 1.2), wolves)},
     # --- picotean u hozan ---
     "pig": herbivore("minecraft:pig", "pair", perception(14, 300, 12, 16), rates(2.5, 1.2, 1), wolves,
                      food="ecotone_wildlife:forage", flee_args=(2.5, -0.5, 12), soc_w=0.5),
@@ -199,7 +271,7 @@ species = {
     # El panda come bambu, es perezoso (pasea poco, descansa mucho) y conserva sus gestos de
     # Minecraft (rodar, estornudar, sentarse).
     "panda": {"entity": "minecraft:panda", "social": "solitary", "perception": perception(14, 200, 12, 18),
-              "need_rates": rates(2.5, 1, 0),
+              "need_rates": rates(2.5, 1, 0, 1),
               "block_relations": {"minecraft:bamboo": "ecotone:food", **water},
               "actions": [idle, wander(w=0.2), eat("ecotone_wildlife:browse"), search_food(), drink(),
                           flee(2, -0.5, 10),
@@ -288,7 +360,7 @@ species = {
                        ["minecraft:chicken", "minecraft:rabbit"], ["minecraft:wolf", "minecraft:player"],
                        hunt_w=1.4, flee_args=(3, -0.5, 14)),
     # El delfin caza peces en grupo y conserva su IA de Minecraft para respirar, saltar y jugar.
-    "dolphin": {**predator("minecraft:dolphin", "pack", perception(24, 300, 32, 8), rates(1.2, 0, 1),
+    "dolphin": {**predator("minecraft:dolphin", "pack", perception(24, 300, 32, 8), rates(1.2, 0, 1, 1),
                            ["minecraft:cod", "minecraft:salmon", "minecraft:squid"], [], hunt_w=1.4, sleeps=False,
                            extra_actions=[socialize(0.6)])},
     "polar_bear": predator("minecraft:polar_bear", "solitary", perception(20, 200, 16, 32, 12, 30), rates(0.6, 1, 0),
@@ -379,6 +451,7 @@ def drop_drinking(obj):
 
 for name, obj in species.items():
     add_basics(name, obj)
+    add_specials(name, obj)
     drop_drinking(obj)
     apply_instinct(name, obj)
     with open(d + name + '.json', 'w', encoding='utf-8', newline='\n') as f:

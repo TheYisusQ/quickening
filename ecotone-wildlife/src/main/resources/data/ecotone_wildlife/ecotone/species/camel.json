@@ -214,8 +214,9 @@
       ]
     },
     {
-      "id": "ecotone:rest",
-      "weight": 0.8,
+      "id": "ecotone_wildlife:lie_down",
+      "weight": 0.9,
+      "inertia": 0.6,
       "considerations": [
         {
           "name": "cansancio",
@@ -225,7 +226,7 @@
           },
           "curve": {
             "type": "polynomial",
-            "exponent": 2
+            "exponent": 1.5
           }
         }
       ]

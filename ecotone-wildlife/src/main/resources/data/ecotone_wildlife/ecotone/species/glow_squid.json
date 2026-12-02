@@ -137,6 +137,19 @@
           }
         }
       ]
+    },
+    {
+      "id": "ecotone_wildlife:ink",
+      "weight": 4.0,
+      "inertia": 0.8,
+      "considerations": [
+        {
+          "name": "le atacan",
+          "input": {
+            "type": "hurt_recently"
+          }
+        }
+      ]
     }
   ]
 }
