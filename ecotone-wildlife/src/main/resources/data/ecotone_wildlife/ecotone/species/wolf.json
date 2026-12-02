@@ -7,7 +7,7 @@
     "hearing": 20,
     "smell": 16,
     "memory": 16,
-    "memory_half_life": 30
+    "memory_half_life": 20
   },
   "need_rates": {
     "ecotone:hunger": 1.5,
@@ -170,7 +170,7 @@
     },
     {
       "id": "ecotone:flee",
-      "weight": 2,
+      "weight": 2.0,
       "inertia": 0.4,
       "considerations": [
         {

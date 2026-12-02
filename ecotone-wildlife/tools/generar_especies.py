@@ -53,8 +53,14 @@ def socialize(w=0.7):
         C("sociable", trait("sociability"), lin(0.6, 0.4))]}
 
 def eat(action_id="ecotone_wildlife:graze"):
-    return {"id": action_id, "weight": 1, "inertia": 0.3, "considerations": [
-        C("hambre", need("hunger"), poly(1.5)), C("tranquilo", need("safety"), "inverse")]}
+    cs = [C("hambre", need("hunger"), poly(1.5)), C("tranquilo", need("safety"), "inverse")]
+    if action_id == "ecotone_wildlife:browse":
+        cs.append(C("sabe donde hay comida", knows("food")))
+    return {"id": action_id, "weight": 1, "inertia": 0.3, "considerations": cs}
+
+def search_food(w=0.7):
+    return {"id": "ecotone:explore", "weight": w, "considerations": [
+        C("hambre", need("hunger"), logi(10, 0.55)), C("no sabe donde hay comida", knows("food"), "inverse")]}
 
 def hunt(w=1.5, rng=32):
     return {"id": "ecotone:hunt", "weight": w, "inertia": 0.5, "considerations": [
@@ -101,8 +107,12 @@ species = {
     "sheep": herbivore("minecraft:sheep", "herd", perception(16, 300, 14, 6), rates(3, 1, 1.5), wolves),
     "cow": herbivore("minecraft:cow", "herd", perception(16, 300, 12, 8), rates(2, 1.2, 1.2), wolves,
                      flee_args=(2.5, -0.6, 12), soc_w=0.8),
-    "mooshroom": herbivore("minecraft:mooshroom", "herd", perception(16, 300, 12, 8), rates(2, 1.2, 1.2), wolves,
-                           food="ecotone_wildlife:forage", flee_args=(2.5, -0.6, 12), soc_w=0.8),
+    # La champiñaca vive en islas sin monstruos ni depredadores: no tiene instinto de peligro.
+    # Ve y oye poco, no reconoce amenazas por sí sola ("default_relations": false), solo teme lo
+    # que la golpea, huye con poca fuerza y se le olvida enseguida.
+    "mooshroom": {**herbivore("minecraft:mooshroom", "herd", perception(10, 240, 8, 6, 8, 8), rates(2, 1.2, 1.2), [],
+                              food="ecotone_wildlife:forage", flee_args=(1.2, -0.3, 6), soc_w=0.8),
+                  "default_relations": False},
     "horse": herbivore("minecraft:horse", "herd", perception(20, 320, 16, 10), rates(2, 1.3, 1.3), wolves,
                        flee_args=(3, -0.5, 18)),
     "donkey": herbivore("minecraft:donkey", "herd", perception(18, 320, 18, 10), rates(1.5, 1, 1), wolves,
@@ -124,6 +134,22 @@ species = {
     "rabbit": herbivore("minecraft:rabbit", "colony", perception(14, 340, 18, 10, 12, 30), rates(2.5, 0.8, 0.6),
                         ["minecraft:wolf", "minecraft:fox", "minecraft:player", "minecraft:cat", "minecraft:ocelot"],
                         food="ecotone_wildlife:nibble", flee_args=(3.5, -0.4, 10), soc_w=0.4),
+    # --- ramonean una planta concreta ---
+    # El panda come bambu, es perezoso (pasea poco, descansa mucho) y conserva sus gestos de
+    # Minecraft (rodar, estornudar, sentarse).
+    "panda": {"entity": "minecraft:panda", "social": "solitary", "perception": perception(14, 200, 12, 18),
+              "need_rates": rates(2.5, 1, 0), "vanilla_ai": "remove_wandering",
+              "block_relations": {"minecraft:bamboo": "ecotone:food", **water},
+              "actions": [idle, wander(w=0.2), eat("ecotone_wildlife:browse"), search_food(), drink(),
+                          flee(2, -0.5, 10),
+                          {"id": "ecotone:rest", "weight": 1.0, "considerations": [C("cansancio", need("fatigue"), poly(1.5))]},
+                          sleep()]},
+    # La tortuga come hierba marina y conserva su IA de Minecraft para volver a su playa y poner huevos.
+    "turtle": {"entity": "minecraft:turtle", "social": "colony", "perception": perception(12, 260, 10, 12),
+               "need_rates": rates(1, 0, 0.5), "vanilla_ai": "remove_wandering",
+               "block_relations": {"minecraft:seagrass": "ecotone:food", "minecraft:tall_seagrass": "ecotone:food"},
+               "actions": [idle, wander(w=0.25), eat("ecotone_wildlife:browse"), search_food(0.5),
+                           flee(2, -0.5, 8), rest, sleep(), socialize(0.3)]},
     # --- depredadores ---
     "wolf": predator("minecraft:wolf", "pack", perception(24, 200, 20, 16, 16, 30), rates(1.5, 1, 1.2),
                      ["minecraft:sheep", "minecraft:rabbit", "minecraft:fox", "minecraft:chicken"],
@@ -147,7 +173,49 @@ species = {
                            ["minecraft:cod", "minecraft:salmon", "minecraft:rabbit", "minecraft:fox"], [],
                            hunt_w=1.4, flee_args=(1, -0.9, 8)),
 }
+# --- Instinto de peligro según el entorno natural ---
+# Cuanta más presión de depredadores hay donde vive una especie, más fuerte huye y más tiempo
+# recuerda el peligro. "ninguna": vive donde nada la caza (o está en la cima): no reconoce amenazas
+# por sí sola, solo teme lo que la golpea, y lo olvida pronto.
+INSTINCT_LEVELS = {
+    "alta":    {"flee_weight": 3.5, "half_life": 30},
+    "media":   {"flee_weight": 3.0, "half_life": 25},
+    "baja":    {"flee_weight": 2.0, "half_life": 20},
+    "ninguna": {"flee_weight": 1.2, "half_life": 8, "default_relations": False},
+}
+INSTINCT = {
+    "sheep": "media",        # llanuras: lobos cerca
+    "cow": "media",          # llanuras y bosques
+    "mooshroom": "ninguna",  # islas de setas: ni monstruos ni depredadores
+    "horse": "alta",         # llanuras y sabanas abiertas: presa que vive de correr
+    "donkey": "media",       # más tranquilo y testarudo que el caballo
+    "mule": "media",
+    "llama": "baja",         # montañas: se defiende escupiendo en vez de huir
+    "trader_llama": "baja",  # viaja con el comerciante
+    "pig": "media",
+    "chicken": "alta",       # presa de casi todos
+    "rabbit": "alta",        # presa de casi todos
+    "panda": "baja",         # selva de bambú: casi sin depredadores
+    "turtle": "baja",        # playa: de adulta casi nadie la caza
+    "wolf": "baja",          # depredador de la taiga
+    "fox": "media",          # taiga: lo cazan los lobos
+    "cat": "media",          # pueblos: acostumbrado a los aldeanos, no a los jugadores
+    "ocelot": "alta",        # selva: muy esquivo
+    "polar_bear": "ninguna", # cima de la cadena en la nieve
+}
+
+def apply_instinct(name, obj):
+    level = INSTINCT_LEVELS[INSTINCT[name]]
+    obj["perception"]["memory_half_life"] = level["half_life"]
+    if "default_relations" in level:
+        obj["default_relations"] = level["default_relations"]
+    for a in obj["actions"]:
+        if a["id"] == "ecotone:flee":
+            a["weight"] = level["flee_weight"]
+    return obj
+
 for name, obj in species.items():
+    apply_instinct(name, obj)
     with open(d + name + '.json', 'w', encoding='utf-8', newline='\n') as f:
         json.dump(obj, f, ensure_ascii=False, indent=2)
         f.write('\n')

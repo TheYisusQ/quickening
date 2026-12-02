@@ -139,7 +139,7 @@
     },
     {
       "id": "ecotone:flee",
-      "weight": 2.5,
+      "weight": 3.0,
       "inertia": 0.4,
       "considerations": [
         {

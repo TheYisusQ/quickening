@@ -3,7 +3,7 @@
 Aplica el motor Ecotone API a las criaturas de Minecraft.
 
 - **Mod ID:** `ecotone_wildlife`
-- **Versión:** 0.6.0+26.3
+- **Versión:** 0.7.0+26.3
 - **Licencia:** GPL-3.0 (texto en `COPYING`)
 - **Paquete Java:** `dev.ecotone.wildlife`
 - **Necesita:** Ecotone API de la misma versión
@@ -22,6 +22,9 @@ La domesticación está desactivada para todos los animales hasta que se rehaga.
 - **Cerdo, gallina y champiñaca:** picotean u hozan el suelo sin cambiar bloques; huyen de sus depredadores.
 - **Caballo, burro, mula y llamas:** manada; pastan y beben. Las llamas no huyen: escupen a los lobos.
 - **Gato, ocelote y oso polar:** cazadores solitarios.
+- **Panda y tortuga:** ramonean bambú y hierba marina.
+
+Cada especie tiene un nivel de instinto de peligro según su entorno (tabla `INSTINCT` del script): la champiñaca y el oso polar no tienen ninguno.
 
 Los JSON se generan con `tools/generar_especies.py` (`python tools/generar_especies.py src/main/resources/data/ecotone_wildlife/ecotone/species`). Si editas un JSON a mano, pasa el cambio también al script o se perderá la próxima vez que se genere.
 

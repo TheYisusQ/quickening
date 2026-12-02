@@ -2,12 +2,12 @@
   "entity": "minecraft:mooshroom",
   "social": "herd",
   "perception": {
-    "sight": 16,
-    "fov": 300,
-    "hearing": 12,
-    "smell": 8,
-    "memory": 12,
-    "memory_half_life": 25
+    "sight": 10,
+    "fov": 240,
+    "hearing": 8,
+    "smell": 6,
+    "memory": 8,
+    "memory_half_life": 8
   },
   "need_rates": {
     "ecotone:hunger": 2,
@@ -16,9 +16,7 @@
     "ecotone:play": 0
   },
   "vanilla_ai": "keep_basic",
-  "relations": {
-    "minecraft:wolf": "ecotone:threat"
-  },
+  "relations": {},
   "block_relations": {
     "minecraft:water": "ecotone:water"
   },
@@ -139,7 +137,7 @@
     },
     {
       "id": "ecotone:flee",
-      "weight": 2.5,
+      "weight": 1.2,
       "inertia": 0.4,
       "considerations": [
         {
@@ -166,7 +164,7 @@
           "input": {
             "type": "proximity",
             "kind": "ecotone:threat",
-            "range": 12
+            "range": 6
           },
           "curve": {
             "type": "logistic",
@@ -182,7 +180,7 @@
           },
           "curve": {
             "type": "linear",
-            "slope": -0.6,
+            "slope": -0.3,
             "y_shift": 1
           }
         }
@@ -278,5 +276,6 @@
         }
       ]
     }
-  ]
+  ],
+  "default_relations": false
 }

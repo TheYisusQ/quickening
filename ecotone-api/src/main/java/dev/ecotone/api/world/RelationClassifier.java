@@ -27,15 +27,24 @@ import java.util.Map;
  * }
  * </pre>
  *
- * Lo que no aparece en la tabla se clasifica con {@link EntityClassifier#DEFAULT}.
+ * Lo que no aparece en la tabla se clasifica con {@link EntityClassifier#DEFAULT} (los suyos, los
+ * monstruos como amenaza, los jugadores). Con {@code "default_relations": false} solo reconoce a los
+ * suyos y lo que dice la tabla: una especie sin instinto de peligro, que solo aprende a temer lo que
+ * la golpea.
  */
 public final class RelationClassifier implements EntityClassifier {
     private final Map<String, EcoId> raw;
+    private final boolean useDefaults;
     private final Map<Identifier, EcoId> byType = new HashMap<>();
     private final List<Map.Entry<TagKey<EntityType<?>>, EcoId>> byTag = new ArrayList<>();
 
     public RelationClassifier(Map<String, EcoId> relations) {
+        this(relations, true);
+    }
+
+    public RelationClassifier(Map<String, EcoId> relations, boolean useDefaults) {
         this.raw = new LinkedHashMap<>(relations);
+        this.useDefaults = useDefaults;
         for (Map.Entry<String, EcoId> e : relations.entrySet()) {
             String key = e.getKey();
             if (key.startsWith("#")) {
@@ -50,6 +59,10 @@ public final class RelationClassifier implements EntityClassifier {
         return raw;
     }
 
+    public boolean usesDefaults() {
+        return useDefaults;
+    }
+
     @Override
     public @Nullable EcoId classify(Mob self, Entity other) {
         EcoId kind = byType.get(BuiltInRegistries.ENTITY_TYPE.getKey(other.getType()));
@@ -57,6 +70,7 @@ public final class RelationClassifier implements EntityClassifier {
         for (Map.Entry<TagKey<EntityType<?>>, EcoId> e : byTag) {
             if (other.getType().builtInRegistryHolder().is(e.getKey())) return e.getValue();
         }
-        return DEFAULT.classify(self, other);
+        if (useDefaults) return DEFAULT.classify(self, other);
+        return other.getType() == self.getType() ? dev.ecotone.api.perception.StimulusKinds.KIN : null;
     }
 }

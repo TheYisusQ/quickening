@@ -7,7 +7,7 @@
     "hearing": 12,
     "smell": 4,
     "memory": 12,
-    "memory_half_life": 25
+    "memory_half_life": 30
   },
   "need_rates": {
     "ecotone:hunger": 3,

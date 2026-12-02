@@ -2,6 +2,7 @@ package dev.ecotone.wildlife;
 
 import com.mojang.logging.LogUtils;
 import dev.ecotone.api.world.behavior.Behaviors;
+import dev.ecotone.wildlife.behavior.Browse;
 import dev.ecotone.wildlife.behavior.Forage;
 import dev.ecotone.wildlife.behavior.Graze;
 import net.neoforged.bus.api.IEventBus;
@@ -22,6 +23,7 @@ public final class EcotoneWildlifeMod {
         Behaviors.register(Graze.ID, new Graze(true));
         Behaviors.register(Graze.NIBBLE_ID, new Graze(false));
         Behaviors.register(Forage.ID, new Forage());
+        Behaviors.register(Browse.ID, new Browse());
         // La domesticacion se configura por animal en Ecotone API (ver TamingRules y EcotoneConfig).
         // Las especies (oveja, lobo...) estan en data/ecotone_wildlife/ecotone/species/*.json
         LOGGER.info("Ecotone: Wildlife cargado");

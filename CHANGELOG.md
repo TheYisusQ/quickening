@@ -1,5 +1,24 @@
 # Cambios de Ecotone
 
+## 0.7.0 (2 de diciembre de 2026)
+
+Hacen falta los dos .jar de esta versión. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.
+
+**Instinto de peligro según el entorno**
+- Cada especie tiene un nivel de instinto según la presión de depredadores donde vive: alta, media, baja o ninguna. Cuanto más alto, con más fuerza huye y más tiempo recuerda el peligro.
+- **Champiñaca, ninguna:** en las islas de setas no hay monstruos ni depredadores, así que ve y oye poco, no reconoce amenazas por sí sola, solo teme lo que la golpea, huye con poca fuerza y lo olvida enseguida.
+- **Oso polar, ninguna:** está en la cima de la cadena y no huye de nada.
+- **Alta:** caballo, gallina, conejo y ocelote. **Baja:** llamas, panda, tortuga y lobo. **Media:** el resto.
+- Nueva opción en el JSON de especies: `"default_relations": false`, para que una especie no reconozca amenazas por instinto.
+
+**2 animales nuevos (18 en total)**
+- **Panda:** come bambú (se come el trozo de arriba de la caña), es perezoso y conserva sus gestos (rodar, estornudar, sentarse).
+- **Tortuga:** come hierba marina y conserva su IA para volver a su playa y poner huevos.
+
+**Otros**
+- Comportamiento nuevo «ramonear» (`ecotone_wildlife:browse`): comer de una planta concreta que el animal recuerda.
+- Los animales encuentran antes lo que tienen cerca: la mitad de sus miradas en busca de agua o comida son a menos de 6 bloques.
+
 ## 0.6.0 (2 de diciembre de 2026)
 
 Hacen falta los dos .jar de esta versión. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.

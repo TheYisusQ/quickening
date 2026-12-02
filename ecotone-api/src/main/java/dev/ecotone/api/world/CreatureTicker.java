@@ -125,7 +125,9 @@ public final class CreatureTicker {
     }
 
     /** Cuantos sitios al azar mira en cada pensamiento buscando bloques que le interesen. */
-    private static final int BLOCK_SAMPLES = 10;
+    private static final int BLOCK_SAMPLES = 12;
+    /** Radio de las miradas cercanas. */
+    private static final int NEAR_BLOCK_RANGE = 6;
     /** Marca para distinguir bloques de entidades en la memoria. */
     private static final long BLOCK_KEY_FLAG = 1L << 63;
     /** Lugares del mismo tipo a menos de esta distancia se recuerdan como uno solo. */
@@ -153,9 +155,12 @@ public final class CreatureTicker {
         java.util.Map<EcoId, BlockPos> nearest = new java.util.HashMap<>(2);
         java.util.Map<EcoId, Double> nearestDist = new java.util.HashMap<>(2);
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+        int near = Math.min(range, NEAR_BLOCK_RANGE);
         for (int i = 0; i < BLOCK_SAMPLES; i++) {
-            int dx = random.nextInt(range * 2 + 1) - range;
-            int dz = random.nextInt(range * 2 + 1) - range;
+            // La mitad de las miradas, cerca: lo que tiene al lado lo ve antes que lo lejano.
+            int r = (i % 2 == 0) ? near : range;
+            int dx = random.nextInt(r * 2 + 1) - r;
+            int dz = random.nextInt(r * 2 + 1) - r;
             // Recorre una columna corta de arriba abajo alrededor de la altura de la criatura.
             for (int dy = 3; dy >= -5; dy--) {
                 cursor.set(origin.getX() + dx, origin.getY() + dy, origin.getZ() + dz);

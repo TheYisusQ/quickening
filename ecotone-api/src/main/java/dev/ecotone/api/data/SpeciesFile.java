@@ -31,7 +31,7 @@ import java.util.Map;
 public record SpeciesFile(EcoId entity, SocialMode social, PerceptionProfile perception,
                           Map<EcoId, Float> needRates, float personalitySpread,
                           SpeciesBinding.VanillaAi vanillaAi,
-                          Map<String, EcoId> relations, Map<String, EcoId> blockRelations,
+                          Map<String, EcoId> relations, boolean defaultRelations, Map<String, EcoId> blockRelations,
                           List<ActionDefinition> actions) {
 
     public static final Codec<SpeciesFile> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -42,6 +42,7 @@ public record SpeciesFile(EcoId entity, SocialMode social, PerceptionProfile per
             Codec.FLOAT.optionalFieldOf("personality_spread", 0.12f).forGetter(SpeciesFile::personalitySpread),
             EcoCodecs.lowerEnum(SpeciesBinding.VanillaAi.class).optionalFieldOf("vanilla_ai", SpeciesBinding.VanillaAi.KEEP_BASIC).forGetter(SpeciesFile::vanillaAi),
             Codec.unboundedMap(Codec.STRING, EcoCodecs.ID).optionalFieldOf("relations", Map.of()).forGetter(SpeciesFile::relations),
+            Codec.BOOL.optionalFieldOf("default_relations", true).forGetter(SpeciesFile::defaultRelations),
             Codec.unboundedMap(Codec.STRING, EcoCodecs.ID).optionalFieldOf("block_relations", Map.of()).forGetter(SpeciesFile::blockRelations),
             EcoCodecs.ACTION.listOf().fieldOf("actions").forGetter(SpeciesFile::actions)
     ).apply(i, SpeciesFile::new));
@@ -53,7 +54,7 @@ public record SpeciesFile(EcoId entity, SocialMode social, PerceptionProfile per
                 .personalitySpread(personalitySpread);
         needRates.forEach(b::needRate);
         actions.forEach(b::action);
-        return new SpeciesBinding(b.build(), new RelationClassifier(relations), vanillaAi,
+        return new SpeciesBinding(b.build(), new RelationClassifier(relations, defaultRelations), vanillaAi,
                 blockRelations.isEmpty() ? BlockClassifier.NONE : new BlockClassifier(blockRelations));
     }
 }
