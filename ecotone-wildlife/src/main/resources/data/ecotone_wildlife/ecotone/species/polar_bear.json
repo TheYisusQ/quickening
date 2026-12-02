@@ -22,9 +22,7 @@
     "minecraft:rabbit": "ecotone:prey",
     "minecraft:fox": "ecotone:prey"
   },
-  "block_relations": {
-    "minecraft:water": "ecotone:water"
-  },
+  "block_relations": {},
   "actions": [
     {
       "id": "ecotone:idle",
@@ -154,57 +152,6 @@
             "need": "ecotone:safety"
           },
           "curve": "inverse"
-        }
-      ]
-    },
-    {
-      "id": "ecotone:flee",
-      "weight": 1.2,
-      "inertia": 0.4,
-      "considerations": [
-        {
-          "name": "hay amenaza",
-          "input": {
-            "type": "knows",
-            "kind": "ecotone:threat"
-          }
-        },
-        {
-          "name": "amenaza",
-          "input": {
-            "type": "stimulus",
-            "kind": "ecotone:threat"
-          },
-          "curve": {
-            "type": "logistic",
-            "slope": 15,
-            "x_shift": 0.35
-          }
-        },
-        {
-          "name": "cerca",
-          "input": {
-            "type": "proximity",
-            "kind": "ecotone:threat",
-            "range": 8
-          },
-          "curve": {
-            "type": "logistic",
-            "slope": 8,
-            "x_shift": 0.2
-          }
-        },
-        {
-          "name": "miedo",
-          "input": {
-            "type": "trait",
-            "trait": "boldness"
-          },
-          "curve": {
-            "type": "linear",
-            "slope": -0.9,
-            "y_shift": 1
-          }
         }
       ]
     },

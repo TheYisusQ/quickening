@@ -11,7 +11,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
-import net.minecraft.world.entity.ai.util.LandRandomPos;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Map;
@@ -83,7 +82,7 @@ public final class Behaviors {
         public Status tick(PathfinderMob mob, EcoBrain brain, long gameTime, float seconds) {
             brain.needs().add(Needs.FATIGUE, seconds / 400f);
             if (mob.getNavigation().isDone()) {
-                Vec3 target = LandRandomPos.getPos(mob, radius, 7);
+                Vec3 target = Movement.randomTarget(mob, radius);
                 if (target == null) return Status.FAILURE;
                 mob.getNavigation().moveTo(target.x, target.y, target.z, speed);
             }
@@ -104,7 +103,7 @@ public final class Behaviors {
             double safe = brain.species().perception().sightRange();
             if (mob.distanceToSqr(from) > safe * safe) return Status.SUCCESS;
             if (mob.getNavigation().isDone() || mob.distanceToSqr(from) < 36.0) {
-                Vec3 away = LandRandomPos.getPosAway(mob, 16, 7, from);
+                Vec3 away = Movement.awayFrom(mob, 16, from);
                 if (away != null) {
                     // Cuanto mas cansada, mas despacio: asi un depredador puede alcanzarla.
                     double speed = 1.6 - 0.6 * brain.needs().get(Needs.FATIGUE);

@@ -3,7 +3,7 @@
 Aplica el motor Ecotone API a las criaturas de Minecraft.
 
 - **Mod ID:** `ecotone_wildlife`
-- **Versión:** 0.7.0+26.3
+- **Versión:** 0.8.0+26.3
 - **Licencia:** GPL-3.0 (texto en `COPYING`)
 - **Paquete Java:** `dev.ecotone.wildlife`
 - **Necesita:** Ecotone API de la misma versión
@@ -23,6 +23,7 @@ La domesticación está desactivada para todos los animales hasta que se rehaga.
 - **Caballo, burro, mula y llamas:** manada; pastan y beben. Las llamas no huyen: escupen a los lobos.
 - **Gato, ocelote y oso polar:** cazadores solitarios.
 - **Panda y tortuga:** ramonean bambú y hierba marina.
+- **Peces, delfín y loro:** nadan o vuelan; los peces van en banco y el delfín los caza.
 
 Cada especie tiene un nivel de instinto de peligro según su entorno (tabla `INSTINCT` del script): la champiñaca y el oso polar no tienen ninguno.
 

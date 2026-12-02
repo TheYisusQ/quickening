@@ -101,7 +101,17 @@ def predator(entity, social, perc, rt, prey, threats, hunt_w=1.4, flee_args=(3, 
     return {"entity": entity, "social": social, "perception": perc, "need_rates": rt,
             "vanilla_ai": "remove_wandering", "relations": rel, "block_relations": water, "actions": actions}
 
+def fish(entity, social, threats, perc=None):
+    """Peces: nadan, van en banco (si social es herd) y huyen. Viven en el agua: sin sed ni hambre por ahora."""
+    acts = [idle, wander(False, 0.4), flee(3, -0.5, 10)]
+    if social != "solitary":
+        acts.append(socialize(0.6))
+    return {"entity": entity, "social": social, "perception": perc or perception(12, 300, 10, 6),
+            "need_rates": rates(0, 0, 0.8 if social != "solitary" else 0), "vanilla_ai": "remove_wandering",
+            "relations": {t: T for t in threats}, "actions": acts}
+
 wolves = ["minecraft:wolf"]
+fish_eaters = ["minecraft:dolphin", "minecraft:polar_bear", "minecraft:player"]
 species = {
     # --- herbivoros de rebaño ---
     "sheep": herbivore("minecraft:sheep", "herd", perception(16, 300, 14, 6), rates(3, 1, 1.5), wolves),
@@ -150,6 +160,19 @@ species = {
                "block_relations": {"minecraft:seagrass": "ecotone:food", "minecraft:tall_seagrass": "ecotone:food"},
                "actions": [idle, wander(w=0.25), eat("ecotone_wildlife:browse"), search_food(0.5),
                            flee(2, -0.5, 8), rest, sleep(), socialize(0.3)]},
+    # --- en el agua ---
+    # Los peces en banco conservan su IA de Minecraft para seguir al guia del banco.
+    "cod": fish("minecraft:cod", "herd", fish_eaters),
+    "salmon": fish("minecraft:salmon", "herd", fish_eaters),
+    "tropical_fish": fish("minecraft:tropical_fish", "herd", fish_eaters),
+    # El pez globo se defiende hinchandose con su IA de Minecraft.
+    "pufferfish": fish("minecraft:pufferfish", "solitary", ["minecraft:player"]),
+    # --- en el aire ---
+    # El loro vuela en bandada; sin hambre por ahora (come semillas que todavia no sabe buscar volando).
+    "parrot": {"entity": "minecraft:parrot", "social": "herd", "perception": perception(20, 300, 16, 6),
+               "need_rates": rates(0, 0, 1), "vanilla_ai": "remove_wandering",
+               "relations": {"minecraft:ocelot": T, "minecraft:cat": T},
+               "actions": [idle, wander(True, 0.4), flee(3, -0.5, 12), rest, sleep(), socialize(0.7)]},
     # --- depredadores ---
     "wolf": predator("minecraft:wolf", "pack", perception(24, 200, 20, 16, 16, 30), rates(1.5, 1, 1.2),
                      ["minecraft:sheep", "minecraft:rabbit", "minecraft:fox", "minecraft:chicken"],
@@ -169,6 +192,10 @@ species = {
     "ocelot": predator("minecraft:ocelot", "solitary", perception(20, 220, 20, 14, 12, 30), rates(2, 1, 0),
                        ["minecraft:chicken", "minecraft:rabbit"], ["minecraft:wolf", "minecraft:player"],
                        hunt_w=1.4, flee_args=(3, -0.5, 14)),
+    # El delfin caza peces en grupo y conserva su IA de Minecraft para respirar, saltar y jugar.
+    "dolphin": {**predator("minecraft:dolphin", "pack", perception(24, 300, 32, 8), rates(1.5, 0, 1),
+                           ["minecraft:cod", "minecraft:salmon"], [], hunt_w=1.4, sleeps=False,
+                           extra_actions=[socialize(0.6)])},
     "polar_bear": predator("minecraft:polar_bear", "solitary", perception(20, 200, 16, 32, 12, 30), rates(1.2, 1, 0),
                            ["minecraft:cod", "minecraft:salmon", "minecraft:rabbit", "minecraft:fox"], [],
                            hunt_w=1.4, flee_args=(1, -0.9, 8)),
@@ -202,6 +229,12 @@ INSTINCT = {
     "cat": "media",          # pueblos: acostumbrado a los aldeanos, no a los jugadores
     "ocelot": "alta",        # selva: muy esquivo
     "polar_bear": "ninguna", # cima de la cadena en la nieve
+    "cod": "alta",           # océano abierto: presa de casi todos
+    "salmon": "alta",
+    "tropical_fish": "alta",
+    "pufferfish": "baja",    # se defiende hinchándose
+    "dolphin": "baja",       # cazador en grupo; solo teme a los guardianes
+    "parrot": "alta",        # selva: lo cazan gatos y ocelotes
 }
 
 def apply_instinct(name, obj):
@@ -209,12 +242,28 @@ def apply_instinct(name, obj):
     obj["perception"]["memory_half_life"] = level["half_life"]
     if "default_relations" in level:
         obj["default_relations"] = level["default_relations"]
+    hunts = any(a["id"] == "ecotone:hunt" for a in obj["actions"])
+    if INSTINCT[name] == "ninguna" and hunts:
+        # Un depredador en la cima no huye: si le atacan, se defiende con su IA de Minecraft.
+        obj["actions"] = [a for a in obj["actions"] if a["id"] != "ecotone:flee"]
     for a in obj["actions"]:
         if a["id"] == "ecotone:flee":
             a["weight"] = level["flee_weight"]
     return obj
 
+def drop_drinking(obj):
+    """Sin sed (animales que viven en el agua): ni beber ni buscar agua."""
+    if obj["need_rates"].get("ecotone:thirst", 1) == 0:
+        obj["actions"] = [a for a in obj["actions"] if a["id"] != "ecotone:drink"
+                          and not any(c.get("input", {}).get("kind") == "ecotone:water" for c in a.get("considerations", []))]
+        br = obj.get("block_relations", {})
+        br.pop("minecraft:water", None)
+        if not br:
+            obj.pop("block_relations", None)
+    return obj
+
 for name, obj in species.items():
+    drop_drinking(obj)
     apply_instinct(name, obj)
     with open(d + name + '.json', 'w', encoding='utf-8', newline='\n') as f:
         json.dump(obj, f, ensure_ascii=False, indent=2)

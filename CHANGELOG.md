@@ -1,5 +1,20 @@
 # Cambios de Ecotone
 
+## 0.8.0 (2 de diciembre de 2026)
+
+Hacen falta los dos .jar de esta versión. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.
+
+**6 animales nuevos (24 en total)**
+- **Bacalao, salmón y pez tropical:** nadan en banco (siguen al guía con su IA original) y huyen de delfines, osos polares y jugadores. Instinto alto.
+- **Pez globo:** solitario; se sigue hinchando para defenderse. Instinto bajo.
+- **Delfín:** caza bacalaos y salmones en grupo; conserva su IA para respirar, saltar, jugar y seguir barcos. Instinto bajo.
+- **Loro:** vuela en bandada y huye de gatos y ocelotes. Instinto alto.
+
+**Cambios**
+- Pasear, explorar y huir funcionan también nadando y volando, no solo por tierra.
+- **Oso polar:** ya no tiene la acción de huir. Si le atacan, se defiende con su IA de Minecraft (lo comprobé: mató al zombi que le golpeó).
+- Los animales que viven en el agua no tienen sed ni van a beber.
+
 ## 0.7.0 (2 de diciembre de 2026)
 
 Hacen falta los dos .jar de esta versión. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.

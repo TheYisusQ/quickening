@@ -1,0 +1,97 @@
+{
+  "entity": "minecraft:pufferfish",
+  "social": "solitary",
+  "perception": {
+    "sight": 12,
+    "fov": 300,
+    "hearing": 10,
+    "smell": 6,
+    "memory": 12,
+    "memory_half_life": 20
+  },
+  "need_rates": {
+    "ecotone:hunger": 0,
+    "ecotone:thirst": 0,
+    "ecotone:social": 0,
+    "ecotone:play": 0
+  },
+  "vanilla_ai": "remove_wandering",
+  "relations": {
+    "minecraft:player": "ecotone:threat"
+  },
+  "actions": [
+    {
+      "id": "ecotone:idle",
+      "weight": 0.15
+    },
+    {
+      "id": "ecotone:wander",
+      "weight": 0.4,
+      "considerations": [
+        {
+          "name": "actividad",
+          "input": {
+            "type": "trait",
+            "trait": "activity"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.6,
+            "y_shift": 0.4
+          }
+        }
+      ]
+    },
+    {
+      "id": "ecotone:flee",
+      "weight": 2.0,
+      "inertia": 0.4,
+      "considerations": [
+        {
+          "name": "hay amenaza",
+          "input": {
+            "type": "knows",
+            "kind": "ecotone:threat"
+          }
+        },
+        {
+          "name": "amenaza",
+          "input": {
+            "type": "stimulus",
+            "kind": "ecotone:threat"
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": 15,
+            "x_shift": 0.35
+          }
+        },
+        {
+          "name": "cerca",
+          "input": {
+            "type": "proximity",
+            "kind": "ecotone:threat",
+            "range": 10
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": 8,
+            "x_shift": 0.2
+          }
+        },
+        {
+          "name": "miedo",
+          "input": {
+            "type": "trait",
+            "trait": "boldness"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": -0.5,
+            "y_shift": 1
+          }
+        }
+      ]
+    }
+  ]
+}
