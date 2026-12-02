@@ -16,7 +16,6 @@
     "ecotone:social": 0,
     "ecotone:play": 0
   },
-  "vanilla_ai": "remove_wandering",
   "relations": {
     "minecraft:axolotl": "ecotone:threat",
     "minecraft:player": "ecotone:threat"

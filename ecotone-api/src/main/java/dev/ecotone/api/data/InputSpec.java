@@ -11,6 +11,7 @@ import dev.ecotone.api.decision.Inputs;
 import dev.ecotone.api.personality.Trait;
 import dev.ecotone.api.world.PackLogic;
 import dev.ecotone.api.world.WorldDecisionContext;
+import dev.ecotone.api.world.behavior.BasicBehaviors;
 
 import java.util.Locale;
 import java.util.Map;
@@ -28,6 +29,7 @@ import java.util.Map;
  * {"type": "constant", "value": 0.5}
  * {"type": "is_current", "action": "ecotone:hunt"}
  * {"type": "leader_far", "range": 16}                 lejos del lider de la manada (0 si es el lider)
+ * {"type": "in_love"} / "tempted" / "is_baby" / "has_parent_nearby" / "hurt_recently" / "air_low"
  * </pre>
  */
 public sealed interface InputSpec extends Input {
@@ -88,22 +90,55 @@ public sealed interface InputSpec extends Input {
         }
     }
 
+    /**
+     * Entradas que miran el mundo: {@code in_love} (enamorada y con pareja cerca), {@code tempted}
+     * (un jugador cerca con su comida en la mano, segun lo cerca que este), {@code is_baby},
+     * {@code hurt_recently} (le han atacado hace unos segundos) y {@code air_low} (se esta
+     * quedando sin aire).
+     */
+    record World(String name) implements InputSpec {
+        public String type() { return name; }
+        public float read(DecisionContext ctx) {
+            if (!(ctx instanceof WorldDecisionContext w)) return 0f;
+            var mob = w.mob();
+            return switch (name) {
+                case "in_love" -> BasicBehaviors.findMate(mob, 8) != null ? 1f : 0f;
+                case "tempted" -> {
+                    var player = BasicBehaviors.findTempter(mob, 10);
+                    yield player == null ? 0f : (float) Math.max(0.0, 1.0 - Math.sqrt(mob.distanceToSqr(player)) / 10.0);
+                }
+                case "is_baby" -> mob.isBaby() ? 1f : 0f;
+                case "has_parent_nearby" -> BasicBehaviors.findParent(mob, 12) != null ? 1f : 0f;
+                case "hurt_recently" -> BasicBehaviors.recentAttacker(mob) != null ? 1f : 0f;
+                case "air_low" -> mob.getMaxAirSupply() <= 0 ? 0f
+                        : 1f - Math.max(0f, (float) mob.getAirSupply() / mob.getMaxAirSupply());
+                default -> 0f;
+            };
+        }
+    }
+
     Codec<Trait> TRAIT_CODEC = Codec.STRING.xmap(s -> Trait.valueOf(s.toUpperCase(Locale.ROOT)),
             t -> t.name().toLowerCase(Locale.ROOT));
 
-    Map<String, MapCodec<? extends InputSpec>> TYPES = Map.of(
-            "need", RecordCodecBuilder.<Need>mapCodec(i -> i.group(EcoCodecs.ID.fieldOf("need").forGetter(Need::need)).apply(i, Need::new)),
-            "trait", RecordCodecBuilder.<TraitInput>mapCodec(i -> i.group(TRAIT_CODEC.fieldOf("trait").forGetter(TraitInput::trait)).apply(i, TraitInput::new)),
-            "stimulus", RecordCodecBuilder.<StimulusInput>mapCodec(i -> i.group(EcoCodecs.ID.fieldOf("kind").forGetter(StimulusInput::kind)).apply(i, StimulusInput::new)),
-            "knows", RecordCodecBuilder.<Knows>mapCodec(i -> i.group(EcoCodecs.ID.fieldOf("kind").forGetter(Knows::kind)).apply(i, Knows::new)),
-            "proximity", RecordCodecBuilder.<Proximity>mapCodec(i -> i.group(
+    Map<String, MapCodec<? extends InputSpec>> TYPES = Map.ofEntries(
+            Map.entry("need", RecordCodecBuilder.<Need>mapCodec(i -> i.group(EcoCodecs.ID.fieldOf("need").forGetter(Need::need)).apply(i, Need::new))),
+            Map.entry("trait", RecordCodecBuilder.<TraitInput>mapCodec(i -> i.group(TRAIT_CODEC.fieldOf("trait").forGetter(TraitInput::trait)).apply(i, TraitInput::new))),
+            Map.entry("stimulus", RecordCodecBuilder.<StimulusInput>mapCodec(i -> i.group(EcoCodecs.ID.fieldOf("kind").forGetter(StimulusInput::kind)).apply(i, StimulusInput::new))),
+            Map.entry("knows", RecordCodecBuilder.<Knows>mapCodec(i -> i.group(EcoCodecs.ID.fieldOf("kind").forGetter(Knows::kind)).apply(i, Knows::new))),
+            Map.entry("proximity", RecordCodecBuilder.<Proximity>mapCodec(i -> i.group(
                     EcoCodecs.ID.fieldOf("kind").forGetter(Proximity::kind),
-                    Codec.FLOAT.optionalFieldOf("range", 16f).forGetter(Proximity::range)).apply(i, Proximity::new)),
-            "night", MapCodec.unit(new Night()),
-            "day_time", MapCodec.unit(new DayTime()),
-            "constant", RecordCodecBuilder.<Constant>mapCodec(i -> i.group(Codec.FLOAT.fieldOf("value").forGetter(Constant::value)).apply(i, Constant::new)),
-            "is_current", RecordCodecBuilder.<IsCurrent>mapCodec(i -> i.group(EcoCodecs.ID.fieldOf("action").forGetter(IsCurrent::action)).apply(i, IsCurrent::new)),
-            "leader_far", RecordCodecBuilder.<LeaderFar>mapCodec(i -> i.group(Codec.FLOAT.optionalFieldOf("range", 16f).forGetter(LeaderFar::range)).apply(i, LeaderFar::new)));
+                    Codec.FLOAT.optionalFieldOf("range", 16f).forGetter(Proximity::range)).apply(i, Proximity::new))),
+            Map.entry("night", MapCodec.unit(new Night())),
+            Map.entry("day_time", MapCodec.unit(new DayTime())),
+            Map.entry("constant", RecordCodecBuilder.<Constant>mapCodec(i -> i.group(Codec.FLOAT.fieldOf("value").forGetter(Constant::value)).apply(i, Constant::new))),
+            Map.entry("is_current", RecordCodecBuilder.<IsCurrent>mapCodec(i -> i.group(EcoCodecs.ID.fieldOf("action").forGetter(IsCurrent::action)).apply(i, IsCurrent::new))),
+            Map.entry("leader_far", RecordCodecBuilder.<LeaderFar>mapCodec(i -> i.group(Codec.FLOAT.optionalFieldOf("range", 16f).forGetter(LeaderFar::range)).apply(i, LeaderFar::new))),
+            Map.entry("in_love", MapCodec.unit(new World("in_love"))),
+            Map.entry("tempted", MapCodec.unit(new World("tempted"))),
+            Map.entry("is_baby", MapCodec.unit(new World("is_baby"))),
+            Map.entry("has_parent_nearby", MapCodec.unit(new World("has_parent_nearby"))),
+            Map.entry("hurt_recently", MapCodec.unit(new World("hurt_recently"))),
+            Map.entry("air_low", MapCodec.unit(new World("air_low"))));
 
     Codec<InputSpec> CODEC = Codec.STRING
             .validate(t -> TYPES.containsKey(t) ? DataResult.success(t)

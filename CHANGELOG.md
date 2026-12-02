@@ -1,5 +1,18 @@
 # Cambios de Ecotone
 
+## 0.12.0 (2 de diciembre de 2026)
+
+Hacen falta los dos .jar de esta versión. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.
+
+**Un solo sistema para todos los animales**
+- Si Ecotone controla un animal, la IA de Minecraft se apaga entera: sus órdenes, su "cerebro" y el vuelo propio del murciélago. No hay excepciones por tipo de IA; todos funcionan igual.
+- Lo básico que antes hacía Minecraft lo hace ahora Ecotone, decidido como todo lo demás: **flotar** en el agua, **criar** (ir hacia la pareja enamorada y tener una cría), **seguir a quien lleva su comida**, que las **crías sigan a los adultos**, **defenderse** si les atacan (lobo, oso polar, delfín, panda, zorro, ajolote, cabra, llamas, gatos, ocelote y cerdo) y **salir a respirar** (delfín).
+- **Murciélago:** ahora lo controla Ecotone del todo: vuela, se cuelga de un techo a dormir de día y huye si algo se le acerca.
+- La rana y el ajolote cazan con Ecotone.
+- Se quita la opción `vanilla_ai` de los JSON de especies: ya no hace falta.
+
+**Pendiente en la siguiente versión** (se perdieron al apagar la IA de Minecraft y vuelven como comportamientos de Ecotone): embestir de la cabra, enrollarse del armadillo, hacerse el muerto del ajolote, lengua de la rana, escarbar del sniffer, escupir de la llama, dormir y saltar del zorro, gestos del panda, tinta del calamar, hincharse del pez globo, huevos de la tortuga y lo propio del delfín, el allay y el loro.
+
 ## 0.11.0 (2 de diciembre de 2026)
 
 Hacen falta los dos .jar de esta versión. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.

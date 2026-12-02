@@ -10,6 +10,9 @@ Motor de IA para criaturas: percepcion, necesidades, decision por utilidad y mem
 Por si solo no cambia el juego; lo usan otros mods como Ecotone: Wildlife.
 '''
 
+[[mixins]]
+config="ecotone_api.mixins.json"
+
 [[dependencies.${mod_id}]]
     modId="neoforge"
     type="required"

@@ -16,7 +16,6 @@
     "ecotone:social": 1.2,
     "ecotone:play": 0
   },
-  "vanilla_ai": "remove_wandering",
   "relations": {
     "minecraft:sheep": "ecotone:prey",
     "minecraft:rabbit": "ecotone:prey",
@@ -369,6 +368,119 @@
           "input": {
             "type": "trait",
             "trait": "sociability"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.6,
+            "y_shift": 0.4
+          }
+        }
+      ]
+    },
+    {
+      "id": "ecotone:mate",
+      "weight": 1.6,
+      "inertia": 0.4,
+      "considerations": [
+        {
+          "name": "enamorado y con pareja cerca",
+          "input": {
+            "type": "in_love"
+          }
+        },
+        {
+          "name": "tranquilo",
+          "input": {
+            "type": "need",
+            "need": "ecotone:safety"
+          },
+          "curve": "inverse"
+        }
+      ]
+    },
+    {
+      "id": "ecotone:tempted",
+      "weight": 1.0,
+      "inertia": 0.3,
+      "considerations": [
+        {
+          "name": "alguien con su comida",
+          "input": {
+            "type": "tempted"
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 0.5
+          }
+        },
+        {
+          "name": "tranquilo",
+          "input": {
+            "type": "need",
+            "need": "ecotone:safety"
+          },
+          "curve": "inverse"
+        },
+        {
+          "name": "curioso",
+          "input": {
+            "type": "trait",
+            "trait": "curiosity"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.6,
+            "y_shift": 0.4
+          }
+        }
+      ]
+    },
+    {
+      "id": "ecotone:follow_parent",
+      "weight": 0.9,
+      "considerations": [
+        {
+          "name": "es una cria",
+          "input": {
+            "type": "is_baby"
+          }
+        },
+        {
+          "name": "hay un adulto cerca",
+          "input": {
+            "type": "has_parent_nearby"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ecotone:defend",
+      "weight": 3.0,
+      "inertia": 0.5,
+      "considerations": [
+        {
+          "name": "le han atacado",
+          "input": {
+            "type": "hurt_recently"
+          }
+        },
+        {
+          "name": "agresivo",
+          "input": {
+            "type": "trait",
+            "trait": "aggression"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.6,
+            "y_shift": 0.4
+          }
+        },
+        {
+          "name": "valiente",
+          "input": {
+            "type": "trait",
+            "trait": "boldness"
           },
           "curve": {
             "type": "linear",

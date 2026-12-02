@@ -26,7 +26,6 @@ public final class CreatureState implements ValueIOSerializable {
     private @Nullable EcoBrain brain;
     private long lastBehaviorTick = -1L;
     private boolean urgent;
-    private boolean vanillaAiRemoved;
 
     CreatureState(IAttachmentHolder holder) {
         SpeciesBinding binding = holder instanceof net.minecraft.world.entity.Entity e
@@ -70,14 +69,6 @@ public final class CreatureState implements ValueIOSerializable {
         float s = lastBehaviorTick < 0L ? 0f : Math.max(0L, now - lastBehaviorTick) / 20f;
         lastBehaviorTick = now;
         return Math.min(s, 10f);
-    }
-
-    boolean vanillaAiRemoved() {
-        return vanillaAiRemoved;
-    }
-
-    void setVanillaAiRemoved() {
-        vanillaAiRemoved = true;
     }
 
     @Override

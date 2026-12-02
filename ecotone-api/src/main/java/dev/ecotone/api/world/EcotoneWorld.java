@@ -17,7 +17,6 @@ public final class EcotoneWorld {
     /** Engancha todo a NeoForge. Lo llama {@link dev.ecotone.api.EcotoneApiMod}. */
     public static void init(IEventBus modBus) {
         EcotoneAttachments.register(modBus);
-        NeoForge.EVENT_BUS.addListener(CreatureTicker::onJoinLevel);
         NeoForge.EVENT_BUS.addListener(CreatureTicker::onEntityTick);
         NeoForge.EVENT_BUS.addListener(CreatureTicker::onIncomingDamage);
         NeoForge.EVENT_BUS.addListener(CreatureTicker::onDeath);

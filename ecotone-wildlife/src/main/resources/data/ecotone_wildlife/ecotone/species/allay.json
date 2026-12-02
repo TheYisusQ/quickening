@@ -16,7 +16,6 @@
     "ecotone:social": 0,
     "ecotone:play": 0
   },
-  "vanilla_ai": "keep_all",
   "actions": [
     {
       "id": "ecotone:idle",

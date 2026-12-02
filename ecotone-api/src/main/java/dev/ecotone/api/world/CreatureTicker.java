@@ -19,11 +19,10 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
@@ -55,22 +54,10 @@ public final class CreatureTicker {
         scheduler = newScheduler;
     }
 
-    static void onJoinLevel(EntityJoinLevelEvent event) {
-        if (event.getLevel().isClientSide() || !(event.getEntity() instanceof PathfinderMob mob)) return;
-        Optional<SpeciesBinding> binding = EcotoneSpecies.get(mob.getType());
-        if (binding.isEmpty()) return;
-        CreatureState state = mob.getData(EcotoneAttachments.CREATURE);
-        if (!state.vanillaAiRemoved()) {
-            SpeciesBinding.VanillaAi ai = binding.get().vanillaAi();
-            mob.goalSelector.removeAllGoals(goal -> !ai.keeps(goal));
-            state.setVanillaAiRemoved();
-        }
-    }
-
     static void onEntityTick(EntityTickEvent.Post event) {
         Entity entity = event.getEntity();
         Level level = entity.level();
-        if (level.isClientSide() || !(entity instanceof PathfinderMob mob) || !mob.isAlive()) return;
+        if (level.isClientSide() || !(entity instanceof Mob mob) || !mob.isAlive()) return;
         if (!mob.hasData(EcotoneAttachments.CREATURE)) {
             // Primera vez que la vemos (por ejemplo, entidades que ya existian antes de instalar el mod).
             if (EcotoneSpecies.get(mob.getType()).isEmpty()) return;
@@ -79,8 +66,8 @@ public final class CreatureTicker {
         EcoBrain brain = state.brain();
         if (brain == null) return;
 
-        // Dormida a la manera de Minecraft (zorros, aldeanos en cama...): no piensa hasta despertar.
-        if (mob.isSleeping()) return;
+        // Reflejos de cada tick: no son decisiones, son el cuerpo (flotar, el vuelo del murcielago).
+        Reflexes.tick(mob);
 
         long now = level.getGameTime();
         boolean urgent = state.consumeUrgent();
@@ -92,7 +79,7 @@ public final class CreatureTicker {
         think(mob, state, brain, now);
     }
 
-    private static void think(PathfinderMob mob, CreatureState state, EcoBrain current, long now) {
+    private static void think(Mob mob, CreatureState state, EcoBrain current, long now) {
         SpeciesBinding binding = EcotoneSpecies.get(mob.getType()).orElse(null);
         if (binding == null) return;
         if (current.species() != binding.profile()) {
@@ -150,7 +137,7 @@ public final class CreatureTicker {
      * De cada tipo solo recuerda el mas cercano que encuentre en cada pensamiento, para no llenar
      * la memoria de bloques. Con el tiempo, los sitios al azar cubren todo su alrededor.
      */
-    private static void perceiveBlocks(PathfinderMob mob, EcoBrain brain, BlockClassifier blocks, long now) {
+    private static void perceiveBlocks(Mob mob, EcoBrain brain, BlockClassifier blocks, long now) {
         if (blocks.isEmpty()) return;
         PerceptionProfile p = brain.species().perception();
         int range = (int) Math.max(4, p.sightRange());
@@ -198,7 +185,7 @@ public final class CreatureTicker {
     private static final double MAX_SLOWDOWN = 0.3, MAX_WEAKNESS = 0.4;
 
     /** Cuanta mas hambre, mas lento y mas debil. Se recalcula al pensar, en pasos de un 10 %. */
-    static void applyHungerWeakness(PathfinderMob mob, EcoBrain brain) {
+    static void applyHungerWeakness(Mob mob, EcoBrain brain) {
         float hunger = brain.needs().get(Needs.HUNGER);
         double w = Math.round(EcoMath.clamp01((hunger - WEAKNESS_START) / (1f - WEAKNESS_START)) * 10) / 10.0;
         setModifier(mob.getAttribute(Attributes.MOVEMENT_SPEED), HUNGER_SPEED, -MAX_SLOWDOWN * w);
@@ -218,7 +205,7 @@ public final class CreatureTicker {
     }
 
     /** Mira alrededor y anota lo que ve, oye y huele. */
-    private static void perceive(PathfinderMob mob, EcoBrain brain, SpeciesBinding binding, long now) {
+    private static void perceive(Mob mob, EcoBrain brain, SpeciesBinding binding, long now) {
         PerceptionProfile p = brain.species().perception();
         double range = p.maxRange();
         AABB box = mob.getBoundingBox().inflate(range);
@@ -257,7 +244,7 @@ public final class CreatureTicker {
     }
 
     static void onIncomingDamage(LivingIncomingDamageEvent event) {
-        if (!(event.getEntity() instanceof PathfinderMob mob) || mob.level().isClientSide()) return;
+        if (!(event.getEntity() instanceof Mob mob) || mob.level().isClientSide()) return;
         if (!mob.hasData(EcotoneAttachments.CREATURE)) return;
         CreatureState state = mob.getData(EcotoneAttachments.CREATURE);
         EcoBrain brain = state.brain();
@@ -289,7 +276,7 @@ public final class CreatureTicker {
     /** Cuando una criatura de Ecotone mata a una de sus presas, come; su manada cercana tambien. */
     static void onDeath(LivingDeathEvent event) {
         if (event.getEntity().level().isClientSide()) return;
-        if (!(event.getSource().getEntity() instanceof PathfinderMob killer)) return;
+        if (!(event.getSource().getEntity() instanceof Mob killer)) return;
         EcoBrain brain = EcotoneWorld.brainOf(killer).orElse(null);
         SpeciesBinding binding = EcotoneSpecies.get(killer.getType()).orElse(null);
         if (brain == null || binding == null) return;

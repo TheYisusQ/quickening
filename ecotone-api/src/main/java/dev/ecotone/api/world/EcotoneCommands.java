@@ -12,7 +12,7 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.Mob;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 import com.mojang.brigadier.arguments.FloatArgumentType;
@@ -70,7 +70,7 @@ public final class EcotoneCommands {
     }
 
     private static int inspect(CommandSourceStack source, Entity entity) throws CommandSyntaxException {
-        if (!(entity instanceof PathfinderMob mob) || !mob.hasData(EcotoneAttachments.CREATURE)
+        if (!(entity instanceof Mob mob) || !mob.hasData(EcotoneAttachments.CREATURE)
                 || mob.getData(EcotoneAttachments.CREATURE).brain() == null) {
             source.sendFailure(Component.literal("Esa entidad no esta controlada por Ecotone."));
             return 0;

@@ -10,7 +10,7 @@ import dev.ecotone.api.world.behavior.Movement;
 import dev.ecotone.wildlife.EcotoneWildlifeMod;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.event.EventHooks;
@@ -31,7 +31,7 @@ public final class Browse implements ActionBehavior {
     private static final int MAX_CLIMB = 16;
 
     @Override
-    public Status tick(PathfinderMob mob, EcoBrain brain, long gameTime, float seconds) {
+    public Status tick(Mob mob, EcoBrain brain, long gameTime, float seconds) {
         Optional<PerceptionMemory.Memory> food = brain.memory().strongest(StimulusKinds.FOOD, gameTime);
         if (food.isEmpty()) return Status.FAILURE;
         PerceptionMemory.Memory f = food.get();

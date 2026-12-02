@@ -10,7 +10,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Map;
@@ -57,19 +57,18 @@ public final class Behaviors {
         register(FOLLOW_LEADER, new FollowLeader());
         register(HUNT, new Hunt());
         register(DRINK, new Drink());
+        BasicBehaviors.registerAll();
     }
 
     /** Quedarse quieta y recuperar una necesidad poco a poco. */
     public record Stay(dev.ecotone.api.need.NeedType recovers, float perSecond) implements ActionBehavior {
         @Override
-        public void start(PathfinderMob mob, EcoBrain brain) {
+        public void start(Mob mob, EcoBrain brain) {
             Movement.stop(mob);
         }
 
         @Override
-        public Status tick(PathfinderMob mob, EcoBrain brain, long gameTime, float seconds) {
-            // Un animal con cerebro de Minecraft se pondria a pasear solo: se le vuelve a parar.
-            if (Movement.usesBrain(mob)) Movement.stop(mob);
+        public Status tick(Mob mob, EcoBrain brain, long gameTime, float seconds) {
             brain.needs().satisfy(recovers, perSecond * seconds);
             return brain.needs().get(recovers) <= 0f && recovers != Needs.FATIGUE ? Status.SUCCESS : Status.RUNNING;
         }
@@ -81,7 +80,7 @@ public final class Behaviors {
      */
     public record Wander(int radius, double speed) implements ActionBehavior {
         @Override
-        public Status tick(PathfinderMob mob, EcoBrain brain, long gameTime, float seconds) {
+        public Status tick(Mob mob, EcoBrain brain, long gameTime, float seconds) {
             brain.needs().add(Needs.FATIGUE, seconds / 400f);
             if (Movement.isDone(mob)) {
                 Vec3 target = Movement.randomTarget(mob, radius);
@@ -95,7 +94,7 @@ public final class Behaviors {
     /** Huir de la amenaza mas fuerte que recuerda. */
     public static final class Flee implements ActionBehavior {
         @Override
-        public Status tick(PathfinderMob mob, EcoBrain brain, long gameTime, float seconds) {
+        public Status tick(Mob mob, EcoBrain brain, long gameTime, float seconds) {
             Optional<PerceptionMemory.Memory> threat = brain.memory().strongest(StimulusKinds.THREAT, gameTime);
             if (threat.isEmpty()) return Status.SUCCESS;
             brain.needs().add(Needs.FATIGUE, seconds / 60f);
@@ -119,7 +118,7 @@ public final class Behaviors {
     /** Acercarse a los suyos. */
     public static final class Socialize implements ActionBehavior {
         @Override
-        public Status tick(PathfinderMob mob, EcoBrain brain, long gameTime, float seconds) {
+        public Status tick(Mob mob, EcoBrain brain, long gameTime, float seconds) {
             Optional<PerceptionMemory.Memory> kin = brain.memory().strongest(StimulusKinds.KIN, gameTime);
             if (kin.isEmpty()) return Status.FAILURE;
             PerceptionMemory.Memory k = kin.get();
@@ -137,7 +136,7 @@ public final class Behaviors {
     /** Ir detras del lider de la manada (ver {@link PackLogic}). */
     public static final class FollowLeader implements ActionBehavior {
         @Override
-        public Status tick(PathfinderMob mob, EcoBrain brain, long gameTime, float seconds) {
+        public Status tick(Mob mob, EcoBrain brain, long gameTime, float seconds) {
             Entity leader = PackLogic.findLeader(mob, brain, gameTime);
             if (leader == null) return Status.FAILURE;
             if (mob.distanceToSqr(leader) < 36.0) {
@@ -163,7 +162,7 @@ public final class Behaviors {
         private static final double SPRINT_DISTANCE = 6.0;
 
         @Override
-        public Status tick(PathfinderMob mob, EcoBrain brain, long gameTime, float seconds) {
+        public Status tick(Mob mob, EcoBrain brain, long gameTime, float seconds) {
             Optional<PerceptionMemory.Memory> prey = brain.memory().strongest(StimulusKinds.PREY, gameTime);
             if (prey.isEmpty()) return Status.FAILURE;
             Entity target = mob.level().getEntity((int) prey.get().sourceKey());
@@ -195,7 +194,7 @@ public final class Behaviors {
         private static final float SIP = 0.6f;
 
         @Override
-        public Status tick(PathfinderMob mob, EcoBrain brain, long gameTime, float seconds) {
+        public Status tick(Mob mob, EcoBrain brain, long gameTime, float seconds) {
             long drinkUntil = brain.actionTimer();
             if (drinkUntil > 0L) {
                 if (gameTime < drinkUntil) return Status.RUNNING;

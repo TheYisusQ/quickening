@@ -1,7 +1,7 @@
 package dev.ecotone.api.world.behavior;
 
 import dev.ecotone.api.brain.EcoBrain;
-import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.Mob;
 
 /**
  * Como se ejecuta una accion en el mundo. La decision ({@link dev.ecotone.api.decision.ActionDefinition})
@@ -12,17 +12,17 @@ import net.minecraft.world.entity.PathfinderMob;
  */
 public interface ActionBehavior {
     /** La accion acaba de empezar. */
-    default void start(PathfinderMob mob, EcoBrain brain) {
+    default void start(Mob mob, EcoBrain brain) {
     }
 
     /**
      * @param seconds segundos desde la ultima llamada
      * @return si sigue, termino bien o fallo
      */
-    Status tick(PathfinderMob mob, EcoBrain brain, long gameTime, float seconds);
+    Status tick(Mob mob, EcoBrain brain, long gameTime, float seconds);
 
     /** La accion termina, por el motivo que sea. Hay que dejar la criatura quieta y limpia. */
-    default void stop(PathfinderMob mob, EcoBrain brain) {
+    default void stop(Mob mob, EcoBrain brain) {
         Movement.stop(mob);
     }
 

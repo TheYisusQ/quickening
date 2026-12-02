@@ -9,7 +9,7 @@ import dev.ecotone.wildlife.EcotoneWildlifeMod;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.sheep.Sheep;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -54,7 +54,7 @@ public final class Graze implements ActionBehavior {
     private static final float BITE = 0.35f;
 
     @Override
-    public Status tick(PathfinderMob mob, EcoBrain brain, long gameTime, float seconds) {
+    public Status tick(Mob mob, EcoBrain brain, long gameTime, float seconds) {
         Level level = mob.level();
         long eatUntil = brain.actionTimer();
 
@@ -83,7 +83,7 @@ public final class Graze implements ActionBehavior {
                 || (eatsGrassBlocks && level.getBlockState(feet.below()).is(Blocks.GRASS_BLOCK));
     }
 
-    private boolean eat(PathfinderMob mob, EcoBrain brain) {
+    private boolean eat(Mob mob, EcoBrain brain) {
         Level level = mob.level();
         BlockPos feet = mob.blockPosition();
         boolean grief = level instanceof ServerLevel server && EventHooks.canEntityGrief(server, mob);
@@ -103,7 +103,7 @@ public final class Graze implements ActionBehavior {
     }
 
     /** Busca al azar un sitio con hierba donde ponerse. Devuelve la posicion de los pies. */
-    private BlockPos findGrass(PathfinderMob mob) {
+    private BlockPos findGrass(Mob mob) {
         Level level = mob.level();
         BlockPos origin = mob.blockPosition();
         var random = mob.getRandom();

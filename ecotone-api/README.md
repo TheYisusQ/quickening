@@ -3,7 +3,7 @@
 El motor de IA de Ecotone. Por sí solo no cambia el juego: lo usan otros mods, como Ecotone: Wildlife, para dar comportamiento a las criaturas.
 
 - **Mod ID:** `ecotone_api`
-- **Versión:** 0.11.0+26.3 (Minecraft 26.3, NeoForge 26.3.0.118, Java 25)
+- **Versión:** 0.12.0+26.3 (Minecraft 26.3, NeoForge 26.3.0.118, Java 25)
 - **Licencia:** LGPL-3.0 (textos en `COPYING` y `COPYING.LESSER`)
 - **Paquete Java:** `dev.ecotone.api`
 
@@ -39,6 +39,9 @@ La conexión con Minecraft está en `world`:
 | `BlockClassifier` | Qué bloques le interesan a una especie (agua...). Se buscan con unas pocas miradas al azar en cada pensamiento y se recuerdan como lugares |
 | `PackLogic` | Vida en grupo: líder de la manada (el más dominante) y avisos de amenazas y presas entre los suyos |
 | `taming.TamingRules` + `EcotoneConfig` | Domesticación por animal: un interruptor en la configuración (`config/ecotone_api-synced.toml` o menú Mods). Un animal desactivado ignora por completo cualquier interacción mientras no esté domesticado. Base del futuro sistema de domesticación |
+| `EcotoneControl` + `mixin/` | El interruptor único: si Ecotone controla un animal, apaga sus órdenes, su cerebro y el vuelo del murciélago |
+| `Reflexes` | Lo que el cuerpo hace solo cada tick: flotar y el aleteo del murciélago |
+| `behavior.BasicBehaviors` | Criar, seguir a quien lleva comida, crías tras los adultos, defenderse y salir a respirar |
 | `EcotoneCommands` | `/ecotone inspect` y `/ecotone setneed` para depurar |
 
 ## Especies en JSON

@@ -1,12 +1,10 @@
 package dev.ecotone.api.world.behavior;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
-import net.minecraft.world.entity.ai.memory.MemoryModuleType;
-import net.minecraft.world.entity.ai.memory.MemoryStatus;
-import net.minecraft.world.entity.ai.memory.WalkTarget;
-import net.minecraft.world.entity.animal.squid.Squid;
 import net.minecraft.world.entity.ai.behavior.BehaviorUtils;
 import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
 import net.minecraft.world.entity.ai.navigation.WaterBoundPathNavigation;
@@ -14,6 +12,8 @@ import net.minecraft.world.entity.ai.util.AirAndWaterRandomPos;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.entity.ai.util.HoverRandomPos;
 import net.minecraft.world.entity.ai.util.LandRandomPos;
+import net.minecraft.world.entity.ambient.Bat;
+import net.minecraft.world.entity.animal.squid.Squid;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -21,15 +21,15 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * Como se mueve un animal. Todos los comportamientos de Ecotone pasan por aqui para moverlo:
+ * Como se mueve un animal. Todos los comportamientos de Ecotone pasan por aqui para moverlo, y la
+ * IA de Minecraft esta apagada para los animales que controla Ecotone, asi que nadie mas lo mueve.
+ *
  * <ul>
  *   <li>Elige destinos al azar segun si va por tierra, nadando o volando.</li>
- *   <li>Habla con el sistema de movimiento que use el animal: la navegacion directa (animales con
- *       "ordenes", la mayoria) o el cerebro de Minecraft (cabra, rana, ajolote, camello...). Con
- *       cerebro, Ecotone le deja el destino en su memoria de "a donde ir" y el propio cerebro lo
- *       lleva, sin pelearse con el.</li>
- *   <li>El calamar no usa rutas: se empuja solo con un vector de movimiento. Ecotone le apunta
- *       ese vector hacia el destino.</li>
+ *   <li>Casi todos se mueven con rutas (la navegacion de Minecraft).</li>
+ *   <li>El calamar no tiene rutas: se empuja solo con un vector, y Ecotone se lo apunta.</li>
+ *   <li>El murcielago tampoco: Ecotone lo hace volar hacia su destino tick a tick
+ *       ({@link #tickFlight}), con el mismo vuelo nervioso que en Minecraft.</li>
  * </ul>
  */
 public final class Movement {
@@ -37,89 +37,116 @@ public final class Movement {
 
     public enum Kind { LAND, SWIM, FLY }
 
-    /** Si el animal se mueve con el cerebro de Minecraft en vez de con ordenes. */
-    public static boolean usesBrain(Mob mob) {
-        return mob.getBrain().checkMemory(MemoryModuleType.WALK_TARGET, MemoryStatus.REGISTERED);
-    }
-
-    /** Destinos de los calamares (no tienen navegacion que los recuerde). */
-    private static final Map<Squid, Vec3> SQUID_TARGETS = new WeakHashMap<>();
+    /** Destinos de los animales sin rutas (calamar, murcielago). */
+    private static final Map<Mob, Vec3> TARGETS = new WeakHashMap<>();
     /** Velocidad base del calamar por tick, como la de Minecraft. */
     private static final double SQUID_SPEED = 0.2;
 
+    private static boolean hasNoPaths(Mob mob) {
+        return mob instanceof Squid || mob instanceof Bat;
+    }
+
     /** Ir a un punto. Devuelve false si se sabe que no hay camino. */
-    public static boolean moveTo(PathfinderMob mob, double x, double y, double z, double speed) {
-        if (mob instanceof Squid squid) {
+    public static boolean moveTo(Mob mob, double x, double y, double z, double speed) {
+        if (hasNoPaths(mob)) {
             Vec3 target = new Vec3(x, y, z);
-            Vec3 dir = target.subtract(squid.position());
-            if (dir.lengthSqr() < 1.0E-4) return true;
-            squid.movementVector = dir.normalize().scale(SQUID_SPEED * speed);
-            SQUID_TARGETS.put(squid, target);
-            return true;
-        }
-        if (usesBrain(mob)) {
-            mob.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(new Vec3(x, y, z), (float) speed, 1));
+            TARGETS.put(mob, target);
+            if (mob instanceof Squid squid) {
+                Vec3 dir = target.subtract(squid.position());
+                squid.movementVector = dir.lengthSqr() < 1.0E-4 ? Vec3.ZERO : dir.normalize().scale(SQUID_SPEED * speed);
+            }
+            if (mob instanceof Bat bat) bat.setResting(false);
             return true;
         }
         return mob.getNavigation().moveTo(x, y, z, speed);
     }
 
     /** Ir detras de una entidad. */
-    public static void follow(PathfinderMob mob, Entity target, double speed) {
-        if (mob instanceof Squid) {
+    public static void follow(Mob mob, Entity target, double speed) {
+        if (hasNoPaths(mob)) {
             moveTo(mob, target.getX(), target.getY(), target.getZ(), speed);
-        } else if (usesBrain(mob)) {
-            mob.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(target, (float) speed, 1));
         } else {
             mob.getNavigation().moveTo(target, speed);
         }
     }
 
     /** Pararse. */
-    public static void stop(PathfinderMob mob) {
-        if (mob instanceof Squid squid) {
-            squid.movementVector = Vec3.ZERO;
-            SQUID_TARGETS.remove(squid);
-            return;
-        }
-        if (usesBrain(mob)) mob.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
+    public static void stop(Mob mob) {
+        TARGETS.remove(mob);
+        if (mob instanceof Squid squid) squid.movementVector = Vec3.ZERO;
         mob.getNavigation().stop();
     }
 
     /** Si ya no va a ninguna parte. */
-    public static boolean isDone(PathfinderMob mob) {
-        if (mob instanceof Squid squid) {
-            Vec3 target = SQUID_TARGETS.get(squid);
-            return target == null || !squid.hasMovementVector() || squid.position().distanceToSqr(target) < 4.0;
+    public static boolean isDone(Mob mob) {
+        if (hasNoPaths(mob)) {
+            Vec3 target = TARGETS.get(mob);
+            if (target == null) return true;
+            if (mob instanceof Squid squid && !squid.hasMovementVector()) return true;
+            return mob.position().distanceToSqr(target) < 4.0;
         }
-        if (usesBrain(mob)) return !mob.getBrain().hasMemoryValue(MemoryModuleType.WALK_TARGET);
         return mob.getNavigation().isDone();
     }
 
-    public static Kind kindOf(PathfinderMob mob) {
+    public static Kind kindOf(Mob mob) {
         if (mob instanceof Squid || mob.getNavigation() instanceof WaterBoundPathNavigation) return Kind.SWIM;
-        if (mob.getNavigation() instanceof FlyingPathNavigation) return Kind.FLY;
+        if (mob instanceof Bat || mob.getNavigation() instanceof FlyingPathNavigation) return Kind.FLY;
         return Kind.LAND;
     }
 
     /** Un sitio al azar a unos {@code radius} bloques por donde el animal puede ir. */
-    public static @Nullable Vec3 randomTarget(PathfinderMob mob, int radius) {
-        return switch (kindOf(mob)) {
-            case SWIM -> BehaviorUtils.getRandomSwimmablePos(mob, radius, 4);
+    public static @Nullable Vec3 randomTarget(Mob mob, int radius) {
+        if (!(mob instanceof PathfinderMob pm)) return randomAirTarget(mob, radius);
+        return switch (kindOf(pm)) {
+            case SWIM -> BehaviorUtils.getRandomSwimmablePos(pm, radius, 4);
             case FLY -> {
-                Vec3 view = mob.getViewVector(0f);
-                Vec3 pos = HoverRandomPos.getPos(mob, radius, 7, view.x, view.z, (float) (Math.PI / 2), 3, 1);
-                yield pos != null ? pos : AirAndWaterRandomPos.getPos(mob, radius, 4, -2, view.x, view.z, (float) (Math.PI / 2));
+                Vec3 view = pm.getViewVector(0f);
+                Vec3 pos = HoverRandomPos.getPos(pm, radius, 7, view.x, view.z, (float) (Math.PI / 2), 3, 1);
+                yield pos != null ? pos : AirAndWaterRandomPos.getPos(pm, radius, 4, -2, view.x, view.z, (float) (Math.PI / 2));
             }
-            case LAND -> LandRandomPos.getPos(mob, radius, 7);
+            case LAND -> LandRandomPos.getPos(pm, radius, 7);
         };
     }
 
     /** Un sitio al azar alejado de {@code from}. */
-    public static @Nullable Vec3 awayFrom(PathfinderMob mob, int radius, Vec3 from) {
-        return switch (kindOf(mob)) {
-            case LAND -> LandRandomPos.getPosAway(mob, radius, 7, from);
-            case SWIM, FLY -> DefaultRandomPos.getPosAway(mob, radius, 7, from);
+    public static @Nullable Vec3 awayFrom(Mob mob, int radius, Vec3 from) {
+        if (!(mob instanceof PathfinderMob pm)) {
+            Vec3 away = mob.position().subtract(from);
+            Vec3 dir = away.lengthSqr() < 1.0E-4 ? new Vec3(1, 0, 0) : away.normalize();
+            return mob.position().add(dir.scale(radius)).add(0, 1, 0);
+        }
+        return switch (kindOf(pm)) {
+            case LAND -> LandRandomPos.getPosAway(pm, radius, 7, from);
+            case SWIM, FLY -> DefaultRandomPos.getPosAway(pm, radius, 7, from);
         };
+    }
+
+    /** Un punto de aire al azar, para los que vuelan sin rutas. */
+    private static @Nullable Vec3 randomAirTarget(Mob mob, int radius) {
+        var random = mob.getRandom();
+        for (int i = 0; i < 8; i++) {
+            BlockPos pos = BlockPos.containing(mob.getX() + random.nextInt(radius * 2 + 1) - radius,
+                    mob.getY() + random.nextInt(7) - 3, mob.getZ() + random.nextInt(radius * 2 + 1) - radius);
+            if (mob.level().isEmptyBlock(pos) && pos.getY() > mob.level().getMinY()) return Vec3.atCenterOf(pos);
+        }
+        return null;
+    }
+
+    /**
+     * Vuelo del murcielago, cada tick: acelera hacia su destino con el mismo vuelo nervioso que en
+     * Minecraft. Sin destino, revolotea en el sitio.
+     */
+    public static void tickFlight(Bat bat) {
+        if (bat.isResting()) return;
+        Vec3 target = TARGETS.get(bat);
+        if (target == null) target = bat.position();
+        double dx = target.x - bat.getX(), dy = target.y - bat.getY(), dz = target.z - bat.getZ();
+        Vec3 movement = bat.getDeltaMovement();
+        Vec3 next = movement.add((Math.signum(dx) * 0.5 - movement.x) * 0.1, (Math.signum(dy) * 0.7 - movement.y) * 0.1,
+                (Math.signum(dz) * 0.5 - movement.z) * 0.1);
+        bat.setDeltaMovement(next);
+        float yaw = (float) (Mth.atan2(next.z, next.x) * 180.0 / Math.PI) - 90.0F;
+        bat.zza = 0.5F;
+        bat.setYRot(bat.getYRot() + Mth.wrapDegrees(yaw - bat.getYRot()));
     }
 }

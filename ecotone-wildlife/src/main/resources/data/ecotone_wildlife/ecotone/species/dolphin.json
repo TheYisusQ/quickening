@@ -16,7 +16,6 @@
     "ecotone:social": 1,
     "ecotone:play": 0
   },
-  "vanilla_ai": "remove_wandering",
   "relations": {
     "minecraft:cod": "ecotone:prey",
     "minecraft:salmon": "ecotone:prey",
@@ -260,6 +259,61 @@
             "type": "linear",
             "slope": 0.6,
             "y_shift": 0.4
+          }
+        }
+      ]
+    },
+    {
+      "id": "ecotone:defend",
+      "weight": 2.5,
+      "inertia": 0.5,
+      "considerations": [
+        {
+          "name": "le han atacado",
+          "input": {
+            "type": "hurt_recently"
+          }
+        },
+        {
+          "name": "agresivo",
+          "input": {
+            "type": "trait",
+            "trait": "aggression"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.6,
+            "y_shift": 0.4
+          }
+        },
+        {
+          "name": "valiente",
+          "input": {
+            "type": "trait",
+            "trait": "boldness"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.6,
+            "y_shift": 0.4
+          }
+        }
+      ]
+    },
+    {
+      "id": "ecotone:surface",
+      "weight": 4.0,
+      "inertia": 0.6,
+      "considerations": [
+        {
+          "name": "se ahoga",
+          "input": {
+            "type": "air_low"
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": 12,
+            "x_shift": 0.55
           }
         }
       ]

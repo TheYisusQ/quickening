@@ -4,6 +4,7 @@ Registro de lo que se ha decidido, de lo más nuevo a lo más antiguo.
 
 | Fecha | Decisión |
 | --- | --- |
+| 2026-12-02 | Sistema unificado: si Ecotone controla un animal, la IA de Minecraft se apaga entera (órdenes, cerebro y vuelo del murciélago, mediante mixins). Lo básico (flotar, criar, tentación, crías, defensa, respirar) y los comportamientos propios de cada especie se hacen en Ecotone y se deciden por utilidad. Sustituye a la decisión de controlar el cerebro a través de su memoria. |
 | 2026-12-02 | Los animales con "cerebro" de Minecraft se controlan dejando el destino en su memoria de destino (WALK_TARGET), sin quitarles nada: conservan sus comportamientos propios. Los depredadores pueden cazar animales de granja (decidido dejarlo así). |
 | 2026-12-02 | Hambre realista: lo que llena una presa depende del tamaño de presa y cazador; con mucha hambre y sin comida el animal ahorra energía; el hambre resta velocidad y fuerza. Las reservas de comida (ardillas, hibernación) se dejan para un sistema futuro de estaciones o madrigueras, por separado. |
 | 2026-12-02 | El instinto de peligro de cada especie depende de su entorno natural y de la presión de depredadores allí (alta, media, baja o ninguna). Una especie sin instinto no reconoce amenazas por sí sola y solo teme lo que la golpea (champiñaca, oso polar). Se aplica a los animales nuevos y se revisa en los hechos. |

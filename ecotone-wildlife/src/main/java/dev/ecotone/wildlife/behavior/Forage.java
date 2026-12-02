@@ -8,7 +8,7 @@ import dev.ecotone.api.world.behavior.Movement;
 import dev.ecotone.wildlife.EcotoneWildlifeMod;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -25,7 +25,7 @@ public final class Forage implements ActionBehavior {
     private static final float PER_SECOND = 1f / 40f;
 
     @Override
-    public Status tick(PathfinderMob mob, EcoBrain brain, long gameTime, float seconds) {
+    public Status tick(Mob mob, EcoBrain brain, long gameTime, float seconds) {
         BlockPos below = mob.blockPosition().below();
         boolean goodGround = mob.level().getBlockState(below).is(BlockTags.SUBSTRATE_OVERWORLD);
         if (goodGround) {

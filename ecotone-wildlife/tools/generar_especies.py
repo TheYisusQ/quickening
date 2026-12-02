@@ -82,6 +82,50 @@ def search_prey(extra=None):
         cs.append(extra)
     return {"id": "ecotone:explore", "weight": 0.8, "considerations": cs}
 
+
+# --- Lo basico que antes hacia la IA de Minecraft ---
+def mate():
+    return {"id": "ecotone:mate", "weight": 1.6, "inertia": 0.4, "considerations": [
+        C("enamorado y con pareja cerca", {"type": "in_love"}), C("tranquilo", need("safety"), "inverse")]}
+
+def tempted():
+    return {"id": "ecotone:tempted", "weight": 1.0, "inertia": 0.3, "considerations": [
+        C("alguien con su comida", {"type": "tempted"}, poly(0.5)), C("tranquilo", need("safety"), "inverse"),
+        C("curioso", trait("curiosity"), lin(0.6, 0.4))]}
+
+def follow_parent():
+    return {"id": "ecotone:follow_parent", "weight": 0.9, "considerations": [
+        C("es una cria", {"type": "is_baby"}), C("hay un adulto cerca", {"type": "has_parent_nearby"})]}
+
+def defend(weight=2.5):
+    return {"id": "ecotone:defend", "weight": weight, "inertia": 0.5, "considerations": [
+        C("le han atacado", {"type": "hurt_recently"}),
+        C("agresivo", trait("aggression"), lin(0.6, 0.4)), C("valiente", trait("boldness"), lin(0.6, 0.4))]}
+
+def surface():
+    return {"id": "ecotone:surface", "weight": 4.0, "inertia": 0.6, "considerations": [
+        C("se ahoga", {"type": "air_low"}, logi(12, 0.55))]}
+
+# Que especies crian, siguen a quien lleva su comida y tienen crias que siguen a los adultos
+# (las que en Minecraft son "animales"). Los peces, el calamar, el delfin, el renacuajo, el allay y
+# el murcielago no.
+NOT_ANIMALS = {"cod", "salmon", "tropical_fish", "pufferfish", "squid", "glow_squid", "dolphin", "tadpole", "allay", "bat"}
+# Quien planta cara si le atacan (peso de defenderse). El resto huye.
+DEFENDERS = {"wolf": 3.0, "polar_bear": 3.5, "dolphin": 2.5, "panda": 2.5, "fox": 2.0, "axolotl": 2.5,
+             "goat": 2.5, "llama": 2.5, "trader_llama": 2.5, "cat": 1.5, "ocelot": 1.5, "pig": 1.2}
+# Quien necesita salir a respirar.
+AIR_BREATHERS_IN_WATER = {"dolphin"}
+
+def add_basics(name, obj):
+    acts = obj["actions"]
+    if name not in NOT_ANIMALS:
+        acts += [mate(), tempted(), follow_parent()]
+    if name in DEFENDERS:
+        acts.append(defend(DEFENDERS[name]))
+    if name in AIR_BREATHERS_IN_WATER:
+        acts.append(surface())
+    return obj
+
 water = {"minecraft:water": "ecotone:water"}
 T, P = "ecotone:threat", "ecotone:prey"
 
@@ -92,8 +136,8 @@ def rates(hunger, thirst=1, social=1, play=0):
     return {"ecotone:hunger": hunger, "ecotone:thirst": thirst, "ecotone:social": social, "ecotone:play": play}
 
 def herbivore(entity, social, perc, rt, threats, food="ecotone_wildlife:graze_gentle", flee_args=(3, -0.5, 16),
-              soc_w=0.7, vanilla="keep_basic"):
-    return {"entity": entity, "social": social, "perception": perc, "need_rates": rt, "vanilla_ai": vanilla,
+              soc_w=0.7):
+    return {"entity": entity, "social": social, "perception": perc, "need_rates": rt, 
             "relations": {t: T for t in threats}, "block_relations": water,
             "actions": [idle, wander(), eat(food), drink(), search_water(), flee(*flee_args), rest, sleep(),
                         socialize(soc_w)]}
@@ -106,8 +150,7 @@ def predator(entity, social, perc, rt, prey, threats, hunt_w=1.4, flee_args=(3, 
     if sleeps:
         actions.append(sleep())
     actions.extend(extra_actions)
-    return {"entity": entity, "social": social, "perception": perc, "need_rates": rt,
-            "vanilla_ai": "remove_wandering", "relations": rel, "block_relations": water, "actions": actions}
+    return {"entity": entity, "social": social, "perception": perc, "need_rates": rt, "relations": rel, "block_relations": water, "actions": actions}
 
 def fish(entity, social, threats, perc=None):
     """Peces: nadan, van en banco (si social es herd) y huyen. Viven en el agua: sin sed ni hambre por ahora."""
@@ -115,7 +158,7 @@ def fish(entity, social, threats, perc=None):
     if social != "solitary":
         acts.append(socialize(0.6))
     return {"entity": entity, "social": social, "perception": perc or perception(12, 300, 10, 6),
-            "need_rates": rates(0, 0, 0.8 if social != "solitary" else 0), "vanilla_ai": "remove_wandering",
+            "need_rates": rates(0, 0, 0.8 if social != "solitary" else 0),
             "relations": {t: T for t in threats}, "actions": acts}
 
 wolves = ["minecraft:wolf"]
@@ -140,10 +183,8 @@ species = {
     "mule": herbivore("minecraft:mule", "herd", perception(18, 320, 18, 10), rates(1.5, 1, 1), wolves,
                       flee_args=(2.5, -0.4, 14)),
     # Las llamas no huyen: escupen a los lobos con su IA original (por eso remove_wandering).
-    "llama": {**herbivore("minecraft:llama", "herd", perception(18, 300, 14, 10), rates(1.5, 0.8, 1.2), []),
-              "vanilla_ai": "remove_wandering"},
-    "trader_llama": {**herbivore("minecraft:trader_llama", "herd", perception(18, 300, 14, 10), rates(1.5, 0.8, 1.2), []),
-                     "vanilla_ai": "remove_wandering"},
+    "llama": {**herbivore("minecraft:llama", "herd", perception(18, 300, 14, 10), rates(1.5, 0.8, 1.2), [])},
+    "trader_llama": {**herbivore("minecraft:trader_llama", "herd", perception(18, 300, 14, 10), rates(1.5, 0.8, 1.2), [])},
     # --- picotean u hozan ---
     "pig": herbivore("minecraft:pig", "pair", perception(14, 300, 12, 16), rates(2.5, 1.2, 1), wolves,
                      food="ecotone_wildlife:forage", flee_args=(2.5, -0.5, 12), soc_w=0.5),
@@ -158,7 +199,7 @@ species = {
     # El panda come bambu, es perezoso (pasea poco, descansa mucho) y conserva sus gestos de
     # Minecraft (rodar, estornudar, sentarse).
     "panda": {"entity": "minecraft:panda", "social": "solitary", "perception": perception(14, 200, 12, 18),
-              "need_rates": rates(2.5, 1, 0), "vanilla_ai": "remove_wandering",
+              "need_rates": rates(2.5, 1, 0),
               "block_relations": {"minecraft:bamboo": "ecotone:food", **water},
               "actions": [idle, wander(w=0.2), eat("ecotone_wildlife:browse"), search_food(), drink(),
                           flee(2, -0.5, 10),
@@ -166,7 +207,7 @@ species = {
                           sleep()]},
     # La tortuga come hierba marina y conserva su IA de Minecraft para volver a su playa y poner huevos.
     "turtle": {"entity": "minecraft:turtle", "social": "colony", "perception": perception(12, 260, 10, 12),
-               "need_rates": rates(1, 0, 0.5), "vanilla_ai": "remove_wandering",
+               "need_rates": rates(1, 0, 0.5),
                "block_relations": {"minecraft:seagrass": "ecotone:food", "minecraft:tall_seagrass": "ecotone:food"},
                "actions": [idle, wander(w=0.25), eat("ecotone_wildlife:browse"), search_food(0.5),
                            flee(2, -0.5, 8), rest, sleep(), socialize(0.3)]},
@@ -183,7 +224,7 @@ species = {
     # --- en el aire ---
     # El loro vuela en bandada; sin hambre por ahora (come semillas que todavia no sabe buscar volando).
     "parrot": {"entity": "minecraft:parrot", "social": "herd", "perception": perception(20, 300, 16, 6),
-               "need_rates": rates(0, 0, 1), "vanilla_ai": "remove_wandering",
+               "need_rates": rates(0, 0, 1),
                "relations": {"minecraft:ocelot": T, "minecraft:cat": T},
                "actions": [idle, wander(True, 0.4), flee(3, -0.5, 12), rest, sleep(), socialize(0.7)]},
     # --- con cerebro de Minecraft ---
@@ -191,35 +232,42 @@ species = {
     # uno (embestir, sacar la lengua, hacerse el muerto, rodar como una bola, escarbar...).
     # La cabra vive en las montañas con lobos cerca: rebuscan entre la hierba y embisten con su IA.
     "goat": herbivore("minecraft:goat", "herd", perception(20, 320, 16, 10), rates(1.5, 1, 1), wolves,
-                      food="ecotone_wildlife:forage", vanilla="keep_all"),
+                      food="ecotone_wildlife:forage"),
     # El camello aguanta mucho sin comer ni beber; mordisquea la hierba seca del desierto.
     "camel": herbivore("minecraft:camel", "herd", perception(20, 300, 14, 12), rates(0.5, 0.3, 0.8), [],
-                       food="ecotone_wildlife:nibble", vanilla="keep_all"),
+                       food="ecotone_wildlife:nibble"),
     # El armadillo busca bichos en el suelo; ante el peligro se enrolla con su IA de Minecraft.
     "armadillo": herbivore("minecraft:armadillo", "solitary", perception(12, 260, 14, 16),
-                           rates(1.5, 0.8, 0), wolves, food="ecotone_wildlife:forage", soc_w=0.2, vanilla="keep_all"),
+                           rates(1.5, 0.8, 0), wolves, food="ecotone_wildlife:forage", soc_w=0.2),
     # El sniffer es enorme y lento: casi nada le da miedo. Escarba semillas con su IA de Minecraft.
     "sniffer": herbivore("minecraft:sniffer", "pair", perception(14, 240, 10, 32), rates(0.8, 0.8, 0.6), [],
-                         food="ecotone_wildlife:forage", soc_w=0.4, vanilla="keep_all"),
-    # La rana caza con la lengua (su IA de Minecraft); Ecotone solo la alimenta al comer y la mueve.
+                         food="ecotone_wildlife:forage", soc_w=0.4),
+    # La rana caza (por ahora mordiendo; la lengua llega con sus comportamientos propios).
     "frog": {"entity": "minecraft:frog", "social": "colony", "perception": perception(12, 300, 12, 6),
-             "need_rates": rates(1, 0.5, 0.5), "vanilla_ai": "keep_all",
+             "need_rates": rates(1, 0.5, 0.5),
              "relations": {"minecraft:slime": P, "minecraft:magma_cube": P}, "block_relations": water,
-             "actions": [idle, wander(False, 0.3), drink(), flee(3, -0.5, 8), rest, sleep(), socialize(0.4)]},
+             "actions": [idle, wander(False, 0.3), hunt(1.3, 12), drink(), flee(3, -0.5, 8), rest, sleep(), socialize(0.4)]},
     # El renacuajo vive en el agua; lo cazan los ajolotes.
     "tadpole": fish("minecraft:tadpole", "herd", ["minecraft:axolotl"]),
-    # El ajolote caza peces y renacuajos y se hace el muerto con su IA de Minecraft.
+    # El ajolote caza peces, renacuajos y calamares.
     "axolotl": {"entity": "minecraft:axolotl", "social": "solitary", "perception": perception(14, 300, 12, 10),
-                "need_rates": rates(1, 0, 0), "vanilla_ai": "keep_all",
+                "need_rates": rates(1, 0, 0),
                 "relations": {"minecraft:tropical_fish": P, "minecraft:cod": P, "minecraft:salmon": P,
                               "minecraft:tadpole": P, "minecraft:squid": P, "minecraft:glow_squid": P},
-                "actions": [idle, wander(False, 0.35), flee(2, -0.5, 8), rest]},
+                "actions": [idle, wander(False, 0.35), hunt(1.4, 16), flee(2, -0.5, 8), rest]},
     # El nautilo recorre el océano despacio.
     "nautilus": fish("minecraft:nautilus", "solitary", ["minecraft:dolphin", "minecraft:player"]),
     # El allay vuela cerca de quien le da objetos; su IA de Minecraft hace lo importante (recoger).
     "allay": {"entity": "minecraft:allay", "social": "solitary", "perception": perception(16, 300, 16, 4),
-              "need_rates": rates(0, 0, 0), "vanilla_ai": "keep_all",
+              "need_rates": rates(0, 0, 0),
               "actions": [idle, wander(True, 0.3), rest, sleep()]},
+    # El murcielago: de dia se cuelga a dormir de un techo, de noche vuela; huye si algo se le acerca.
+    "bat": {"entity": "minecraft:bat", "social": "colony", "perception": perception(16, 300, 24, 6),
+            "need_rates": rates(0, 0, 0.3), "relations": {"minecraft:player": T, "minecraft:cat": T, "minecraft:ocelot": T},
+            "actions": [idle, wander(False, 0.5),
+                        {"id": "ecotone_wildlife:roost", "weight": 1.2, "inertia": 0.6, "considerations": [
+                            C("de dia", {"type": "night"}, logi(-12, 0.45)), C("tranquilo", need("safety"), "inverse")]},
+                        flee(3, -0.5, 6)]},
     # --- depredadores ---
     "wolf": predator("minecraft:wolf", "pack", perception(24, 200, 20, 16, 16, 30), rates(1.5, 1, 1.2),
                      ["minecraft:sheep", "minecraft:rabbit", "minecraft:fox", "minecraft:chicken"],
@@ -298,6 +346,7 @@ INSTINCT = {
     "axolotl": "baja",       # cuevas frondosas: cazador, se defiende haciéndose el muerto
     "nautilus": "media",
     "allay": "ninguna",      # criatura mágica, sin depredadores
+    "bat": "alta",           # cuevas: lo cazan gatos y ocelotes al salir
     "squid": "alta",         # océano: lo cazan delfines y ajolotes
     "glow_squid": "media",   # aguas profundas y oscuras: menos depredadores
 }
@@ -329,6 +378,7 @@ def drop_drinking(obj):
     return obj
 
 for name, obj in species.items():
+    add_basics(name, obj)
     drop_drinking(obj)
     apply_instinct(name, obj)
     with open(d + name + '.json', 'w', encoding='utf-8', newline='\n') as f:
