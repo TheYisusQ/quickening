@@ -2,6 +2,7 @@ package dev.ecotone.wildlife;
 
 import com.mojang.logging.LogUtils;
 import dev.ecotone.api.world.behavior.Behaviors;
+import dev.ecotone.wildlife.behavior.Forage;
 import dev.ecotone.wildlife.behavior.Graze;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -10,7 +11,7 @@ import org.slf4j.Logger;
 
 /**
  * Ecotone: Wildlife. Aplica el motor Ecotone API a las criaturas de Minecraft.
- * Especies: oveja, vaca, conejo, lobo y zorro.
+ * Las especies estan en data/ecotone_wildlife/ecotone/species/.
  */
 @Mod(EcotoneWildlifeMod.MOD_ID)
 public final class EcotoneWildlifeMod {
@@ -20,6 +21,7 @@ public final class EcotoneWildlifeMod {
     public EcotoneWildlifeMod(IEventBus modBus, ModContainer container) {
         Behaviors.register(Graze.ID, new Graze(true));
         Behaviors.register(Graze.NIBBLE_ID, new Graze(false));
+        Behaviors.register(Forage.ID, new Forage());
         // La domesticacion se configura por animal en Ecotone API (ver TamingRules y EcotoneConfig).
         // Las especies (oveja, lobo...) estan en data/ecotone_wildlife/ecotone/species/*.json
         LOGGER.info("Ecotone: Wildlife cargado");

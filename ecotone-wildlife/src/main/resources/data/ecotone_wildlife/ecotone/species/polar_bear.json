@@ -1,0 +1,266 @@
+{
+  "entity": "minecraft:polar_bear",
+  "social": "solitary",
+  "perception": {
+    "sight": 20,
+    "fov": 200,
+    "hearing": 16,
+    "smell": 32,
+    "memory": 12,
+    "memory_half_life": 30
+  },
+  "need_rates": {
+    "ecotone:hunger": 1.2,
+    "ecotone:thirst": 1,
+    "ecotone:social": 0,
+    "ecotone:play": 0
+  },
+  "vanilla_ai": "remove_wandering",
+  "relations": {
+    "minecraft:cod": "ecotone:prey",
+    "minecraft:salmon": "ecotone:prey",
+    "minecraft:rabbit": "ecotone:prey",
+    "minecraft:fox": "ecotone:prey"
+  },
+  "block_relations": {
+    "minecraft:water": "ecotone:water"
+  },
+  "actions": [
+    {
+      "id": "ecotone:idle",
+      "weight": 0.15
+    },
+    {
+      "id": "ecotone:wander",
+      "weight": 0.3,
+      "considerations": [
+        {
+          "name": "actividad",
+          "input": {
+            "type": "trait",
+            "trait": "activity"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.6,
+            "y_shift": 0.4
+          }
+        }
+      ]
+    },
+    {
+      "id": "ecotone:explore",
+      "weight": 0.8,
+      "considerations": [
+        {
+          "name": "hambre",
+          "input": {
+            "type": "need",
+            "need": "ecotone:hunger"
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": 10,
+            "x_shift": 0.5
+          }
+        },
+        {
+          "name": "no ve presas",
+          "input": {
+            "type": "knows",
+            "kind": "ecotone:prey"
+          },
+          "curve": "inverse"
+        }
+      ]
+    },
+    {
+      "id": "ecotone:hunt",
+      "weight": 1.4,
+      "inertia": 0.5,
+      "considerations": [
+        {
+          "name": "hambre",
+          "input": {
+            "type": "need",
+            "need": "ecotone:hunger"
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": 10,
+            "x_shift": 0.45
+          }
+        },
+        {
+          "name": "hay presa",
+          "input": {
+            "type": "knows",
+            "kind": "ecotone:prey"
+          }
+        },
+        {
+          "name": "cerca",
+          "input": {
+            "type": "proximity",
+            "kind": "ecotone:prey",
+            "range": 32
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 0.5
+          }
+        },
+        {
+          "name": "valiente",
+          "input": {
+            "type": "trait",
+            "trait": "boldness"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.5,
+            "y_shift": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "ecotone:drink",
+      "weight": 1.1,
+      "inertia": 0.3,
+      "considerations": [
+        {
+          "name": "sed",
+          "input": {
+            "type": "need",
+            "need": "ecotone:thirst"
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 1.5
+          }
+        },
+        {
+          "name": "sabe donde hay agua",
+          "input": {
+            "type": "knows",
+            "kind": "ecotone:water"
+          }
+        },
+        {
+          "name": "tranquilo",
+          "input": {
+            "type": "need",
+            "need": "ecotone:safety"
+          },
+          "curve": "inverse"
+        }
+      ]
+    },
+    {
+      "id": "ecotone:flee",
+      "weight": 1,
+      "inertia": 0.4,
+      "considerations": [
+        {
+          "name": "hay amenaza",
+          "input": {
+            "type": "knows",
+            "kind": "ecotone:threat"
+          }
+        },
+        {
+          "name": "amenaza",
+          "input": {
+            "type": "stimulus",
+            "kind": "ecotone:threat"
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": 15,
+            "x_shift": 0.35
+          }
+        },
+        {
+          "name": "cerca",
+          "input": {
+            "type": "proximity",
+            "kind": "ecotone:threat",
+            "range": 8
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": 8,
+            "x_shift": 0.2
+          }
+        },
+        {
+          "name": "miedo",
+          "input": {
+            "type": "trait",
+            "trait": "boldness"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": -0.9,
+            "y_shift": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "ecotone:rest",
+      "weight": 0.8,
+      "considerations": [
+        {
+          "name": "cansancio",
+          "input": {
+            "type": "need",
+            "need": "ecotone:fatigue"
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "ecotone:sleep",
+      "weight": 1,
+      "inertia": 0.5,
+      "considerations": [
+        {
+          "name": "sueno",
+          "input": {
+            "type": "need",
+            "need": "ecotone:sleep"
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 1.5
+          }
+        },
+        {
+          "name": "noche",
+          "input": {
+            "type": "night"
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": 10,
+            "x_shift": 0.6
+          }
+        },
+        {
+          "name": "tranquilo",
+          "input": {
+            "type": "need",
+            "need": "ecotone:safety"
+          },
+          "curve": "inverse"
+        }
+      ]
+    }
+  ]
+}

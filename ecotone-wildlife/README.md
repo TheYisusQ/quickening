@@ -3,7 +3,7 @@
 Aplica el motor Ecotone API a las criaturas de Minecraft.
 
 - **Mod ID:** `ecotone_wildlife`
-- **Versión:** 0.5.0+26.3
+- **Versión:** 0.6.0+26.3
 - **Licencia:** GPL-3.0 (texto en `COPYING`)
 - **Paquete Java:** `dev.ecotone.wildlife`
 - **Necesita:** Ecotone API de la misma versión
@@ -18,6 +18,14 @@ Las especies se definen en JSON, en `src/main/resources/data/ecotone_wildlife/ec
 - **Zorro** (`fox.json`): solitario; caza conejos y gallinas y huye de lobos, osos polares y jugadores. Duerme de día con su IA original.
 
 La domesticación está desactivada para todos los animales hasta que se rehaga. Se configura por animal en Ecotone API.
+
+- **Cerdo, gallina y champiñaca:** picotean u hozan el suelo sin cambiar bloques; huyen de sus depredadores.
+- **Caballo, burro, mula y llamas:** manada; pastan y beben. Las llamas no huyen: escupen a los lobos.
+- **Gato, ocelote y oso polar:** cazadores solitarios.
+
+Los JSON se generan con `tools/generar_especies.py` (`python tools/generar_especies.py src/main/resources/data/ecotone_wildlife/ecotone/species`). Si editas un JSON a mano, pasa el cambio también al script o se perderá la próxima vez que se genere.
+
+La lista de animales hechos y pendientes está en el documento del proyecto.
 
 Todos beben agua: la buscan con la vista, la recuerdan unos minutos y exploran si no saben dónde hay.
 

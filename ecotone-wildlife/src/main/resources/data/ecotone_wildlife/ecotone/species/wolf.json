@@ -20,8 +20,10 @@
     "minecraft:sheep": "ecotone:prey",
     "minecraft:rabbit": "ecotone:prey",
     "minecraft:fox": "ecotone:prey",
+    "minecraft:chicken": "ecotone:prey",
     "minecraft:llama": "ecotone:threat",
-    "minecraft:trader_llama": "ecotone:threat"
+    "minecraft:trader_llama": "ecotone:threat",
+    "minecraft:polar_bear": "ecotone:threat"
   },
   "block_relations": {
     "minecraft:water": "ecotone:water"
@@ -218,35 +220,6 @@
       ]
     },
     {
-      "id": "ecotone:follow_leader",
-      "weight": 0.6,
-      "considerations": [
-        {
-          "name": "lejos del lider",
-          "input": {
-            "type": "leader_far",
-            "range": 16
-          },
-          "curve": {
-            "type": "polynomial",
-            "exponent": 0.7
-          }
-        },
-        {
-          "name": "sociable",
-          "input": {
-            "type": "trait",
-            "trait": "sociability"
-          },
-          "curve": {
-            "type": "linear",
-            "slope": 0.5,
-            "y_shift": 0.5
-          }
-        }
-      ]
-    },
-    {
       "id": "ecotone:rest",
       "weight": 0.8,
       "considerations": [
@@ -297,6 +270,35 @@
             "need": "ecotone:safety"
           },
           "curve": "inverse"
+        }
+      ]
+    },
+    {
+      "id": "ecotone:follow_leader",
+      "weight": 0.6,
+      "considerations": [
+        {
+          "name": "lejos del lider",
+          "input": {
+            "type": "leader_far",
+            "range": 16
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 0.7
+          }
+        },
+        {
+          "name": "sociable",
+          "input": {
+            "type": "trait",
+            "trait": "sociability"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.5,
+            "y_shift": 0.5
+          }
         }
       ]
     },

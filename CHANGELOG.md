@@ -1,5 +1,22 @@
 # Cambios de Ecotone
 
+## 0.6.0 (2 de diciembre de 2026)
+
+Hacen falta los dos .jar de esta versión. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.
+
+**11 animales nuevos (16 en total)**
+- **Cerdo:** va en pareja y hoza el suelo buscando comida. Huye de los lobos.
+- **Gallina:** va en bandada y picotea el suelo. Huye de zorros, gatos, ocelotes y lobos, y avisa a las demás.
+- **Champiñaca:** como la vaca, pero busca comida en el micelio sin estropearlo.
+- **Caballo, burro y mula:** manada; pastan, beben y huyen de los lobos.
+- **Llama y llama de comerciante:** manada; pastan y beben. No huyen de los lobos: les siguen escupiendo como siempre, y la del comerciante sigue a su dueño.
+- **Gato y ocelote:** solitarios; con hambre cazan gallinas y conejos. Huyen de lobos y jugadores.
+- **Oso polar:** solitario; caza peces, conejos y zorros, y no huye de casi nada.
+
+**Cambios**
+- El lobo también caza gallinas y huye de los osos polares.
+- Comportamiento nuevo «picotear/hozar» (`ecotone_wildlife:forage`): come del suelo natural sin cambiar ningún bloque.
+
 ## 0.5.0 (2 de diciembre de 2026)
 
 Hacen falta los dos .jar de esta versión. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.

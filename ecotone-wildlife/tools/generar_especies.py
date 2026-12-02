@@ -1,0 +1,154 @@
+"""Genera los JSON de especies de Ecotone: Wildlife. Uso: python gen_species2.py <carpeta species>"""
+import json, sys
+d = sys.argv[1].rstrip('/') + '/'
+
+
+def C(name, inp, curve=None):
+    c = {"name": name, "input": inp}
+    if curve is not None:
+        c["curve"] = curve
+    return c
+
+need = lambda n: {"type": "need", "need": "ecotone:" + n}
+trait = lambda t: {"type": "trait", "trait": t}
+knows = lambda k: {"type": "knows", "kind": "ecotone:" + k}
+poly = lambda e: {"type": "polynomial", "exponent": e}
+logi = lambda sl, x: {"type": "logistic", "slope": sl, "x_shift": x}
+lin = lambda sl, y: {"type": "linear", "slope": sl, "y_shift": y}
+
+def drink():
+    return {"id": "ecotone:drink", "weight": 1.1, "inertia": 0.3, "considerations": [
+        C("sed", need("thirst"), poly(1.5)), C("sabe donde hay agua", knows("water")),
+        C("tranquilo", need("safety"), "inverse")]}
+
+def search_water(w=0.7):
+    return {"id": "ecotone:explore", "weight": w, "considerations": [
+        C("sed", need("thirst"), logi(10, 0.55)), C("no sabe donde hay agua", knows("water"), "inverse")]}
+
+def flee(weight=3, bold=-0.5, rng=16):
+    return {"id": "ecotone:flee", "weight": weight, "inertia": 0.4, "considerations": [
+        C("hay amenaza", knows("threat")),
+        C("amenaza", {"type": "stimulus", "kind": "ecotone:threat"}, logi(15, 0.35)),
+        C("cerca", {"type": "proximity", "kind": "ecotone:threat", "range": rng}, logi(8, 0.2)),
+        C("miedo", trait("boldness"), lin(bold, 1))]}
+
+idle = {"id": "ecotone:idle", "weight": 0.15}
+
+def wander(day_only=True, w=0.3):
+    cs = [C("actividad", trait("activity"), lin(0.6, 0.4))]
+    if day_only:
+        cs.append(C("de dia", {"type": "night"}, "inverse"))
+    return {"id": "ecotone:wander", "weight": w, "considerations": cs}
+
+rest = {"id": "ecotone:rest", "weight": 0.8, "considerations": [C("cansancio", need("fatigue"), poly(2))]}
+
+def sleep():
+    return {"id": "ecotone:sleep", "weight": 1, "inertia": 0.5, "considerations": [
+        C("sueno", need("sleep"), poly(1.5)), C("noche", {"type": "night"}, logi(10, 0.6)),
+        C("tranquilo", need("safety"), "inverse")]}
+
+def socialize(w=0.7):
+    return {"id": "ecotone:socialize", "weight": w, "considerations": [
+        C("soledad", need("social"), poly(1.5)), C("ve a los suyos", knows("kin")),
+        C("sociable", trait("sociability"), lin(0.6, 0.4))]}
+
+def eat(action_id="ecotone_wildlife:graze"):
+    return {"id": action_id, "weight": 1, "inertia": 0.3, "considerations": [
+        C("hambre", need("hunger"), poly(1.5)), C("tranquilo", need("safety"), "inverse")]}
+
+def hunt(w=1.5, rng=32):
+    return {"id": "ecotone:hunt", "weight": w, "inertia": 0.5, "considerations": [
+        C("hambre", need("hunger"), logi(10, 0.45)), C("hay presa", knows("prey")),
+        C("cerca", {"type": "proximity", "kind": "ecotone:prey", "range": rng}, poly(0.5)),
+        C("valiente", trait("boldness"), lin(0.5, 0.5))]}
+
+def search_prey(extra=None):
+    cs = [C("hambre", need("hunger"), logi(10, 0.5)), C("no ve presas", knows("prey"), "inverse")]
+    if extra:
+        cs.append(extra)
+    return {"id": "ecotone:explore", "weight": 0.8, "considerations": cs}
+
+water = {"minecraft:water": "ecotone:water"}
+T, P = "ecotone:threat", "ecotone:prey"
+
+def perception(sight, fov, hearing, smell, memory=12, half=25):
+    return {"sight": sight, "fov": fov, "hearing": hearing, "smell": smell, "memory": memory, "memory_half_life": half}
+
+def rates(hunger, thirst=1, social=1, play=0):
+    return {"ecotone:hunger": hunger, "ecotone:thirst": thirst, "ecotone:social": social, "ecotone:play": play}
+
+def herbivore(entity, social, perc, rt, threats, food="ecotone_wildlife:graze", flee_args=(3, -0.5, 16),
+              soc_w=0.7, vanilla="keep_basic"):
+    return {"entity": entity, "social": social, "perception": perc, "need_rates": rt, "vanilla_ai": vanilla,
+            "relations": {t: T for t in threats}, "block_relations": water,
+            "actions": [idle, wander(), eat(food), drink(), search_water(), flee(*flee_args), rest, sleep(),
+                        socialize(soc_w)]}
+
+def predator(entity, social, perc, rt, prey, threats, hunt_w=1.4, flee_args=(3, -0.6, 12), sleeps=True,
+             extra_actions=(), search_extra=None):
+    rel = {p: P for p in prey}
+    rel.update({t: T for t in threats})
+    actions = [idle, wander(False), search_prey(search_extra), hunt(hunt_w), drink(), flee(*flee_args), rest]
+    if sleeps:
+        actions.append(sleep())
+    actions.extend(extra_actions)
+    return {"entity": entity, "social": social, "perception": perc, "need_rates": rt,
+            "vanilla_ai": "remove_wandering", "relations": rel, "block_relations": water, "actions": actions}
+
+wolves = ["minecraft:wolf"]
+species = {
+    # --- herbivoros de rebaño ---
+    "sheep": herbivore("minecraft:sheep", "herd", perception(16, 300, 14, 6), rates(3, 1, 1.5), wolves),
+    "cow": herbivore("minecraft:cow", "herd", perception(16, 300, 12, 8), rates(2, 1.2, 1.2), wolves,
+                     flee_args=(2.5, -0.6, 12), soc_w=0.8),
+    "mooshroom": herbivore("minecraft:mooshroom", "herd", perception(16, 300, 12, 8), rates(2, 1.2, 1.2), wolves,
+                           food="ecotone_wildlife:forage", flee_args=(2.5, -0.6, 12), soc_w=0.8),
+    "horse": herbivore("minecraft:horse", "herd", perception(20, 320, 16, 10), rates(2, 1.3, 1.3), wolves,
+                       flee_args=(3, -0.5, 18)),
+    "donkey": herbivore("minecraft:donkey", "herd", perception(18, 320, 18, 10), rates(1.5, 1, 1), wolves,
+                        flee_args=(2.5, -0.4, 14)),
+    "mule": herbivore("minecraft:mule", "herd", perception(18, 320, 18, 10), rates(1.5, 1, 1), wolves,
+                      flee_args=(2.5, -0.4, 14)),
+    # Las llamas no huyen: escupen a los lobos con su IA original (por eso remove_wandering).
+    "llama": {**herbivore("minecraft:llama", "herd", perception(18, 300, 14, 10), rates(1.5, 0.8, 1.2), []),
+              "vanilla_ai": "remove_wandering"},
+    "trader_llama": {**herbivore("minecraft:trader_llama", "herd", perception(18, 300, 14, 10), rates(1.5, 0.8, 1.2), []),
+                     "vanilla_ai": "remove_wandering"},
+    # --- picotean u hozan ---
+    "pig": herbivore("minecraft:pig", "pair", perception(14, 300, 12, 16), rates(2.5, 1.2, 1), wolves,
+                     food="ecotone_wildlife:forage", flee_args=(2.5, -0.5, 12), soc_w=0.5),
+    "chicken": herbivore("minecraft:chicken", "herd", perception(14, 300, 12, 4),
+                         rates(3, 1, 1),
+                         ["minecraft:fox", "minecraft:cat", "minecraft:ocelot", "minecraft:wolf"],
+                         food="ecotone_wildlife:forage", flee_args=(3.5, -0.4, 12), soc_w=0.6),
+    "rabbit": herbivore("minecraft:rabbit", "colony", perception(14, 340, 18, 10, 12, 30), rates(2.5, 0.8, 0.6),
+                        ["minecraft:wolf", "minecraft:fox", "minecraft:player", "minecraft:cat", "minecraft:ocelot"],
+                        food="ecotone_wildlife:nibble", flee_args=(3.5, -0.4, 10), soc_w=0.4),
+    # --- depredadores ---
+    "wolf": predator("minecraft:wolf", "pack", perception(24, 200, 20, 16, 16, 30), rates(1.5, 1, 1.2),
+                     ["minecraft:sheep", "minecraft:rabbit", "minecraft:fox", "minecraft:chicken"],
+                     ["minecraft:llama", "minecraft:trader_llama", "minecraft:polar_bear"], hunt_w=1.5,
+                     flee_args=(2, -0.8, 12),
+                     search_extra=C("no sigue a nadie", {"type": "leader_far", "range": 16}, "inverse"),
+                     extra_actions=[{"id": "ecotone:follow_leader", "weight": 0.6, "considerations": [
+                         C("lejos del lider", {"type": "leader_far", "range": 16}, poly(0.7)),
+                         C("sociable", trait("sociability"), lin(0.5, 0.5))]}, socialize(0.6)]),
+    # El zorro duerme de dia con su IA de Minecraft (por eso no lleva "sleep").
+    "fox": predator("minecraft:fox", "solitary", perception(20, 220, 24, 20, 12, 30), rates(2, 1, 0),
+                    ["minecraft:rabbit", "minecraft:chicken"],
+                    ["minecraft:wolf", "minecraft:polar_bear", "minecraft:player"], sleeps=False),
+    "cat": predator("minecraft:cat", "solitary", perception(18, 220, 20, 14, 12, 30), rates(2, 1, 0),
+                    ["minecraft:rabbit", "minecraft:chicken"], ["minecraft:wolf", "minecraft:player"],
+                    hunt_w=1.3, flee_args=(2.5, -0.6, 8)),
+    "ocelot": predator("minecraft:ocelot", "solitary", perception(20, 220, 20, 14, 12, 30), rates(2, 1, 0),
+                       ["minecraft:chicken", "minecraft:rabbit"], ["minecraft:wolf", "minecraft:player"],
+                       hunt_w=1.4, flee_args=(3, -0.5, 14)),
+    "polar_bear": predator("minecraft:polar_bear", "solitary", perception(20, 200, 16, 32, 12, 30), rates(1.2, 1, 0),
+                           ["minecraft:cod", "minecraft:salmon", "minecraft:rabbit", "minecraft:fox"], [],
+                           hunt_w=1.4, flee_args=(1, -0.9, 8)),
+}
+for name, obj in species.items():
+    with open(d + name + '.json', 'w', encoding='utf-8', newline='\n') as f:
+        json.dump(obj, f, ensure_ascii=False, indent=2)
+        f.write('\n')
+print('ok', len(species), sorted(species))
