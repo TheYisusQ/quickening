@@ -1,0 +1,143 @@
+{
+  "entity": "minecraft:glow_squid",
+  "social": "solitary",
+  "perception": {
+    "sight": 12,
+    "fov": 300,
+    "hearing": 10,
+    "smell": 6,
+    "memory": 12,
+    "memory_half_life": 25,
+    "threat_half_life": 25
+  },
+  "need_rates": {
+    "ecotone:hunger": 0,
+    "ecotone:thirst": 0,
+    "ecotone:social": 0,
+    "ecotone:play": 0
+  },
+  "vanilla_ai": "remove_wandering",
+  "relations": {
+    "minecraft:axolotl": "ecotone:threat",
+    "minecraft:player": "ecotone:threat"
+  },
+  "actions": [
+    {
+      "id": "ecotone:idle",
+      "weight": 0.4,
+      "considerations": [
+        {
+          "name": "ahorra energia con hambre",
+          "input": {
+            "type": "need",
+            "need": "ecotone:hunger"
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": 12,
+            "exponent": 0.65,
+            "x_shift": 0.8,
+            "y_shift": 0.375
+          }
+        }
+      ]
+    },
+    {
+      "id": "ecotone:wander",
+      "weight": 0.4,
+      "considerations": [
+        {
+          "name": "actividad",
+          "input": {
+            "type": "trait",
+            "trait": "activity"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.6,
+            "y_shift": 0.4
+          }
+        },
+        {
+          "name": "ahorra energia",
+          "input": {
+            "type": "need",
+            "need": "ecotone:hunger"
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": -10,
+            "x_shift": 0.75
+          }
+        }
+      ]
+    },
+    {
+      "id": "ecotone:flee",
+      "weight": 3.0,
+      "inertia": 0.4,
+      "considerations": [
+        {
+          "name": "hay amenaza",
+          "input": {
+            "type": "knows",
+            "kind": "ecotone:threat"
+          }
+        },
+        {
+          "name": "amenaza",
+          "input": {
+            "type": "stimulus",
+            "kind": "ecotone:threat"
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": 15,
+            "x_shift": 0.35
+          }
+        },
+        {
+          "name": "cerca",
+          "input": {
+            "type": "proximity",
+            "kind": "ecotone:threat",
+            "range": 10
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 0.5
+          }
+        },
+        {
+          "name": "miedo",
+          "input": {
+            "type": "trait",
+            "trait": "boldness"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": -0.5,
+            "y_shift": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "ecotone:rest",
+      "weight": 0.8,
+      "considerations": [
+        {
+          "name": "cansancio",
+          "input": {
+            "type": "need",
+            "need": "ecotone:fatigue"
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 2
+          }
+        }
+      ]
+    }
+  ]
+}

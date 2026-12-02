@@ -1,5 +1,17 @@
 # Cambios de Ecotone
 
+## 0.11.0 (2 de diciembre de 2026)
+
+Hacen falta los dos .jar de esta versión. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.
+
+**Animales nuevos (36 de 37)**
+- **Calamar y calamar brillante:** el motor ya sabe moverlos (no usan rutas: se empujan solos). Nadan, el calamar va en grupo, y siguen soltando tinta y huyendo si les hieren. Los cazan los delfines y los ajolotes.
+- **Murciélago:** de día busca un techo y duerme colgado; al anochecer se descuelga y sale a volar. Ecotone no lo mueve, solo le marca el horario.
+- **Abeja:** se queda con su IA de Minecraft por ahora. Ya come (poliniza), tiene refugio (la colmena) y se defiende; cambiarla sin romper la colmena necesita un trabajo aparte.
+
+**Cambios**
+- Los delfines y los ajolotes también cazan calamares.
+
 ## 0.10.0 (2 de diciembre de 2026)
 
 Hacen falta los dos .jar de esta versión. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.

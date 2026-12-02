@@ -175,6 +175,9 @@ species = {
     "cod": fish("minecraft:cod", "herd", fish_eaters),
     "salmon": fish("minecraft:salmon", "herd", fish_eaters),
     "tropical_fish": fish("minecraft:tropical_fish", "herd", fish_eaters),
+    # Los calamares se mueven empujandose solos; conservan su IA para soltar tinta y huir si les hieren.
+    "squid": fish("minecraft:squid", "herd", ["minecraft:dolphin", "minecraft:axolotl", "minecraft:player"]),
+    "glow_squid": fish("minecraft:glow_squid", "solitary", ["minecraft:axolotl", "minecraft:player"]),
     # El pez globo se defiende hinchandose con su IA de Minecraft.
     "pufferfish": fish("minecraft:pufferfish", "solitary", ["minecraft:player"]),
     # --- en el aire ---
@@ -209,7 +212,7 @@ species = {
     "axolotl": {"entity": "minecraft:axolotl", "social": "solitary", "perception": perception(14, 300, 12, 10),
                 "need_rates": rates(1, 0, 0), "vanilla_ai": "keep_all",
                 "relations": {"minecraft:tropical_fish": P, "minecraft:cod": P, "minecraft:salmon": P,
-                              "minecraft:tadpole": P},
+                              "minecraft:tadpole": P, "minecraft:squid": P, "minecraft:glow_squid": P},
                 "actions": [idle, wander(False, 0.35), flee(2, -0.5, 8), rest]},
     # El nautilo recorre el océano despacio.
     "nautilus": fish("minecraft:nautilus", "solitary", ["minecraft:dolphin", "minecraft:player"]),
@@ -238,7 +241,7 @@ species = {
                        hunt_w=1.4, flee_args=(3, -0.5, 14)),
     # El delfin caza peces en grupo y conserva su IA de Minecraft para respirar, saltar y jugar.
     "dolphin": {**predator("minecraft:dolphin", "pack", perception(24, 300, 32, 8), rates(1.2, 0, 1),
-                           ["minecraft:cod", "minecraft:salmon"], [], hunt_w=1.4, sleeps=False,
+                           ["minecraft:cod", "minecraft:salmon", "minecraft:squid"], [], hunt_w=1.4, sleeps=False,
                            extra_actions=[socialize(0.6)])},
     "polar_bear": predator("minecraft:polar_bear", "solitary", perception(20, 200, 16, 32, 12, 30), rates(0.6, 1, 0),
                            ["minecraft:cod", "minecraft:salmon", "minecraft:rabbit", "minecraft:fox"], [],
@@ -295,6 +298,8 @@ INSTINCT = {
     "axolotl": "baja",       # cuevas frondosas: cazador, se defiende haciéndose el muerto
     "nautilus": "media",
     "allay": "ninguna",      # criatura mágica, sin depredadores
+    "squid": "alta",         # océano: lo cazan delfines y ajolotes
+    "glow_squid": "media",   # aguas profundas y oscuras: menos depredadores
 }
 
 def apply_instinct(name, obj):

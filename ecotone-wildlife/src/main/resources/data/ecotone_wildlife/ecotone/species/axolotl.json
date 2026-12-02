@@ -21,7 +21,9 @@
     "minecraft:tropical_fish": "ecotone:prey",
     "minecraft:cod": "ecotone:prey",
     "minecraft:salmon": "ecotone:prey",
-    "minecraft:tadpole": "ecotone:prey"
+    "minecraft:tadpole": "ecotone:prey",
+    "minecraft:squid": "ecotone:prey",
+    "minecraft:glow_squid": "ecotone:prey"
   },
   "actions": [
     {

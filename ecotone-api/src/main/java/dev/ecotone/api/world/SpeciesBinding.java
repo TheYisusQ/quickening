@@ -51,7 +51,9 @@ public record SpeciesBinding(SpeciesProfile profile, EntityClassifier classifier
         REMOVE_WANDERING(goal -> !(goal instanceof RandomStrollGoal || goal instanceof LookAtPlayerGoal
                 || goal instanceof RandomLookAroundGoal || goal instanceof PanicGoal
                 || goal instanceof AvoidEntityGoal<?> || goal instanceof EatBlockGoal
-                || goal instanceof NonTameRandomTargetGoal<?>)),
+                || goal instanceof NonTameRandomTargetGoal<?>
+                // Movimientos al azar propios de cada animal (el del calamar, por ejemplo).
+                || goal.getClass().getSimpleName().contains("RandomMovement"))),
         /** No quita nada: la IA original y Ecotone conviven (util para depurar). */
         KEEP_ALL(goal -> true);
 

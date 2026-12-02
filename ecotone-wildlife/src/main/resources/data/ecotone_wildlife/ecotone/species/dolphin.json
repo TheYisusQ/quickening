@@ -19,7 +19,8 @@
   "vanilla_ai": "remove_wandering",
   "relations": {
     "minecraft:cod": "ecotone:prey",
-    "minecraft:salmon": "ecotone:prey"
+    "minecraft:salmon": "ecotone:prey",
+    "minecraft:squid": "ecotone:prey"
   },
   "actions": [
     {
