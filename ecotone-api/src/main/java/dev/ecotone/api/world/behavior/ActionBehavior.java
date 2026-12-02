@@ -23,7 +23,7 @@ public interface ActionBehavior {
 
     /** La accion termina, por el motivo que sea. Hay que dejar la criatura quieta y limpia. */
     default void stop(PathfinderMob mob, EcoBrain brain) {
-        mob.getNavigation().stop();
+        Movement.stop(mob);
     }
 
     enum Status {

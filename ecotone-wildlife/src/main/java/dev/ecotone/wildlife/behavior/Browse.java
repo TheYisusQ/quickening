@@ -6,6 +6,7 @@ import dev.ecotone.api.need.Needs;
 import dev.ecotone.api.perception.PerceptionMemory;
 import dev.ecotone.api.perception.StimulusKinds;
 import dev.ecotone.api.world.behavior.ActionBehavior;
+import dev.ecotone.api.world.behavior.Movement;
 import dev.ecotone.wildlife.EcotoneWildlifeMod;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -60,13 +61,13 @@ public final class Browse implements ActionBehavior {
         double dx = mob.getX() - (base.getX() + 0.5), dz = mob.getZ() - (base.getZ() + 0.5);
         double reach = 1.5 + mob.getBbWidth() / 2;
         if (dx * dx + dz * dz < reach * reach && Math.abs(mob.getY() - base.getY()) < 2) {
-            mob.getNavigation().stop();
+            Movement.stop(mob);
             mob.getLookControl().setLookAt(base.getX() + 0.5, base.getY() + 1, base.getZ() + 0.5);
             brain.setActionTimer(gameTime + EAT_TICKS);
             return Status.RUNNING;
         }
-        if (mob.getNavigation().isDone()
-                && !mob.getNavigation().moveTo(base.getX() + 0.5, base.getY(), base.getZ() + 0.5, 1, 1.0)) {
+        if (Movement.isDone(mob)
+                && !Movement.moveTo(mob, base.getX() + 0.5, base.getY(), base.getZ() + 0.5, 1.0)) {
             brain.memory().forgetSource(f.sourceKey());
             return Status.FAILURE;
         }

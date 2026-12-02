@@ -63,11 +63,13 @@ public final class Behaviors {
     public record Stay(dev.ecotone.api.need.NeedType recovers, float perSecond) implements ActionBehavior {
         @Override
         public void start(PathfinderMob mob, EcoBrain brain) {
-            mob.getNavigation().stop();
+            Movement.stop(mob);
         }
 
         @Override
         public Status tick(PathfinderMob mob, EcoBrain brain, long gameTime, float seconds) {
+            // Un animal con cerebro de Minecraft se pondria a pasear solo: se le vuelve a parar.
+            if (Movement.usesBrain(mob)) Movement.stop(mob);
             brain.needs().satisfy(recovers, perSecond * seconds);
             return brain.needs().get(recovers) <= 0f && recovers != Needs.FATIGUE ? Status.SUCCESS : Status.RUNNING;
         }
@@ -81,10 +83,10 @@ public final class Behaviors {
         @Override
         public Status tick(PathfinderMob mob, EcoBrain brain, long gameTime, float seconds) {
             brain.needs().add(Needs.FATIGUE, seconds / 400f);
-            if (mob.getNavigation().isDone()) {
+            if (Movement.isDone(mob)) {
                 Vec3 target = Movement.randomTarget(mob, radius);
                 if (target == null) return Status.FAILURE;
-                mob.getNavigation().moveTo(target.x, target.y, target.z, speed);
+                Movement.moveTo(mob, target.x, target.y, target.z, speed);
             }
             return Status.RUNNING;
         }
@@ -102,12 +104,12 @@ public final class Behaviors {
             // Ya esta lo bastante lejos: deja de huir aunque aun recuerde la amenaza.
             double safe = brain.species().perception().sightRange();
             if (mob.distanceToSqr(from) > safe * safe) return Status.SUCCESS;
-            if (mob.getNavigation().isDone() || mob.distanceToSqr(from) < 36.0) {
+            if (Movement.isDone(mob) || mob.distanceToSqr(from) < 36.0) {
                 Vec3 away = Movement.awayFrom(mob, 16, from);
                 if (away != null) {
                     // Cuanto mas cansada, mas despacio: asi un depredador puede alcanzarla.
                     double speed = 1.6 - 0.6 * brain.needs().get(Needs.FATIGUE);
-                    mob.getNavigation().moveTo(away.x, away.y, away.z, speed);
+                    Movement.moveTo(mob, away.x, away.y, away.z, speed);
                 }
             }
             return Status.RUNNING;
@@ -123,11 +125,11 @@ public final class Behaviors {
             PerceptionMemory.Memory k = kin.get();
             double d2 = mob.distanceToSqr(k.x(), k.y(), k.z());
             if (d2 < 16.0) {
-                mob.getNavigation().stop();
+                Movement.stop(mob);
                 brain.needs().satisfy(Needs.SOCIAL, seconds / 20f);
                 return brain.needs().get(Needs.SOCIAL) <= 0f ? Status.SUCCESS : Status.RUNNING;
             }
-            if (mob.getNavigation().isDone()) mob.getNavigation().moveTo(k.x(), k.y(), k.z(), 1.0);
+            if (Movement.isDone(mob)) Movement.moveTo(mob, k.x(), k.y(), k.z(), 1.0);
             return Status.RUNNING;
         }
     }
@@ -139,11 +141,11 @@ public final class Behaviors {
             Entity leader = PackLogic.findLeader(mob, brain, gameTime);
             if (leader == null) return Status.FAILURE;
             if (mob.distanceToSqr(leader) < 36.0) {
-                mob.getNavigation().stop();
+                Movement.stop(mob);
                 brain.needs().satisfy(Needs.SOCIAL, seconds / 30f);
                 return Status.SUCCESS;
             }
-            if (mob.getNavigation().isDone()) mob.getNavigation().moveTo(leader, 1.1);
+            if (Movement.isDone(mob)) Movement.follow(mob, leader, 1.1);
             return Status.RUNNING;
         }
     }
@@ -180,7 +182,7 @@ public final class Behaviors {
             } else {
                 // Acecha a ritmo normal y esprinta en los ultimos metros.
                 double speed = mob.distanceToSqr(living) < SPRINT_DISTANCE * SPRINT_DISTANCE ? SPRINT_SPEED : CHASE_SPEED;
-                mob.getNavigation().moveTo(living, speed);
+                Movement.follow(mob, living, speed);
             }
             return Status.RUNNING;
         }
@@ -206,13 +208,13 @@ public final class Behaviors {
             double dx = mob.getX() - w.x(), dz = mob.getZ() - w.z();
             boolean close = dx * dx + dz * dz < 2.5 * 2.5 && Math.abs(mob.getY() - w.y()) < 2.5;
             if (close) {
-                mob.getNavigation().stop();
+                Movement.stop(mob);
                 mob.getLookControl().setLookAt(w.x(), w.y(), w.z());
                 brain.setActionTimer(gameTime + DRINK_TICKS);
                 return Status.RUNNING;
             }
-            if (mob.getNavigation().isDone()
-                    && !mob.getNavigation().moveTo(w.x(), w.y() + 1, w.z(), 1, 1.0)) {
+            if (Movement.isDone(mob)
+                    && !Movement.moveTo(mob, w.x(), w.y() + 1, w.z(), 1.0)) {
                 // No hay camino: se olvida de esa agua y buscara otra.
                 brain.memory().forgetSource(w.sourceKey());
                 return Status.FAILURE;

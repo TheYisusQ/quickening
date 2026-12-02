@@ -1,5 +1,21 @@
 # Cambios de Ecotone
 
+## 0.10.0 (2 de diciembre de 2026)
+
+Hacen falta los dos .jar de esta versión. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.
+
+**Animales con IA de "cerebro" (9 nuevos, 33 en total)**
+- El motor ya sabe mover a los animales que usan el "cerebro" de Minecraft: les deja el destino en la memoria de su cerebro y el propio cerebro los lleva. Así conservan lo propio de cada uno.
+- **Cabra:** rebaño de montaña; busca comida entre la hierba, huye de los lobos y sigue embistiendo como siempre.
+- **Camello:** aguanta mucho sin comer ni beber; mordisquea la hierba seca del desierto.
+- **Armadillo:** busca bichos en el suelo; ante el peligro se sigue enrollando.
+- **Sniffer:** enorme y tranquilo, sin instinto de peligro; sigue escarbando semillas.
+- **Rana:** sigue cazando con la lengua, y ahora eso le quita el hambre.
+- **Renacuajo:** nada en grupo y huye de los ajolotes.
+- **Ajolote:** caza peces y renacuajos y se sigue haciendo el muerto; al comer se le quita el hambre.
+- **Nautilo:** recorre el océano despacio y huye de delfines y jugadores.
+- **Allay:** pasea y descansa; sigue recogiendo objetos como siempre.
+
 ## 0.9.1 (2 de diciembre de 2026)
 
 Revisión de los 24 animales antes de seguir con los nuevos. Hacen falta los dos .jar de esta versión.

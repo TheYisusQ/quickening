@@ -183,6 +183,40 @@ species = {
                "need_rates": rates(0, 0, 1), "vanilla_ai": "remove_wandering",
                "relations": {"minecraft:ocelot": T, "minecraft:cat": T},
                "actions": [idle, wander(True, 0.4), flee(3, -0.5, 12), rest, sleep(), socialize(0.7)]},
+    # --- con cerebro de Minecraft ---
+    # Ecotone les deja el destino en la memoria de su cerebro; el cerebro conserva lo propio de cada
+    # uno (embestir, sacar la lengua, hacerse el muerto, rodar como una bola, escarbar...).
+    # La cabra vive en las montañas con lobos cerca: rebuscan entre la hierba y embisten con su IA.
+    "goat": herbivore("minecraft:goat", "herd", perception(20, 320, 16, 10), rates(1.5, 1, 1), wolves,
+                      food="ecotone_wildlife:forage", vanilla="keep_all"),
+    # El camello aguanta mucho sin comer ni beber; mordisquea la hierba seca del desierto.
+    "camel": herbivore("minecraft:camel", "herd", perception(20, 300, 14, 12), rates(0.5, 0.3, 0.8), [],
+                       food="ecotone_wildlife:nibble", vanilla="keep_all"),
+    # El armadillo busca bichos en el suelo; ante el peligro se enrolla con su IA de Minecraft.
+    "armadillo": herbivore("minecraft:armadillo", "solitary", perception(12, 260, 14, 16),
+                           rates(1.5, 0.8, 0), wolves, food="ecotone_wildlife:forage", soc_w=0.2, vanilla="keep_all"),
+    # El sniffer es enorme y lento: casi nada le da miedo. Escarba semillas con su IA de Minecraft.
+    "sniffer": herbivore("minecraft:sniffer", "pair", perception(14, 240, 10, 32), rates(0.8, 0.8, 0.6), [],
+                         food="ecotone_wildlife:forage", soc_w=0.4, vanilla="keep_all"),
+    # La rana caza con la lengua (su IA de Minecraft); Ecotone solo la alimenta al comer y la mueve.
+    "frog": {"entity": "minecraft:frog", "social": "colony", "perception": perception(12, 300, 12, 6),
+             "need_rates": rates(1, 0.5, 0.5), "vanilla_ai": "keep_all",
+             "relations": {"minecraft:slime": P, "minecraft:magma_cube": P}, "block_relations": water,
+             "actions": [idle, wander(False, 0.3), drink(), flee(3, -0.5, 8), rest, sleep(), socialize(0.4)]},
+    # El renacuajo vive en el agua; lo cazan los ajolotes.
+    "tadpole": fish("minecraft:tadpole", "herd", ["minecraft:axolotl"]),
+    # El ajolote caza peces y renacuajos y se hace el muerto con su IA de Minecraft.
+    "axolotl": {"entity": "minecraft:axolotl", "social": "solitary", "perception": perception(14, 300, 12, 10),
+                "need_rates": rates(1, 0, 0), "vanilla_ai": "keep_all",
+                "relations": {"minecraft:tropical_fish": P, "minecraft:cod": P, "minecraft:salmon": P,
+                              "minecraft:tadpole": P},
+                "actions": [idle, wander(False, 0.35), flee(2, -0.5, 8), rest]},
+    # El nautilo recorre el océano despacio.
+    "nautilus": fish("minecraft:nautilus", "solitary", ["minecraft:dolphin", "minecraft:player"]),
+    # El allay vuela cerca de quien le da objetos; su IA de Minecraft hace lo importante (recoger).
+    "allay": {"entity": "minecraft:allay", "social": "solitary", "perception": perception(16, 300, 16, 4),
+              "need_rates": rates(0, 0, 0), "vanilla_ai": "keep_all",
+              "actions": [idle, wander(True, 0.3), rest, sleep()]},
     # --- depredadores ---
     "wolf": predator("minecraft:wolf", "pack", perception(24, 200, 20, 16, 16, 30), rates(1.5, 1, 1.2),
                      ["minecraft:sheep", "minecraft:rabbit", "minecraft:fox", "minecraft:chicken"],
@@ -252,6 +286,15 @@ INSTINCT = {
     "pufferfish": "baja",    # se defiende hinchándose
     "dolphin": "baja",       # cazador en grupo; solo teme a los guardianes
     "parrot": "alta",        # selva: lo cazan gatos y ocelotes
+    "goat": "media",         # montañas con lobos
+    "camel": "baja",         # desierto: casi sin depredadores
+    "armadillo": "alta",     # sabana: presa de muchos, aunque se defiende enrollándose
+    "sniffer": "ninguna",    # enorme: nada lo caza
+    "frog": "media",         # pantano
+    "tadpole": "alta",
+    "axolotl": "baja",       # cuevas frondosas: cazador, se defiende haciéndose el muerto
+    "nautilus": "media",
+    "allay": "ninguna",      # criatura mágica, sin depredadores
 }
 
 def apply_instinct(name, obj):

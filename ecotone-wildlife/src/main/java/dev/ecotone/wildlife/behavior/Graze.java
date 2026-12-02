@@ -4,6 +4,7 @@ import dev.ecotone.api.brain.EcoBrain;
 import dev.ecotone.api.core.EcoId;
 import dev.ecotone.api.need.Needs;
 import dev.ecotone.api.world.behavior.ActionBehavior;
+import dev.ecotone.api.world.behavior.Movement;
 import dev.ecotone.wildlife.EcotoneWildlifeMod;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -63,17 +64,17 @@ public final class Graze implements ActionBehavior {
         }
 
         if (isEdibleHere(level, mob.blockPosition())) {
-            mob.getNavigation().stop();
+            Movement.stop(mob);
             // El evento 10 solo significa "comer" para la oveja; en otras entidades es otra cosa.
             if (mob instanceof Sheep) level.broadcastEntityEvent(mob, EAT_EVENT);
             brain.setActionTimer(gameTime + EAT_TICKS);
             return Status.RUNNING;
         }
 
-        if (!mob.getNavigation().isDone()) return Status.RUNNING;
+        if (!Movement.isDone(mob)) return Status.RUNNING;
         BlockPos target = findGrass(mob);
         if (target == null) return Status.FAILURE;
-        mob.getNavigation().moveTo(target.getX() + 0.5, target.getY(), target.getZ() + 0.5, 1.0);
+        Movement.moveTo(mob, target.getX() + 0.5, target.getY(), target.getZ() + 0.5, 1.0);
         return Status.RUNNING;
     }
 

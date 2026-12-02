@@ -4,11 +4,11 @@ import dev.ecotone.api.brain.EcoBrain;
 import dev.ecotone.api.core.EcoId;
 import dev.ecotone.api.need.Needs;
 import dev.ecotone.api.world.behavior.ActionBehavior;
+import dev.ecotone.api.world.behavior.Movement;
 import dev.ecotone.wildlife.EcotoneWildlifeMod;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.PathfinderMob;
-import net.minecraft.world.entity.ai.util.LandRandomPos;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -32,10 +32,10 @@ public final class Forage implements ActionBehavior {
             brain.needs().satisfy(Needs.HUNGER, PER_SECOND * seconds);
             if (brain.needs().get(Needs.HUNGER) <= 0.02f) return Status.SUCCESS;
         }
-        if (mob.getNavigation().isDone()) {
+        if (Movement.isDone(mob)) {
             // Pasos cortos mientras come; mas largos si el suelo no sirve.
-            Vec3 next = LandRandomPos.getPos(mob, goodGround ? 3 : 10, 3);
-            if (next != null) mob.getNavigation().moveTo(next.x, next.y, next.z, goodGround ? 0.6 : 1.0);
+            Vec3 next = Movement.randomTarget(mob, goodGround ? 3 : 10);
+            if (next != null) Movement.moveTo(mob, next.x, next.y, next.z, goodGround ? 0.6 : 1.0);
         }
         return Status.RUNNING;
     }
