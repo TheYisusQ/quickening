@@ -3,7 +3,7 @@
 Aplica el motor Ecotone API a las criaturas de Minecraft.
 
 - **Mod ID:** `ecotone_wildlife`
-- **Versión:** 0.8.0+26.3
+- **Versión:** 0.9.0+26.3
 - **Licencia:** GPL-3.0 (texto en `COPYING`)
 - **Paquete Java:** `dev.ecotone.wildlife`
 - **Necesita:** Ecotone API de la misma versión

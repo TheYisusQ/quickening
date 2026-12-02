@@ -29,7 +29,23 @@
   "actions": [
     {
       "id": "ecotone:idle",
-      "weight": 0.15
+      "weight": 0.5,
+      "considerations": [
+        {
+          "name": "ahorra energia con hambre",
+          "input": {
+            "type": "need",
+            "need": "ecotone:hunger"
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": 12,
+            "exponent": 0.7,
+            "x_shift": 0.8,
+            "y_shift": 0.3
+          }
+        }
+      ]
     },
     {
       "id": "ecotone:wander",
@@ -45,6 +61,18 @@
             "type": "linear",
             "slope": 0.6,
             "y_shift": 0.4
+          }
+        },
+        {
+          "name": "ahorra energia",
+          "input": {
+            "type": "need",
+            "need": "ecotone:hunger"
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": -10,
+            "x_shift": 0.75
           }
         },
         {

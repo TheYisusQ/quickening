@@ -1,5 +1,16 @@
 # Cambios de Ecotone
 
+## 0.9.0 (2 de diciembre de 2026)
+
+Hacen falta los dos .jar de esta versión. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.
+
+**Hambre más realista**
+- **Lo que llena una presa depende de su tamaño** comparado con el del cazador: una oveja llena a un lobo, un conejo apenas es un bocado para un oso polar. Solo se reparte con la manada una presa más grande que el cazador.
+- **Ritmo de hambre de los depredadores ajustado a la vida real:** el oso polar aguanta mucho sin comer (tiene grasa de reserva); zorro, gato y ocelote necesitan dos o tres presas pequeñas por comida; el delfín come varios peces cada vez.
+- **Ahorrar energía:** con mucha hambre y sin comida a la vista, el animal se queda quieto en vez de vagar o recorrer el terreno.
+- **Debilidad:** a partir de un 60 % de hambre, el animal va perdiendo velocidad y fuerza, hasta un 30 % más lento y un 40 % más débil con el hambre al máximo.
+- **Caza:** los depredadores acechan a ritmo normal y esprintan en los últimos 6 bloques.
+
 ## 0.8.0 (2 de diciembre de 2026)
 
 Hacen falta los dos .jar de esta versión. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.

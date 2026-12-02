@@ -4,6 +4,7 @@ Registro de lo que se ha decidido, de lo más nuevo a lo más antiguo.
 
 | Fecha | Decisión |
 | --- | --- |
+| 2026-12-02 | Hambre realista: lo que llena una presa depende del tamaño de presa y cazador; con mucha hambre y sin comida el animal ahorra energía; el hambre resta velocidad y fuerza. Las reservas de comida (ardillas, hibernación) se dejan para un sistema futuro de estaciones o madrigueras, por separado. |
 | 2026-12-02 | El instinto de peligro de cada especie depende de su entorno natural y de la presión de depredadores allí (alta, media, baja o ninguna). Una especie sin instinto no reconoce amenazas por sí sola y solo teme lo que la golpea (champiñaca, oso polar). Se aplica a los animales nuevos y se revisa en los hechos. |
 | 2026-12-02 | La domesticación se controla desde Ecotone API con un interruptor por animal en una configuración sincronizada (archivo de config y menú Mods). Desactivada = el animal ignora toda interacción (salvo correa y etiqueta de nombre), sin intentos fallidos; incluye el nautilo. El futuro sistema de domesticación vendrá activado por defecto para todos los animales y usará estos mismos interruptores. Sustituye a la etiqueta de la 0.4.0. |
 | 2026-12-02 | Domesticación desactivada para todos los animales (etiqueta `ecotone_wildlife:taming_disabled`) hasta un rework completo. Se quita del motor todo lo que trataba aparte a los domesticados. |
@@ -24,4 +25,4 @@ Registro de lo que se ha decidido, de lo más nuevo a lo más antiguo.
 
 ## Pendiente
 
-- Nada por ahora.
+- Reservas de comida e hibernación: junto a un sistema de estaciones o de madrigueras, por separado.

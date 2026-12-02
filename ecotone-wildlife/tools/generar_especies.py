@@ -32,10 +32,16 @@ def flee(weight=3, bold=-0.5, rng=16):
         C("cerca", {"type": "proximity", "kind": "ecotone:threat", "range": rng}, logi(8, 0.2)),
         C("miedo", trait("boldness"), lin(bold, 1))]}
 
-idle = {"id": "ecotone:idle", "weight": 0.15}
+# Quedarse quieta: poco atractivo normalmente, pero con mucha hambre y nada que comer a la vista
+# el animal ahorra energia en vez de vagar (de 0,15 sin hambre a casi 0,5 con hambre maxima).
+idle = {"id": "ecotone:idle", "weight": 0.5, "considerations": [
+    C("ahorra energia con hambre", need("hunger"),
+      {"type": "logistic", "slope": 12, "exponent": 0.7, "x_shift": 0.8, "y_shift": 0.3})]}
+# Con mucha hambre ya no le quedan fuerzas para pasear ni para recorrer el terreno.
+STARVING = C("sin fuerzas", need("hunger"), logi(-15, 0.9))
 
 def wander(day_only=True, w=0.3):
-    cs = [C("actividad", trait("activity"), lin(0.6, 0.4))]
+    cs = [C("actividad", trait("activity"), lin(0.6, 0.4)), C("ahorra energia", need("hunger"), logi(-10, 0.75))]
     if day_only:
         cs.append(C("de dia", {"type": "night"}, "inverse"))
     return {"id": "ecotone:wander", "weight": w, "considerations": cs}
@@ -60,7 +66,7 @@ def eat(action_id="ecotone_wildlife:graze"):
 
 def search_food(w=0.7):
     return {"id": "ecotone:explore", "weight": w, "considerations": [
-        C("hambre", need("hunger"), logi(10, 0.55)), C("no sabe donde hay comida", knows("food"), "inverse")]}
+        C("hambre", need("hunger"), logi(10, 0.55)), STARVING, C("no sabe donde hay comida", knows("food"), "inverse")]}
 
 def hunt(w=1.5, rng=32):
     return {"id": "ecotone:hunt", "weight": w, "inertia": 0.5, "considerations": [
@@ -69,7 +75,7 @@ def hunt(w=1.5, rng=32):
         C("valiente", trait("boldness"), lin(0.5, 0.5))]}
 
 def search_prey(extra=None):
-    cs = [C("hambre", need("hunger"), logi(10, 0.5)), C("no ve presas", knows("prey"), "inverse")]
+    cs = [C("hambre", need("hunger"), logi(10, 0.5)), STARVING, C("no ve presas", knows("prey"), "inverse")]
     if extra:
         cs.append(extra)
     return {"id": "ecotone:explore", "weight": 0.8, "considerations": cs}
@@ -183,23 +189,30 @@ species = {
                          C("lejos del lider", {"type": "leader_far", "range": 16}, poly(0.7)),
                          C("sociable", trait("sociability"), lin(0.5, 0.5))]}, socialize(0.6)]),
     # El zorro duerme de dia con su IA de Minecraft (por eso no lleva "sleep").
-    "fox": predator("minecraft:fox", "solitary", perception(20, 220, 24, 20, 12, 30), rates(2, 1, 0),
+    "fox": predator("minecraft:fox", "solitary", perception(20, 220, 24, 20, 12, 30), rates(1.5, 1, 0),
                     ["minecraft:rabbit", "minecraft:chicken"],
                     ["minecraft:wolf", "minecraft:polar_bear", "minecraft:player"], sleeps=False),
-    "cat": predator("minecraft:cat", "solitary", perception(18, 220, 20, 14, 12, 30), rates(2, 1, 0),
+    "cat": predator("minecraft:cat", "solitary", perception(18, 220, 20, 14, 12, 30), rates(1.5, 1, 0),
                     ["minecraft:rabbit", "minecraft:chicken"], ["minecraft:wolf", "minecraft:player"],
                     hunt_w=1.3, flee_args=(2.5, -0.6, 8)),
-    "ocelot": predator("minecraft:ocelot", "solitary", perception(20, 220, 20, 14, 12, 30), rates(2, 1, 0),
+    "ocelot": predator("minecraft:ocelot", "solitary", perception(20, 220, 20, 14, 12, 30), rates(1.5, 1, 0),
                        ["minecraft:chicken", "minecraft:rabbit"], ["minecraft:wolf", "minecraft:player"],
                        hunt_w=1.4, flee_args=(3, -0.5, 14)),
     # El delfin caza peces en grupo y conserva su IA de Minecraft para respirar, saltar y jugar.
-    "dolphin": {**predator("minecraft:dolphin", "pack", perception(24, 300, 32, 8), rates(1.5, 0, 1),
+    "dolphin": {**predator("minecraft:dolphin", "pack", perception(24, 300, 32, 8), rates(1.2, 0, 1),
                            ["minecraft:cod", "minecraft:salmon"], [], hunt_w=1.4, sleeps=False,
                            extra_actions=[socialize(0.6)])},
-    "polar_bear": predator("minecraft:polar_bear", "solitary", perception(20, 200, 16, 32, 12, 30), rates(1.2, 1, 0),
+    "polar_bear": predator("minecraft:polar_bear", "solitary", perception(20, 200, 16, 32, 12, 30), rates(0.6, 1, 0),
                            ["minecraft:cod", "minecraft:salmon", "minecraft:rabbit", "minecraft:fox"], [],
                            hunt_w=1.4, flee_args=(1, -0.9, 8)),
 }
+# Ritmo de hambre de los depredadores (multiplica el base de unos 40 minutos hasta urgente). Lo que
+# quita cada presa lo calcula el motor segun el tamano de presa y cazador:
+# - Lobo 1,5: una oveja le llena; un conejo es poco y no se reparte.
+# - Zorro, gato y ocelote 1,5: necesitan dos o tres presas pequenas por comida.
+# - Delfin 1,2: come muchos peces pequenos, varios por comida, y caza en grupo.
+# - Oso polar 0,6: gran reserva de grasa, aguanta mucho sin comer.
+
 # --- Instinto de peligro según el entorno natural ---
 # Cuanta más presión de depredadores hay donde vive una especie, más fuerte huye y más tiempo
 # recuerda el peligro. "ninguna": vive donde nada la caza (o está en la cima): no reconoce amenazas

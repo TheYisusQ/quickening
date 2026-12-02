@@ -13,6 +13,10 @@ import dev.ecotone.api.species.PerceptionProfile;
 import dev.ecotone.api.world.behavior.ActionBehavior;
 import dev.ecotone.api.world.behavior.Behaviors;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
@@ -97,6 +101,7 @@ public final class CreatureTicker {
         }
         final EcoBrain brain = state.brain();
         if (brain == null) return;
+        applyHungerWeakness(mob, brain);
         perceive(mob, brain, binding, now);
         perceiveBlocks(mob, brain, binding.blocks(), now);
         updateSafety(brain, now);
@@ -185,6 +190,33 @@ public final class CreatureTicker {
         });
     }
 
+    private static final Identifier HUNGER_SPEED = Identifier.fromNamespaceAndPath(dev.ecotone.api.EcotoneApiMod.MOD_ID, "hunger_speed");
+    private static final Identifier HUNGER_STRENGTH = Identifier.fromNamespaceAndPath(dev.ecotone.api.EcotoneApiMod.MOD_ID, "hunger_strength");
+    /** A partir de esta hambre el animal empieza a debilitarse. */
+    private static final float WEAKNESS_START = 0.6f;
+    /** Con hambre maxima: 30 % mas lento y 40 % menos fuerza al morder o golpear. */
+    private static final double MAX_SLOWDOWN = 0.3, MAX_WEAKNESS = 0.4;
+
+    /** Cuanta mas hambre, mas lento y mas debil. Se recalcula al pensar, en pasos de un 10 %. */
+    static void applyHungerWeakness(PathfinderMob mob, EcoBrain brain) {
+        float hunger = brain.needs().get(Needs.HUNGER);
+        double w = Math.round(EcoMath.clamp01((hunger - WEAKNESS_START) / (1f - WEAKNESS_START)) * 10) / 10.0;
+        setModifier(mob.getAttribute(Attributes.MOVEMENT_SPEED), HUNGER_SPEED, -MAX_SLOWDOWN * w);
+        setModifier(mob.getAttribute(Attributes.ATTACK_DAMAGE), HUNGER_STRENGTH, -MAX_WEAKNESS * w);
+    }
+
+    private static void setModifier(AttributeInstance attribute, Identifier id, double amount) {
+        if (attribute == null) return;
+        if (amount == 0.0) {
+            attribute.removeModifier(id);
+            return;
+        }
+        AttributeModifier current = attribute.getModifier(id);
+        if (current == null || current.amount() != amount) {
+            attribute.addOrUpdateTransientModifier(new AttributeModifier(id, amount, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        }
+    }
+
     /** Mira alrededor y anota lo que ve, oye y huele. */
     private static void perceive(PathfinderMob mob, EcoBrain brain, SpeciesBinding binding, long now) {
         PerceptionProfile p = brain.species().perception();
@@ -241,9 +273,18 @@ public final class CreatureTicker {
         state.markUrgent();
     }
 
-    /** Fraccion del hambre que quita una presa al cazador; los suyos cercanos comen algo menos. */
-    private static final float KILL_MEAL = 0.6f;
-    private static final float SHARED_MEAL = 0.4f;
+    /**
+     * Cuanta hambre quita una presa, segun su tamano comparado con el del cazador: un conejo apenas
+     * es un bocado para un oso, y una oveja llena a un lobo. Entre 0,15 y 1.
+     */
+    static float mealSize(Entity hunter, Entity prey) {
+        double ratio = volume(prey) / Math.max(0.01, volume(hunter));
+        return EcoMath.clamp((float) (0.15 + 0.75 * ratio), 0.15f, 1f);
+    }
+
+    private static double volume(Entity e) {
+        return e.getBbWidth() * e.getBbWidth() * e.getBbHeight();
+    }
 
     /** Cuando una criatura de Ecotone mata a una de sus presas, come; su manada cercana tambien. */
     static void onDeath(LivingDeathEvent event) {
@@ -254,12 +295,16 @@ public final class CreatureTicker {
         if (brain == null || binding == null) return;
         if (!StimulusKinds.PREY.equals(binding.classifier().classify(killer, event.getEntity()))) return;
         long now = killer.level().getGameTime();
-        brain.needs().satisfy(Needs.HUNGER, KILL_MEAL);
+        float meal = mealSize(killer, event.getEntity());
+        brain.needs().satisfy(Needs.HUNGER, meal);
         brain.memory().forgetSource(event.getEntity().getId());
+        // Solo se reparte una presa grande (mas que el cazador): un conejo se lo come uno solo.
+        if (volume(event.getEntity()) < volume(killer)) return;
+        float shared = meal * 0.6f;
         for (Entity kin : PackLogic.kinInMemory(killer, brain, now)) {
             if (kin.distanceToSqr(killer) > 16 * 16) continue;
             EcotoneWorld.brainOf(kin).ifPresent(b -> {
-                b.needs().satisfy(Needs.HUNGER, SHARED_MEAL);
+                b.needs().satisfy(Needs.HUNGER, shared);
                 b.memory().forgetSource(event.getEntity().getId());
             });
         }

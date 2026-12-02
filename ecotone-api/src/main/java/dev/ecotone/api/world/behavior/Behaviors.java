@@ -156,7 +156,9 @@ public final class Behaviors {
     public static final class Hunt implements ActionBehavior {
         /** Ticks entre mordiscos. */
         private static final long ATTACK_COOLDOWN = 20L;
-        private static final double CHASE_SPEED = 1.5;
+        private static final double CHASE_SPEED = 1.4;
+        private static final double SPRINT_SPEED = 1.8;
+        private static final double SPRINT_DISTANCE = 6.0;
 
         @Override
         public Status tick(PathfinderMob mob, EcoBrain brain, long gameTime, float seconds) {
@@ -176,7 +178,9 @@ public final class Behaviors {
                     brain.setActionTimer(gameTime + ATTACK_COOLDOWN);
                 }
             } else {
-                mob.getNavigation().moveTo(living, CHASE_SPEED);
+                // Acecha a ritmo normal y esprinta en los ultimos metros.
+                double speed = mob.distanceToSqr(living) < SPRINT_DISTANCE * SPRINT_DISTANCE ? SPRINT_SPEED : CHASE_SPEED;
+                mob.getNavigation().moveTo(living, speed);
             }
             return Status.RUNNING;
         }
