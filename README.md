@@ -2,7 +2,7 @@
 
 Un ecotono es la zona donde se mezclan dos ecosistemas. Ecotone reemplaza la IA de las criaturas de Minecraft para que se comporten como animales de verdad. Van en manada o solas, forman cadenas alimenticias, se defienden y toleran a otras criaturas. Comen, beben, descansan, duermen, juegan y luchan. Sus animaciones reaccionan al entorno.
 
-Estado: versión 0.4.0. Ecotone: Wildlife controla oveja, vaca, conejo, lobo y zorro: comen, beben, duermen, van en grupo, cazan y huyen. La domesticación está desactivada hasta su rework.
+Estado: versión 0.5.0. Ecotone: Wildlife controla oveja, vaca, conejo, lobo y zorro: comen, beben, duermen, van en grupo, cazan y huyen. La domesticación está desactivada (configurable por animal) hasta su rework.
 
 ## Entregas
 

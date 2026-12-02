@@ -1,0 +1,20 @@
+{
+  "ecotone_api.configuration.title": "Configuración de Ecotone API",
+  "ecotone_api.configuration.taming": "Domesticación",
+  "ecotone_api.configuration.taming.tooltip": "Activado: el animal se puede domesticar. Desactivado: ignora por completo cualquier intento. Los ya domesticados no cambian.",
+  "ecotone_api.configuration.taming.other_disabled": "Animales de otros mods sin domesticación",
+  "ecotone_api.configuration.taming.other_disabled.tooltip": "Ids de entidad, por ejemplo otromod:tigre",
+  "ecotone_api.configuration.taming.wolf": "Lobo",
+  "ecotone_api.configuration.taming.cat": "Gato",
+  "ecotone_api.configuration.taming.ocelot": "Ocelote",
+  "ecotone_api.configuration.taming.parrot": "Loro",
+  "ecotone_api.configuration.taming.horse": "Caballo",
+  "ecotone_api.configuration.taming.donkey": "Burro",
+  "ecotone_api.configuration.taming.mule": "Mula",
+  "ecotone_api.configuration.taming.llama": "Llama",
+  "ecotone_api.configuration.taming.trader_llama": "Llama de comerciante",
+  "ecotone_api.configuration.taming.skeleton_horse": "Caballo esqueleto",
+  "ecotone_api.configuration.taming.zombie_horse": "Caballo zombi",
+  "ecotone_api.configuration.taming.nautilus": "Nautilo",
+  "ecotone_api.configuration.taming.zombie_nautilus": "Nautilo zombi"
+}

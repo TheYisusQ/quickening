@@ -6,7 +6,6 @@ import dev.ecotone.wildlife.behavior.Graze;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
-import net.neoforged.neoforge.common.NeoForge;
 import org.slf4j.Logger;
 
 /**
@@ -21,7 +20,7 @@ public final class EcotoneWildlifeMod {
     public EcotoneWildlifeMod(IEventBus modBus, ModContainer container) {
         Behaviors.register(Graze.ID, new Graze(true));
         Behaviors.register(Graze.NIBBLE_ID, new Graze(false));
-        NeoForge.EVENT_BUS.addListener(NoTaming::onTame);
+        // La domesticacion se configura por animal en Ecotone API (ver TamingRules y EcotoneConfig).
         // Las especies (oveja, lobo...) estan en data/ecotone_wildlife/ecotone/species/*.json
         LOGGER.info("Ecotone: Wildlife cargado");
     }

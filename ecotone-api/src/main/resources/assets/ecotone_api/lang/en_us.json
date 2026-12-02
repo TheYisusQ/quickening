@@ -1,0 +1,20 @@
+{
+  "ecotone_api.configuration.title": "Ecotone API configuration",
+  "ecotone_api.configuration.taming": "Taming",
+  "ecotone_api.configuration.taming.tooltip": "On: the animal can be tamed. Off: it ignores every taming attempt. Already tamed animals are not affected.",
+  "ecotone_api.configuration.taming.other_disabled": "Animals from other mods with taming disabled",
+  "ecotone_api.configuration.taming.other_disabled.tooltip": "Entity ids, for example othermod:tiger",
+  "ecotone_api.configuration.taming.wolf": "Wolf",
+  "ecotone_api.configuration.taming.cat": "Cat",
+  "ecotone_api.configuration.taming.ocelot": "Ocelot",
+  "ecotone_api.configuration.taming.parrot": "Parrot",
+  "ecotone_api.configuration.taming.horse": "Horse",
+  "ecotone_api.configuration.taming.donkey": "Donkey",
+  "ecotone_api.configuration.taming.mule": "Mule",
+  "ecotone_api.configuration.taming.llama": "Llama",
+  "ecotone_api.configuration.taming.trader_llama": "Trader llama",
+  "ecotone_api.configuration.taming.skeleton_horse": "Skeleton horse",
+  "ecotone_api.configuration.taming.zombie_horse": "Zombie horse",
+  "ecotone_api.configuration.taming.nautilus": "Nautilus",
+  "ecotone_api.configuration.taming.zombie_nautilus": "Zombie nautilus"
+}

@@ -5,14 +5,15 @@ import dev.ecotone.api.world.EcotoneWorld;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent;
 import org.slf4j.Logger;
 
 /**
  * Punto de entrada de Ecotone API dentro de NeoForge.
  *
- * <p>Por ahora solo prepara los registros del motor. La conexion con las entidades (adjuntar un
- * cerebro a cada criatura, percepcion en el mundo, datapacks de especies) llega en el siguiente paso.
+ * <p>Registra la configuracion, engancha el motor al juego ({@link EcotoneWorld}) y congela los
+ * registros al terminar la carga.
  */
 @Mod(EcotoneApiMod.MOD_ID)
 public final class EcotoneApiMod {
@@ -20,6 +21,7 @@ public final class EcotoneApiMod {
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public EcotoneApiMod(IEventBus modBus, ModContainer container) {
+        container.registerConfig(ModConfig.Type.SYNCED, EcotoneConfig.SPEC);
         EcotoneWorld.init(modBus);
         modBus.addListener(this::onLoadComplete);
     }

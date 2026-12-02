@@ -1,5 +1,16 @@
 # Cambios de Ecotone
 
+## 0.5.0 (2 de diciembre de 2026)
+
+Hacen falta los dos .jar de esta versión. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.
+
+**Domesticación desactivada por completo**
+- Un animal que no se puede domesticar ignora del todo lo que hagas con él: no come de tu mano, no se deja montar, no salen partículas ni se gasta el objeto. Solo funcionan la correa y la etiqueta de nombre.
+- Ahora incluye también el nautilo y el nautilo zombi.
+- Lo controla Ecotone API, con un interruptor por animal en la configuración. Se puede cambiar en `config/ecotone_api-synced.toml` o desde el menú Mods del juego (botón Configurar). Para animales de otros mods hay una lista aparte. Por ahora todos vienen desactivados.
+- Los animales que ya estaban domesticados siguen funcionando como siempre.
+- Se quita la etiqueta `ecotone_wildlife:taming_disabled` de la 0.4.0: ahora todo se hace desde la configuración.
+
 ## 0.4.0 (2 de diciembre de 2026)
 
 Hacen falta los dos .jar de esta versión. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.
