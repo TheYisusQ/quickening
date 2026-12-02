@@ -9,11 +9,13 @@ package dev.ecotone.api.species;
  * @param smellRange            alcance del olfato en bloques
  * @param memoryCapacity        cuantas cosas recuerda a la vez
  * @param memoryHalfLifeSeconds segundos en que un recuerdo pierde la mitad de su fuerza
+ * @param threatHalfLifeSeconds lo mismo, solo para las amenazas: lo marca el instinto de la especie
+ *                              (una presa de campo abierto recuerda el peligro mas que una confiada)
  */
 public record PerceptionProfile(float sightRange, float fieldOfViewDegrees, float hearingRange, float smellRange,
-                                int memoryCapacity, float memoryHalfLifeSeconds) {
+                                int memoryCapacity, float memoryHalfLifeSeconds, float threatHalfLifeSeconds) {
 
-    public static final PerceptionProfile DEFAULT = new PerceptionProfile(16f, 240f, 12f, 8f, 12, 20f);
+    public static final PerceptionProfile DEFAULT = new PerceptionProfile(16f, 240f, 12f, 8f, 12, 20f, 20f);
 
     public PerceptionProfile {
         if (sightRange < 0f || hearingRange < 0f || smellRange < 0f) {

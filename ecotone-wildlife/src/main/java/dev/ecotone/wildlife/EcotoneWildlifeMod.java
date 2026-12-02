@@ -22,6 +22,7 @@ public final class EcotoneWildlifeMod {
     public EcotoneWildlifeMod(IEventBus modBus, ModContainer container) {
         Behaviors.register(Graze.ID, new Graze(true));
         Behaviors.register(Graze.NIBBLE_ID, new Graze(false));
+        Behaviors.register(Graze.GENTLE_ID, new Graze(true, false));
         Behaviors.register(Forage.ID, new Forage());
         Behaviors.register(Browse.ID, new Browse());
         // La domesticacion se configura por animal en Ecotone API (ver TamingRules y EcotoneConfig).

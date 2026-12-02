@@ -1,5 +1,19 @@
 # Cambios de Ecotone
 
+## 0.9.1 (2 de diciembre de 2026)
+
+Revisión de los 24 animales antes de seguir con los nuevos. Hacen falta los dos .jar de esta versión.
+
+**Arreglos**
+- **El instinto ya solo afecta al miedo.** Antes acortaba todos los recuerdos: un oso polar olvidaba a sus presas en 8 segundos y casi no podía cazar. Ahora cada especie recuerda presas, agua y a los suyos como siempre, y el instinto solo marca cuánto dura el miedo (nuevo campo `threat_half_life` en el JSON).
+- **Ya no se quedan "huyendo" de algo lejano.** Un animal elegía huir de una amenaza que ya estaba fuera de su alcance, terminaba al instante y volvía a elegirlo, así que se quedaba parado. Ahora la ganas de huir valen 0 fuera de su alcance.
+- **Solo la oveja deja el césped en tierra**, como en Minecraft. Vaca, caballo, burro, mula y llamas pastan sin estropearlo (`ecotone_wildlife:graze_gentle`).
+- **Los peces descansan:** antes se iban cansando sin poder recuperarse y huían cada vez más despacio.
+- **Ahorrar energía pesa algo menos:** un animal con mucha hambre pero asustado seguía prefiriendo quedarse quieto antes que comer.
+
+**Rendimiento**
+- Prueba con unos 110 animales a la vez en un espacio pequeño: entre 2,4 y 3,8 ms por tick de media, de los 50 ms disponibles.
+
 ## 0.9.0 (2 de diciembre de 2026)
 
 Hacen falta los dos .jar de esta versión. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.

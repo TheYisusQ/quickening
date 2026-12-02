@@ -8,6 +8,7 @@ import dev.ecotone.api.need.NeedState;
 import dev.ecotone.api.need.NeedType;
 import dev.ecotone.api.perception.PerceptionMemory;
 import dev.ecotone.api.perception.Stimulus;
+import dev.ecotone.api.perception.StimulusKinds;
 import dev.ecotone.api.personality.Personality;
 import dev.ecotone.api.species.SpeciesProfile;
 
@@ -61,7 +62,11 @@ public final class EcoBrain {
 
     /** Anota algo percibido. */
     public void perceive(Stimulus stimulus) {
-        memory.remember(stimulus);
+        if (StimulusKinds.THREAT.equals(stimulus.kind())) {
+            memory.remember(stimulus, species.perception().threatHalfLifeSeconds());
+        } else {
+            memory.remember(stimulus);
+        }
     }
 
     /**

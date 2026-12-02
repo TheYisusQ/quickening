@@ -7,7 +7,8 @@
     "hearing": 16,
     "smell": 32,
     "memory": 12,
-    "memory_half_life": 8
+    "memory_half_life": 30,
+    "threat_half_life": 8
   },
   "need_rates": {
     "ecotone:hunger": 0.6,
@@ -26,7 +27,7 @@
   "actions": [
     {
       "id": "ecotone:idle",
-      "weight": 0.5,
+      "weight": 0.4,
       "considerations": [
         {
           "name": "ahorra energia con hambre",
@@ -37,9 +38,9 @@
           "curve": {
             "type": "logistic",
             "slope": 12,
-            "exponent": 0.7,
+            "exponent": 0.65,
             "x_shift": 0.8,
-            "y_shift": 0.3
+            "y_shift": 0.375
           }
         }
       ]

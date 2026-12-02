@@ -75,8 +75,10 @@ public final class EcoCodecs {
             Codec.FLOAT.optionalFieldOf("hearing", 12f).forGetter(PerceptionProfile::hearingRange),
             Codec.FLOAT.optionalFieldOf("smell", 8f).forGetter(PerceptionProfile::smellRange),
             Codec.INT.optionalFieldOf("memory", 12).forGetter(PerceptionProfile::memoryCapacity),
-            Codec.FLOAT.optionalFieldOf("memory_half_life", 20f).forGetter(PerceptionProfile::memoryHalfLifeSeconds)
-    ).apply(i, PerceptionProfile::new));
+            Codec.FLOAT.optionalFieldOf("memory_half_life", 20f).forGetter(PerceptionProfile::memoryHalfLifeSeconds),
+            Codec.FLOAT.optionalFieldOf("threat_half_life", -1f).forGetter(PerceptionProfile::threatHalfLifeSeconds)
+    ).apply(i, (sight, fov, hearing, smell, memory, half, threat) ->
+            new PerceptionProfile(sight, fov, hearing, smell, memory, half, threat < 0f ? half : threat)));
 
     public static final Codec<SocialMode> SOCIAL = lowerEnum(SocialMode.class);
 }

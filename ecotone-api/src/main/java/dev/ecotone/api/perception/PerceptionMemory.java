@@ -59,7 +59,8 @@ public final class PerceptionMemory {
         return remember(s, halfLifeSeconds);
     }
 
-    private boolean remember(Stimulus s, float entryHalfLife) {
+    /** Guarda o refresca un estimulo con una vida media propia (por ejemplo, el miedo). */
+    public boolean remember(Stimulus s, float entryHalfLife) {
         long now = s.gameTime();
         Entry target = null;
         Entry weakest = null;

@@ -19,17 +19,28 @@ import net.neoforged.neoforge.event.EventHooks;
  * Pastar: buscar hierba cerca, ir hasta ella y comerla. Igual que la oveja original, la hierba
  * alta desaparece y el bloque de cesped se vuelve tierra (si las reglas del mundo lo permiten).
  *
- * <p>Con {@code eatsGrassBlocks = false} ({@code nibble}) solo come plantas sueltas, como un conejo,
- * y no deja tierra.
+ * <p>Tres formas, como en Minecraft:
+ * <ul>
+ *   <li>{@code graze} (oveja): come sobre el cesped y lo deja en tierra.</li>
+ *   <li>{@code graze_gentle} (vaca, caballos, llamas): come sobre el cesped sin estropearlo.</li>
+ *   <li>{@code nibble} (conejo): solo plantas sueltas.</li>
+ * </ul>
  */
 public final class Graze implements ActionBehavior {
     public static final EcoId ID = EcoId.of(EcotoneWildlifeMod.MOD_ID, "graze");
     public static final EcoId NIBBLE_ID = EcoId.of(EcotoneWildlifeMod.MOD_ID, "nibble");
+    public static final EcoId GENTLE_ID = EcoId.of(EcotoneWildlifeMod.MOD_ID, "graze_gentle");
 
     private final boolean eatsGrassBlocks;
+    private final boolean leavesDirt;
 
     public Graze(boolean eatsGrassBlocks) {
+        this(eatsGrassBlocks, eatsGrassBlocks);
+    }
+
+    public Graze(boolean eatsGrassBlocks, boolean leavesDirt) {
         this.eatsGrassBlocks = eatsGrassBlocks;
+        this.leavesDirt = leavesDirt;
     }
 
     /** Ticks que dura la animacion de comer (como en Minecraft). */
@@ -78,7 +89,7 @@ public final class Graze implements ActionBehavior {
         if (level.getBlockState(feet).is(BlockTags.EDIBLE_FOR_SHEEP)) {
             if (grief) level.destroyBlock(feet, false);
         } else if (eatsGrassBlocks && level.getBlockState(feet.below()).is(Blocks.GRASS_BLOCK)) {
-            if (grief) {
+            if (grief && leavesDirt) {
                 level.levelEvent(2001, feet.below(), Block.getId(Blocks.GRASS_BLOCK.defaultBlockState()));
                 level.setBlock(feet.below(), Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
             }

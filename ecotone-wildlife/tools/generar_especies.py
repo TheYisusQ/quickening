@@ -29,14 +29,16 @@ def flee(weight=3, bold=-0.5, rng=16):
     return {"id": "ecotone:flee", "weight": weight, "inertia": 0.4, "considerations": [
         C("hay amenaza", knows("threat")),
         C("amenaza", {"type": "stimulus", "kind": "ecotone:threat"}, logi(15, 0.35)),
-        C("cerca", {"type": "proximity", "kind": "ecotone:threat", "range": rng}, logi(8, 0.2)),
+        # Raiz cuadrada: cuenta mucho en cuanto se acerca y vale 0 fuera de su alcance, para no
+        # elegir huir de algo que ya esta lejos.
+        C("cerca", {"type": "proximity", "kind": "ecotone:threat", "range": rng}, poly(0.5)),
         C("miedo", trait("boldness"), lin(bold, 1))]}
 
 # Quedarse quieta: poco atractivo normalmente, pero con mucha hambre y nada que comer a la vista
-# el animal ahorra energia en vez de vagar (de 0,15 sin hambre a casi 0,5 con hambre maxima).
-idle = {"id": "ecotone:idle", "weight": 0.5, "considerations": [
+# el animal ahorra energia en vez de vagar (de 0,15 sin hambre a casi 0,4 con hambre maxima).
+idle = {"id": "ecotone:idle", "weight": 0.4, "considerations": [
     C("ahorra energia con hambre", need("hunger"),
-      {"type": "logistic", "slope": 12, "exponent": 0.7, "x_shift": 0.8, "y_shift": 0.3})]}
+      {"type": "logistic", "slope": 12, "exponent": 0.65, "x_shift": 0.8, "y_shift": 0.375})]}
 # Con mucha hambre ya no le quedan fuerzas para pasear ni para recorrer el terreno.
 STARVING = C("sin fuerzas", need("hunger"), logi(-15, 0.9))
 
@@ -89,7 +91,7 @@ def perception(sight, fov, hearing, smell, memory=12, half=25):
 def rates(hunger, thirst=1, social=1, play=0):
     return {"ecotone:hunger": hunger, "ecotone:thirst": thirst, "ecotone:social": social, "ecotone:play": play}
 
-def herbivore(entity, social, perc, rt, threats, food="ecotone_wildlife:graze", flee_args=(3, -0.5, 16),
+def herbivore(entity, social, perc, rt, threats, food="ecotone_wildlife:graze_gentle", flee_args=(3, -0.5, 16),
               soc_w=0.7, vanilla="keep_basic"):
     return {"entity": entity, "social": social, "perception": perc, "need_rates": rt, "vanilla_ai": vanilla,
             "relations": {t: T for t in threats}, "block_relations": water,
@@ -109,7 +111,7 @@ def predator(entity, social, perc, rt, prey, threats, hunt_w=1.4, flee_args=(3, 
 
 def fish(entity, social, threats, perc=None):
     """Peces: nadan, van en banco (si social es herd) y huyen. Viven en el agua: sin sed ni hambre por ahora."""
-    acts = [idle, wander(False, 0.4), flee(3, -0.5, 10)]
+    acts = [idle, wander(False, 0.4), flee(3, -0.5, 10), rest]
     if social != "solitary":
         acts.append(socialize(0.6))
     return {"entity": entity, "social": social, "perception": perc or perception(12, 300, 10, 6),
@@ -120,13 +122,15 @@ wolves = ["minecraft:wolf"]
 fish_eaters = ["minecraft:dolphin", "minecraft:polar_bear", "minecraft:player"]
 species = {
     # --- herbivoros de rebaño ---
-    "sheep": herbivore("minecraft:sheep", "herd", perception(16, 300, 14, 6), rates(3, 1, 1.5), wolves),
+    # Solo la oveja deja el cesped en tierra al pastar, como en Minecraft; los demas no lo estropean.
+    "sheep": herbivore("minecraft:sheep", "herd", perception(16, 300, 14, 6), rates(3, 1, 1.5), wolves,
+                       food="ecotone_wildlife:graze"),
     "cow": herbivore("minecraft:cow", "herd", perception(16, 300, 12, 8), rates(2, 1.2, 1.2), wolves,
                      flee_args=(2.5, -0.6, 12), soc_w=0.8),
     # La champiñaca vive en islas sin monstruos ni depredadores: no tiene instinto de peligro.
     # Ve y oye poco, no reconoce amenazas por sí sola ("default_relations": false), solo teme lo
     # que la golpea, huye con poca fuerza y se le olvida enseguida.
-    "mooshroom": {**herbivore("minecraft:mooshroom", "herd", perception(10, 240, 8, 6, 8, 8), rates(2, 1.2, 1.2), [],
+    "mooshroom": {**herbivore("minecraft:mooshroom", "herd", perception(10, 240, 8, 6, 8, 20), rates(2, 1.2, 1.2), [],
                               food="ecotone_wildlife:forage", flee_args=(1.2, -0.3, 6), soc_w=0.8),
                   "default_relations": False},
     "horse": herbivore("minecraft:horse", "herd", perception(20, 320, 16, 10), rates(2, 1.3, 1.3), wolves,
@@ -252,7 +256,8 @@ INSTINCT = {
 
 def apply_instinct(name, obj):
     level = INSTINCT_LEVELS[INSTINCT[name]]
-    obj["perception"]["memory_half_life"] = level["half_life"]
+    # El instinto marca cuanto dura el miedo, no el resto de recuerdos (presas, los suyos...).
+    obj["perception"]["threat_half_life"] = level["half_life"]
     if "default_relations" in level:
         obj["default_relations"] = level["default_relations"]
     hunts = any(a["id"] == "ecotone:hunt" for a in obj["actions"])

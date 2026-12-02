@@ -7,7 +7,8 @@
     "hearing": 16,
     "smell": 6,
     "memory": 12,
-    "memory_half_life": 30
+    "memory_half_life": 25,
+    "threat_half_life": 30
   },
   "need_rates": {
     "ecotone:hunger": 0,
@@ -23,7 +24,7 @@
   "actions": [
     {
       "id": "ecotone:idle",
-      "weight": 0.5,
+      "weight": 0.4,
       "considerations": [
         {
           "name": "ahorra energia con hambre",
@@ -34,9 +35,9 @@
           "curve": {
             "type": "logistic",
             "slope": 12,
-            "exponent": 0.7,
+            "exponent": 0.65,
             "x_shift": 0.8,
-            "y_shift": 0.3
+            "y_shift": 0.375
           }
         }
       ]
@@ -110,9 +111,8 @@
             "range": 12
           },
           "curve": {
-            "type": "logistic",
-            "slope": 8,
-            "x_shift": 0.2
+            "type": "polynomial",
+            "exponent": 0.5
           }
         },
         {
