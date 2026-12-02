@@ -4,7 +4,8 @@ Registro de lo que se ha decidido, de lo más nuevo a lo más antiguo.
 
 | Fecha | Decisión |
 | --- | --- |
-| 2026-12-01 | Las especies se definen en JSON (datapacks) y se recargan con `/reload`. Las manadas no se guardan: cada animal sigue al más dominante que recuerda. Los lobos domesticados conservan su IA original. |
+| 2026-12-02 | Domesticación desactivada para todos los animales (etiqueta `ecotone_wildlife:taming_disabled`) hasta un rework completo. Se quita del motor todo lo que trataba aparte a los domesticados. |
+| 2026-12-01 | Las especies se definen en JSON (datapacks) y se recargan con `/reload`. Las manadas no se guardan: cada animal sigue al más dominante que recuerda. (Los domesticados conservaban su IA original; quitado el 2026-12-02.) |
 | 2026-12-01 | Cada avance se entrega como .jar en `entregas/<versión>/` sin sobrescribir versiones anteriores. Todos los mods comparten versión; la primera entrega es la 0.2.0. |
 | 2026-12-01 | Las especies conservan de la IA original solo nadar, criar, seguir al jugador con comida y seguir a los padres, hasta que Ecotone tenga sus versiones. Todos los mods comparten la carpeta de pruebas `Ecotone/run`. |
 | 2026-12-01 | Base técnica: NeoForge 26.3.0.118 (estable, ya no beta), Java 25, ModDevGradle 2.0.149, Gradle 9.2.1. Un solo proyecto Gradle en `Ecotone/` con un subproyecto por mod. Paquete Java `dev.ecotone`. |

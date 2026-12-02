@@ -24,18 +24,17 @@ import java.util.function.Predicate;
  * @param profile     el perfil (su id debe ser el del tipo de entidad, p. ej. {@code minecraft:sheep})
  * @param classifier  como clasifica a las demas entidades
  * @param vanillaAi   que hacer con la IA original de Minecraft
- * @param ignoreTamed si es true, las criaturas domesticadas (lobos con dueno...) siguen con su IA de siempre
  * @param blocks      que bloques le interesan (agua, comida...)
  */
 public record SpeciesBinding(SpeciesProfile profile, EntityClassifier classifier, VanillaAi vanillaAi,
-                             boolean ignoreTamed, BlockClassifier blocks) {
+                             BlockClassifier blocks) {
 
     public EcoId id() {
         return profile.id();
     }
 
     public static SpeciesBinding of(SpeciesProfile profile) {
-        return new SpeciesBinding(profile, EntityClassifier.DEFAULT, VanillaAi.KEEP_BASIC, false, BlockClassifier.NONE);
+        return new SpeciesBinding(profile, EntityClassifier.DEFAULT, VanillaAi.KEEP_BASIC, BlockClassifier.NONE);
     }
 
     /** Que objetivos de IA de Minecraft se conservan cuando Ecotone toma el control. */
@@ -47,7 +46,7 @@ public record SpeciesBinding(SpeciesProfile profile, EntityClassifier classifier
                 || goal instanceof TemptGoal || goal instanceof FollowParentGoal),
         /**
          * Quita solo lo que Ecotone sustituye (pasear, mirar alrededor, huir, comer bloques y elegir
-         * presas al azar) y conserva el resto: atacar, obedecer al dueno, criar... Para depredadores.
+         * presas al azar) y conserva el resto: atacar, criar... Para depredadores.
          */
         REMOVE_WANDERING(goal -> !(goal instanceof RandomStrollGoal || goal instanceof LookAtPlayerGoal
                 || goal instanceof RandomLookAroundGoal || goal instanceof PanicGoal

@@ -1,0 +1,15 @@
+{
+  "values": [
+    "minecraft:wolf",
+    "minecraft:cat",
+    "minecraft:ocelot",
+    "minecraft:parrot",
+    "minecraft:horse",
+    "minecraft:donkey",
+    "minecraft:mule",
+    "minecraft:llama",
+    "minecraft:trader_llama",
+    { "id": "minecraft:skeleton_horse", "required": false },
+    { "id": "minecraft:zombie_horse", "required": false }
+  ]
+}

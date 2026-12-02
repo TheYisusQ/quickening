@@ -14,10 +14,8 @@ import dev.ecotone.api.world.behavior.ActionBehavior;
 import dev.ecotone.api.world.behavior.Behaviors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.ai.goal.WrappedGoal;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
-import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -57,13 +55,9 @@ public final class CreatureTicker {
         if (event.getLevel().isClientSide() || !(event.getEntity() instanceof PathfinderMob mob)) return;
         Optional<SpeciesBinding> binding = EcotoneSpecies.get(mob.getType());
         if (binding.isEmpty()) return;
-        if (isIgnoredTame(mob, binding.get())) return;
         CreatureState state = mob.getData(EcotoneAttachments.CREATURE);
         if (!state.vanillaAiRemoved()) {
             SpeciesBinding.VanillaAi ai = binding.get().vanillaAi();
-            for (WrappedGoal wrapped : mob.goalSelector.getAvailableGoals()) {
-                if (!ai.keeps(wrapped.getGoal())) state.removedGoals().add(wrapped);
-            }
             mob.goalSelector.removeAllGoals(goal -> !ai.keeps(goal));
             state.setVanillaAiRemoved();
         }
@@ -94,18 +88,9 @@ public final class CreatureTicker {
         think(mob, state, brain, now);
     }
 
-    /** Las criaturas domesticadas siguen con su IA de siempre si la especie lo pide. */
-    private static boolean isIgnoredTame(PathfinderMob mob, SpeciesBinding binding) {
-        return binding.ignoreTamed() && mob instanceof TamableAnimal t && t.isTame();
-    }
-
     private static void think(PathfinderMob mob, CreatureState state, EcoBrain current, long now) {
         SpeciesBinding binding = EcotoneSpecies.get(mob.getType()).orElse(null);
         if (binding == null) return;
-        if (isIgnoredTame(mob, binding)) {
-            restoreVanillaAi(mob, state);
-            return;
-        }
         if (current.species() != binding.profile()) {
             // La especie cambio (por ejemplo, con /reload): se rehace el cerebro conservando lo importante.
             state.rebind(binding.profile());
@@ -137,20 +122,6 @@ public final class CreatureTicker {
             behavior.get().stop(mob, brain);
             brain.finishCurrentAction(now);
         }
-    }
-
-    /** Devuelve los objetivos de IA originales (por ejemplo, a un lobo recien domesticado). */
-    private static void restoreVanillaAi(PathfinderMob mob, CreatureState state) {
-        if (state.removedGoals().isEmpty()) return;
-        EcoBrain brain = state.brain();
-        if (brain != null && brain.currentActionId() != null) {
-            Behaviors.get(brain.currentActionId()).ifPresent(b -> b.stop(mob, brain));
-            brain.finishCurrentAction(mob.level().getGameTime());
-        }
-        for (WrappedGoal wrapped : state.removedGoals()) {
-            mob.goalSelector.addGoal(wrapped.getPriority(), wrapped.getGoal());
-        }
-        state.removedGoals().clear();
     }
 
     /** Cuantos sitios al azar mira en cada pensamiento buscando bloques que le interesen. */

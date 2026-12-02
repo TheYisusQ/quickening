@@ -30,7 +30,7 @@ import java.util.Map;
  */
 public record SpeciesFile(EcoId entity, SocialMode social, PerceptionProfile perception,
                           Map<EcoId, Float> needRates, float personalitySpread,
-                          SpeciesBinding.VanillaAi vanillaAi, boolean ignoreTamed,
+                          SpeciesBinding.VanillaAi vanillaAi,
                           Map<String, EcoId> relations, Map<String, EcoId> blockRelations,
                           List<ActionDefinition> actions) {
 
@@ -41,7 +41,6 @@ public record SpeciesFile(EcoId entity, SocialMode social, PerceptionProfile per
             Codec.unboundedMap(EcoCodecs.ID, Codec.FLOAT).optionalFieldOf("need_rates", Map.of()).forGetter(SpeciesFile::needRates),
             Codec.FLOAT.optionalFieldOf("personality_spread", 0.12f).forGetter(SpeciesFile::personalitySpread),
             EcoCodecs.lowerEnum(SpeciesBinding.VanillaAi.class).optionalFieldOf("vanilla_ai", SpeciesBinding.VanillaAi.KEEP_BASIC).forGetter(SpeciesFile::vanillaAi),
-            Codec.BOOL.optionalFieldOf("ignore_tamed", true).forGetter(SpeciesFile::ignoreTamed),
             Codec.unboundedMap(Codec.STRING, EcoCodecs.ID).optionalFieldOf("relations", Map.of()).forGetter(SpeciesFile::relations),
             Codec.unboundedMap(Codec.STRING, EcoCodecs.ID).optionalFieldOf("block_relations", Map.of()).forGetter(SpeciesFile::blockRelations),
             EcoCodecs.ACTION.listOf().fieldOf("actions").forGetter(SpeciesFile::actions)
@@ -54,7 +53,7 @@ public record SpeciesFile(EcoId entity, SocialMode social, PerceptionProfile per
                 .personalitySpread(personalitySpread);
         needRates.forEach(b::needRate);
         actions.forEach(b::action);
-        return new SpeciesBinding(b.build(), new RelationClassifier(relations), vanillaAi, ignoreTamed,
+        return new SpeciesBinding(b.build(), new RelationClassifier(relations), vanillaAi,
                 blockRelations.isEmpty() ? BlockClassifier.NONE : new BlockClassifier(blockRelations));
     }
 }

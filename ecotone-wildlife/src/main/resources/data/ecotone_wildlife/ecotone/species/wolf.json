@@ -16,7 +16,6 @@
     "ecotone:play": 0
   },
   "vanilla_ai": "remove_wandering",
-  "ignore_tamed": true,
   "relations": {
     "minecraft:sheep": "ecotone:prey",
     "minecraft:rabbit": "ecotone:prey",

@@ -1,5 +1,15 @@
 # Cambios de Ecotone
 
+## 0.4.0 (2 de diciembre de 2026)
+
+Hacen falta los dos .jar de esta versión. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.
+
+**Domesticación desactivada** (temporal, hasta rehacerla)
+- Ya no se puede domesticar ningún animal: lobo, gato, ocelote, loro, caballo, burro, mula y llamas. El intento falla siempre, como si hubiera salido mal.
+- La lista está en la etiqueta `ecotone_wildlife:taming_disabled`. Un datapack puede quitar animales de ella (por ejemplo, el caballo para poder montarlo).
+- Los lobos que ya estaban domesticados en un mundo pasan a comportarse como lobos de Ecotone, aunque siguen sentándose y siguiendo a su dueño.
+- El nautilus no está incluido, porque Minecraft no avisa cuando se domestica.
+
 ## 0.3.0 (1 de diciembre de 2026)
 
 Hacen falta los dos .jar de esta versión: `ecotone_api` y `ecotone_wildlife`. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.
