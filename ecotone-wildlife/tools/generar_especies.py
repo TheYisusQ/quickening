@@ -116,10 +116,19 @@ DEFENDERS = {"wolf": 3.0, "polar_bear": 3.5, "dolphin": 2.5, "panda": 2.5, "fox"
 # Quien necesita salir a respirar.
 AIR_BREATHERS_IN_WATER = {"dolphin"}
 
+def baby_play():
+    # Las crias juegan a perseguirse; si no hay otra cria cerca falla y espera un poco.
+    return {"id": "ecotone_wildlife:baby_play", "weight": 1.0, "inertia": 0.5, "considerations": [
+        C("es una cria", {"type": "is_baby"}), C("ganas de jugar", need("play"), poly(1.2)),
+        C("jugueton", trait("playfulness"), lin(0.6, 0.4)), C("tranquilo", need("safety"), "inverse"),
+        C("no acaba de intentarlo", {"type": "cooldown", "action": "ecotone_wildlife:baby_play", "seconds": 10})]}
+
 def add_basics(name, obj):
     acts = obj["actions"]
     if name not in NOT_ANIMALS:
-        acts += [mate(), tempted(), follow_parent()]
+        acts += [mate(), tempted(), follow_parent(), baby_play()]
+        rates_ = obj["need_rates"]
+        rates_["ecotone:play"] = max(rates_.get("ecotone:play", 0), 1)
     if name in DEFENDERS:
         acts.append(defend(DEFENDERS[name]))
     if name in AIR_BREATHERS_IN_WATER:
@@ -138,6 +147,16 @@ def any_of(*inputs):
 
 def special(action_id, weight, *considerations, inertia=0.4):
     return {"id": W + action_id, "weight": weight, "inertia": inertia, "considerations": list(considerations)}
+
+def cooldown(action, seconds):
+    return {"type": "cooldown", "action": action if ":" in action else W + action, "seconds": seconds}
+
+def kin_doing(action, rng):
+    return {"type": "kin_doing", "action": W + action, "range": rng}
+
+CALM = C("tranquilo", need("safety"), "inverse")
+# Rebanos con centinela: mientras unos pastan con la cabeza baja (perciben menos), uno vigila.
+SENTINELS = {"sheep", "cow", "horse", "donkey", "mule", "llama", "trader_llama", "goat", "camel"}
 
 def replace_action(obj, old_id, new_action):
     obj["actions"] = [new_action if a["id"] == old_id else a for a in obj["actions"]]
@@ -193,6 +212,48 @@ def add_specials(name, obj):
                        C("tranquilo", need("safety"), "inverse"), inertia=0.9))
     if name == "allay":
         acts.append(special("fetch", 1.5, C("lleva un objeto que le gusta", {"type": "holding_item"}), inertia=0.5))
+    if name in SENTINELS:
+        acts.append(special("watch", 0.9, C("en rebano", knows("kin")), C("adulto", {"type": "is_baby"}, "inverse"),
+                            C("nadie vigila", kin_doing("watch", 20), "inverse"),
+                            C("le toca", cooldown("watch", 60)),
+                            C("sin mucha hambre", need("hunger"), logi(-10, 0.7)),
+                            C("valiente", trait("boldness"), lin(0.6, 0.4)), inertia=0.7))
+    if name == "rabbit":
+        # Antes de huir golpea el suelo para avisar a los demas.
+        acts.append(special("thump", 4.2, C("hay amenaza", knows("threat")), C("a la vista", prox("threat", 16), poly(0.5)),
+                            C("no acaba de avisar", cooldown("thump", 20)), inertia=1.0))
+    if name == "wolf":
+        acts.append(special("howl", 1.0, C("descansado de aullar", cooldown("howl", 120)),
+                            C("noche, manada lejos o le oye aullar", any_of({"type": "night"}, {"type": "leader_far", "range": 32},
+                                                                          kin_doing("howl", 64)), logi(10, 0.5)),
+                            CALM, C("sociable", trait("sociability"), lin(0.5, 0.5)), inertia=0.8))
+    if name in ("wolf", "fox"):
+        acts.append(special("mark", 0.5, C("descansado de marcar", cooldown("mark", 90)), CALM,
+                            C("sin hambre", need("hunger"), logi(-10, 0.6))))
+        acts.append(special("avoid_marks", 2.0, C("huele a un rival",
+                            {"type": "pheromone", "pheromone": "ecotone:mark", "foreign": True}, logi(10, 0.4)),
+                            STARVING, inertia=0.6))
+    if name == "fox":
+        # El zorro caza tambien sin mucha hambre y entierra lo que le sobra para luego.
+        for a in acts:
+            if a["id"] == W + "stalk":
+                a["considerations"][0] = C("hambre", need("hunger"), logi(10, 0.25))
+        acts.append(special("bury", 1.6, C("le sobra comida", {"type": "data", "key": "ecotone_wildlife:cache"}, poly(0.3)),
+                            CALM, inertia=0.9))
+        acts.append(special("dig_cache", 1.3, C("hambre", need("hunger"), logi(10, 0.4)),
+                            C("recuerda su escondite", {"type": "knows", "kind": "ecotone_wildlife:cache"}), CALM, inertia=0.7))
+    if name == "pig":
+        acts.append(special("wallow", 1.0, C("calor", {"type": "temperature"}, logi(12, 0.38)),
+                            C("de dia", {"type": "night"}, "inverse"), C("sin lluvia", {"type": "raining"}, "inverse"),
+                            C("sabe donde hay barro o agua", any_of({"type": "knows", "kind": "ecotone_wildlife:wallow"}, knows("water"))),
+                            C("le apetece", cooldown("wallow", 300)), CALM, inertia=0.8))
+    if name == "chicken":
+        for a in acts:
+            if a["id"] == "ecotone:sleep":
+                a["id"] = W + "roost_high"
+    if name == "dolphin":
+        acts.append(special("escort_boat", 1.2, C("barco cerca", {"type": "entity_near", "entity": "#minecraft:boat", "range": 24}, poly(0.5)),
+                            C("sin hambre", need("hunger"), "inverse"), C("jugueton", trait("playfulness"), lin(0.6, 0.4)), inertia=0.7))
     if name == "dolphin":
         acts.append(special("leap", 0.7, C("ganas de jugar", need("play"), poly(1.5)),
                             C("sin hambre", need("hunger"), "inverse"), C("juguet\u00f3n", trait("playfulness"), lin(0.6, 0.4))))
@@ -258,8 +319,10 @@ species = {
     "llama": {**herbivore("minecraft:llama", "herd", perception(18, 300, 14, 10), rates(1.5, 0.8, 1.2), wolves)},
     "trader_llama": {**herbivore("minecraft:trader_llama", "herd", perception(18, 300, 14, 10), rates(1.5, 0.8, 1.2), wolves)},
     # --- picotean u hozan ---
-    "pig": herbivore("minecraft:pig", "pair", perception(14, 300, 12, 16), rates(2.5, 1.2, 1), wolves,
-                     food="ecotone_wildlife:forage", flee_args=(2.5, -0.5, 12), soc_w=0.5),
+    # El cerdo recuerda los charcos de barro para revolcarse con calor.
+    "pig": {**herbivore("minecraft:pig", "pair", perception(14, 300, 12, 16), rates(2.5, 1.2, 1), wolves,
+                        food="ecotone_wildlife:forage", flee_args=(2.5, -0.5, 12), soc_w=0.5),
+            "block_relations": {**water, "minecraft:mud": "ecotone_wildlife:wallow"}},
     "chicken": herbivore("minecraft:chicken", "herd", perception(14, 300, 12, 4),
                          rates(3, 1, 1),
                          ["minecraft:fox", "minecraft:cat", "minecraft:ocelot", "minecraft:wolf"],

@@ -14,13 +14,14 @@
     "ecotone:hunger": 2.5,
     "ecotone:thirst": 1.2,
     "ecotone:social": 1,
-    "ecotone:play": 0
+    "ecotone:play": 1
   },
   "relations": {
     "minecraft:wolf": "ecotone:threat"
   },
   "block_relations": {
-    "minecraft:water": "ecotone:water"
+    "minecraft:water": "ecotone:water",
+    "minecraft:mud": "ecotone_wildlife:wallow"
   },
   "actions": [
     {
@@ -382,6 +383,58 @@
       ]
     },
     {
+      "id": "ecotone_wildlife:baby_play",
+      "weight": 1.0,
+      "inertia": 0.5,
+      "considerations": [
+        {
+          "name": "es una cria",
+          "input": {
+            "type": "is_baby"
+          }
+        },
+        {
+          "name": "ganas de jugar",
+          "input": {
+            "type": "need",
+            "need": "ecotone:play"
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 1.2
+          }
+        },
+        {
+          "name": "jugueton",
+          "input": {
+            "type": "trait",
+            "trait": "playfulness"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.6,
+            "y_shift": 0.4
+          }
+        },
+        {
+          "name": "tranquilo",
+          "input": {
+            "type": "need",
+            "need": "ecotone:safety"
+          },
+          "curve": "inverse"
+        },
+        {
+          "name": "no acaba de intentarlo",
+          "input": {
+            "type": "cooldown",
+            "action": "ecotone_wildlife:baby_play",
+            "seconds": 10
+          }
+        }
+      ]
+    },
+    {
       "id": "ecotone:defend",
       "weight": 1.2,
       "inertia": 0.5,
@@ -415,6 +468,70 @@
             "slope": 0.6,
             "y_shift": 0.4
           }
+        }
+      ]
+    },
+    {
+      "id": "ecotone_wildlife:wallow",
+      "weight": 1.0,
+      "inertia": 0.8,
+      "considerations": [
+        {
+          "name": "calor",
+          "input": {
+            "type": "temperature"
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": 12,
+            "x_shift": 0.38
+          }
+        },
+        {
+          "name": "de dia",
+          "input": {
+            "type": "night"
+          },
+          "curve": "inverse"
+        },
+        {
+          "name": "sin lluvia",
+          "input": {
+            "type": "raining"
+          },
+          "curve": "inverse"
+        },
+        {
+          "name": "sabe donde hay barro o agua",
+          "input": {
+            "type": "any",
+            "inputs": [
+              {
+                "type": "knows",
+                "kind": "ecotone_wildlife:wallow"
+              },
+              {
+                "type": "knows",
+                "kind": "ecotone:water"
+              }
+            ]
+          }
+        },
+        {
+          "name": "le apetece",
+          "input": {
+            "type": "cooldown",
+            "action": "ecotone_wildlife:wallow",
+            "seconds": 300
+          }
+        },
+        {
+          "name": "tranquilo",
+          "input": {
+            "type": "need",
+            "need": "ecotone:safety"
+          },
+          "curve": "inverse"
         }
       ]
     }

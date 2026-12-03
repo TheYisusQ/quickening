@@ -14,7 +14,7 @@
     "ecotone:hunger": 1.5,
     "ecotone:thirst": 1,
     "ecotone:social": 1,
-    "ecotone:play": 0
+    "ecotone:play": 1
   },
   "relations": {
     "minecraft:wolf": "ecotone:threat"
@@ -382,6 +382,58 @@
       ]
     },
     {
+      "id": "ecotone_wildlife:baby_play",
+      "weight": 1.0,
+      "inertia": 0.5,
+      "considerations": [
+        {
+          "name": "es una cria",
+          "input": {
+            "type": "is_baby"
+          }
+        },
+        {
+          "name": "ganas de jugar",
+          "input": {
+            "type": "need",
+            "need": "ecotone:play"
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 1.2
+          }
+        },
+        {
+          "name": "jugueton",
+          "input": {
+            "type": "trait",
+            "trait": "playfulness"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.6,
+            "y_shift": 0.4
+          }
+        },
+        {
+          "name": "tranquilo",
+          "input": {
+            "type": "need",
+            "need": "ecotone:safety"
+          },
+          "curve": "inverse"
+        },
+        {
+          "name": "no acaba de intentarlo",
+          "input": {
+            "type": "cooldown",
+            "action": "ecotone_wildlife:baby_play",
+            "seconds": 10
+          }
+        }
+      ]
+    },
+    {
       "id": "ecotone_wildlife:ram",
       "weight": 2.2,
       "inertia": 0.8,
@@ -425,6 +477,68 @@
             "need": "ecotone:fatigue"
           },
           "curve": "inverse"
+        }
+      ]
+    },
+    {
+      "id": "ecotone_wildlife:watch",
+      "weight": 0.9,
+      "inertia": 0.7,
+      "considerations": [
+        {
+          "name": "en rebano",
+          "input": {
+            "type": "knows",
+            "kind": "ecotone:kin"
+          }
+        },
+        {
+          "name": "adulto",
+          "input": {
+            "type": "is_baby"
+          },
+          "curve": "inverse"
+        },
+        {
+          "name": "nadie vigila",
+          "input": {
+            "type": "kin_doing",
+            "action": "ecotone_wildlife:watch",
+            "range": 20
+          },
+          "curve": "inverse"
+        },
+        {
+          "name": "le toca",
+          "input": {
+            "type": "cooldown",
+            "action": "ecotone_wildlife:watch",
+            "seconds": 60
+          }
+        },
+        {
+          "name": "sin mucha hambre",
+          "input": {
+            "type": "need",
+            "need": "ecotone:hunger"
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": -10,
+            "x_shift": 0.7
+          }
+        },
+        {
+          "name": "valiente",
+          "input": {
+            "type": "trait",
+            "trait": "boldness"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.6,
+            "y_shift": 0.4
+          }
         }
       ]
     }

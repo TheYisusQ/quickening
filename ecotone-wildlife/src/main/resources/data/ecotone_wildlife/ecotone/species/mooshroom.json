@@ -14,7 +14,7 @@
     "ecotone:hunger": 2,
     "ecotone:thirst": 1.2,
     "ecotone:social": 1.2,
-    "ecotone:play": 0
+    "ecotone:play": 1
   },
   "relations": {},
   "block_relations": {
@@ -375,6 +375,58 @@
           "name": "hay un adulto cerca",
           "input": {
             "type": "has_parent_nearby"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ecotone_wildlife:baby_play",
+      "weight": 1.0,
+      "inertia": 0.5,
+      "considerations": [
+        {
+          "name": "es una cria",
+          "input": {
+            "type": "is_baby"
+          }
+        },
+        {
+          "name": "ganas de jugar",
+          "input": {
+            "type": "need",
+            "need": "ecotone:play"
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 1.2
+          }
+        },
+        {
+          "name": "jugueton",
+          "input": {
+            "type": "trait",
+            "trait": "playfulness"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.6,
+            "y_shift": 0.4
+          }
+        },
+        {
+          "name": "tranquilo",
+          "input": {
+            "type": "need",
+            "need": "ecotone:safety"
+          },
+          "curve": "inverse"
+        },
+        {
+          "name": "no acaba de intentarlo",
+          "input": {
+            "type": "cooldown",
+            "action": "ecotone_wildlife:baby_play",
+            "seconds": 10
           }
         }
       ]

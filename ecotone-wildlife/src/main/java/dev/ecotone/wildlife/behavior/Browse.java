@@ -23,6 +23,12 @@ import java.util.Optional;
  * como el bambu, se come el trozo de arriba.
  */
 public final class Browse implements ActionBehavior {
+    /** Con la cabeza metida en la comida ve y oye menos: por eso los rebanos tienen centinelas. */
+    @Override
+    public float perceptionFactor() {
+        return 0.6f;
+    }
+
     public static final EcoId ID = EcoId.of(EcotoneWildlifeMod.MOD_ID, "browse");
 
     private static final long EAT_TICKS = 40L;

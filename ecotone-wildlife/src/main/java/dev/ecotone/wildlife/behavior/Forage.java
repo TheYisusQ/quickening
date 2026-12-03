@@ -19,6 +19,12 @@ import net.minecraft.world.phys.Vec3;
  * no encuentra nada y se va a otro sitio.
  */
 public final class Forage implements ActionBehavior {
+    /** Con la cabeza metida en la comida ve y oye menos: por eso los rebanos tienen centinelas. */
+    @Override
+    public float perceptionFactor() {
+        return 0.6f;
+    }
+
     public static final EcoId ID = EcoId.of(EcotoneWildlifeMod.MOD_ID, "forage");
 
     /** Hambre que quita cada segundo buscando comida en buen suelo. */

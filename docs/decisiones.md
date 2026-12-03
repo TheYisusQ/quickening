@@ -34,3 +34,9 @@ Registro de lo que se ha decidido, de lo más nuevo a lo más antiguo.
 ## Feromonas en la API (0.14.0)
 
 Las feromonas viven en el motor y no en Wildlife para que cualquier mod de insectos (hormigas, termitas, avispas) las reutilice. Son un campo disperso por dimensión: solo se guardan las celdas con olor, cada una se evapora sola según la vida media de su tipo (se calcula al leerla, sin recorrer el mundo cada tick) y un barrido cada 30 s borra lo que ya no huele. No se guardan en disco: un rastro dura minutos, no tiene sentido persistirlo.
+
+## Comportamientos fuera de vanilla (0.15.0)
+
+El autor pidió los diez propuestos. Entraron nueve. Los loros que duermen en ramas quedan aplazados: los árboles de Minecraft no tienen ramas y un loro sobre un bloque de hojas no se ve bien; se retoma si llega un sistema de árboles o perchas. Criterio para lo que se aplace en el futuro: si el mundo actual no tiene lo que el comportamiento necesita (ramas, nidos, madrigueras), se anota aquí en vez de hacerlo a medias.
+
+Las llamadas (`Signals`) son distintas de lo que comparten los grupos (`PackLogic`): una llamada la oye cualquiera de su especie al alcance del sonido, aunque no lo conozca; el reparto de grupo solo llega a los que se recuerdan. Las marcas de territorio usan la feromona MARK con dueño (manada o individuo) y alcance 2, para que se noten al cruzar el borde.

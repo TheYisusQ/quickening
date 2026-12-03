@@ -14,7 +14,7 @@
     "ecotone:hunger": 2.5,
     "ecotone:thirst": 0.8,
     "ecotone:social": 0.6,
-    "ecotone:play": 0
+    "ecotone:play": 1
   },
   "relations": {
     "minecraft:wolf": "ecotone:threat",
@@ -381,6 +381,92 @@
           "name": "hay un adulto cerca",
           "input": {
             "type": "has_parent_nearby"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ecotone_wildlife:baby_play",
+      "weight": 1.0,
+      "inertia": 0.5,
+      "considerations": [
+        {
+          "name": "es una cria",
+          "input": {
+            "type": "is_baby"
+          }
+        },
+        {
+          "name": "ganas de jugar",
+          "input": {
+            "type": "need",
+            "need": "ecotone:play"
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 1.2
+          }
+        },
+        {
+          "name": "jugueton",
+          "input": {
+            "type": "trait",
+            "trait": "playfulness"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.6,
+            "y_shift": 0.4
+          }
+        },
+        {
+          "name": "tranquilo",
+          "input": {
+            "type": "need",
+            "need": "ecotone:safety"
+          },
+          "curve": "inverse"
+        },
+        {
+          "name": "no acaba de intentarlo",
+          "input": {
+            "type": "cooldown",
+            "action": "ecotone_wildlife:baby_play",
+            "seconds": 10
+          }
+        }
+      ]
+    },
+    {
+      "id": "ecotone_wildlife:thump",
+      "weight": 4.2,
+      "inertia": 1.0,
+      "considerations": [
+        {
+          "name": "hay amenaza",
+          "input": {
+            "type": "knows",
+            "kind": "ecotone:threat"
+          }
+        },
+        {
+          "name": "a la vista",
+          "input": {
+            "type": "proximity",
+            "kind": "ecotone:threat",
+            "range": 16
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 0.5
+          }
+        },
+        {
+          "name": "no acaba de avisar",
+          "input": {
+            "type": "cooldown",
+            "action": "ecotone_wildlife:thump",
+            "seconds": 20
           }
         }
       ]

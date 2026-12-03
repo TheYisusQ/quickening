@@ -207,7 +207,9 @@ public final class CreatureTicker {
     /** Mira alrededor y anota lo que ve, oye y huele. */
     private static void perceive(Mob mob, EcoBrain brain, SpeciesBinding binding, long now) {
         PerceptionProfile p = brain.species().perception();
-        double range = p.maxRange();
+        EcoId doing = brain.currentActionId();
+        float factor = doing == null ? 1f : Behaviors.get(doing).map(ActionBehavior::perceptionFactor).orElse(1f);
+        double range = p.maxRange() * factor;
         AABB box = mob.getBoundingBox().inflate(range);
         List<Entity> nearby = mob.level().getEntities(mob, box, e -> e instanceof LivingEntity && e.isAlive());
         int processed = 0;
@@ -218,15 +220,15 @@ public final class CreatureTicker {
             double dist = Math.sqrt(mob.distanceToSqr(other));
             Sense sense;
             float intensity;
-            if (dist <= p.sightRange() && mob.getSensing().hasLineOfSight(other)) {
+            if (dist <= p.sightRange() * factor && mob.getSensing().hasLineOfSight(other)) {
                 sense = Sense.SIGHT;
-                intensity = 1f - 0.7f * (float) (dist / Math.max(1f, p.sightRange()));
-            } else if (dist <= p.hearingRange() && !other.isSteppingCarefully()) {
+                intensity = 1f - 0.7f * (float) (dist / Math.max(1f, p.sightRange() * factor));
+            } else if (dist <= p.hearingRange() * factor && !other.isSteppingCarefully()) {
                 sense = Sense.HEARING;
-                intensity = 0.6f * (1f - (float) (dist / Math.max(1f, p.hearingRange())));
-            } else if (dist <= p.smellRange()) {
+                intensity = 0.6f * (1f - (float) (dist / Math.max(1f, p.hearingRange() * factor)));
+            } else if (dist <= p.smellRange() * factor) {
                 sense = Sense.SMELL;
-                intensity = 0.4f * (1f - (float) (dist / Math.max(1f, p.smellRange())));
+                intensity = 0.4f * (1f - (float) (dist / Math.max(1f, p.smellRange() * factor)));
             } else {
                 continue;
             }

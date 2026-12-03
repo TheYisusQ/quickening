@@ -30,6 +30,12 @@ import java.util.Map;
  * {"type": "is_current", "action": "ecotone:hunt"}
  * {"type": "leader_far", "range": 16}                 lejos del lider de la manada (0 si es el lider)
  * {"type": "in_love"} / "tempted" / "is_baby" / "has_parent_nearby" / "hurt_recently" / "air_low"
+ * {"type": "temperature"}                             calor del bioma (0 helado, 0,4 llanura, 1 desierto)
+ * {"type": "pheromone", "pheromone": "ecotone:mark", "foreign": true}
+ * {"type": "cooldown", "action": "...", "seconds": 60}
+ * {"type": "kin_doing", "action": "...", "range": 16}
+ * {"type": "entity_near", "entity": "#minecraft:boat", "range": 24}
+ * {"type": "data", "key": "mod:clave"}
  * </pre>
  */
 public sealed interface InputSpec extends Input {
@@ -94,15 +100,90 @@ public sealed interface InputSpec extends Input {
      * Cuanto huele a una feromona donde esta el animal, de 0 a 1:
      * {@code {"type": "pheromone", "pheromone": "ecotone:alarm"}}.
      */
-    record Pheromone(EcoId pheromone) implements InputSpec {
+    record Pheromone(EcoId pheromone, boolean foreign) implements InputSpec {
         public String type() { return "pheromone"; }
         public float read(DecisionContext ctx) {
             if (!(ctx instanceof WorldDecisionContext w)
                     || !(w.mob().level() instanceof net.minecraft.server.level.ServerLevel server)) return 0f;
             var kind = dev.ecotone.api.EcotoneRegistries.PHEROMONES.get(pheromone).orElse(null);
             if (kind == null) return 0f;
-            float v = dev.ecotone.api.pheromone.PheromoneWorld.smell(server, w.mob().blockPosition(), kind);
+            var pos = w.mob().blockPosition();
+            float v = foreign
+                    ? dev.ecotone.api.pheromone.PheromoneWorld.smellForeign(server, pos, kind,
+                            PackLogic.groupKey(w.mob(), w.brain(), w.gameTime()))
+                    : dev.ecotone.api.pheromone.PheromoneWorld.smell(server, pos, kind);
             return 1f - (float) Math.exp(-v);
+        }
+    }
+
+    /**
+     * Si ya paso el descanso de una accion: 0 justo al terminarla, sube hasta 1 en {@code seconds}
+     * segundos (1 tambien mientras la hace y si nunca la hizo). Para que algo no se repita sin parar:
+     * {@code {"type": "cooldown", "action": "ecotone_wildlife:howl", "seconds": 90}}.
+     */
+    record Cooldown(EcoId action, float seconds) implements InputSpec {
+        public String type() { return "cooldown"; }
+        public float read(DecisionContext ctx) {
+            if (action.equals(ctx.brain().currentActionId())) return 1f;
+            float since = ctx.brain().secondsSince(action, ctx.gameTime());
+            return seconds <= 0f ? 1f : Math.min(1f, since / seconds);
+        }
+    }
+
+    /**
+     * 1 si alguno de los suyos que recuerda, a menos de {@code range} bloques, esta haciendo esa
+     * accion: {@code {"type": "kin_doing", "action": "ecotone_wildlife:watch", "range": 16}}.
+     */
+    record KinDoing(EcoId action, float range) implements InputSpec {
+        public String type() { return "kin_doing"; }
+        public float read(DecisionContext ctx) {
+            if (!(ctx instanceof WorldDecisionContext w)) return 0f;
+            for (var kin : PackLogic.kinInMemory(w.mob(), w.brain(), w.gameTime())) {
+                if (kin.distanceToSqr(w.mob()) > range * range) continue;
+                var other = dev.ecotone.api.world.EcotoneWorld.brainOf(kin).orElse(null);
+                if (other != null && action.equals(other.currentActionId())) return 1f;
+            }
+            return 0f;
+        }
+    }
+
+    /**
+     * Cercania a la entidad mas proxima de un tipo o etiqueta, de 0 (fuera de alcance) a 1 (encima):
+     * {@code {"type": "entity_near", "entity": "#minecraft:boat", "range": 24}}.
+     */
+    record EntityNear(String entity, float range) implements InputSpec {
+        public String type() { return "entity_near"; }
+        public float read(DecisionContext ctx) {
+            if (!(ctx instanceof WorldDecisionContext w)) return 0f;
+            var mob = w.mob();
+            java.util.function.Predicate<net.minecraft.world.entity.EntityType<?>> match = matcher(entity);
+            double best = Double.MAX_VALUE;
+            for (var e : mob.level().getEntities(mob, mob.getBoundingBox().inflate(range), e -> match.test(e.getType()))) {
+                best = Math.min(best, e.distanceToSqr(mob));
+            }
+            return best == Double.MAX_VALUE ? 0f : (float) Math.max(0.0, 1.0 - Math.sqrt(best) / range);
+        }
+
+        public static java.util.function.Predicate<net.minecraft.world.entity.EntityType<?>> matcher(String entity) {
+            if (entity.startsWith("#")) {
+                var tag = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE,
+                        net.minecraft.resources.Identifier.parse(entity.substring(1)));
+                return t -> t.builtInRegistryHolder().is(tag);
+            }
+            var id = net.minecraft.resources.Identifier.parse(entity);
+            return t -> id.equals(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(t));
+        }
+    }
+
+    /**
+     * Un numero guardado en los datos de la entidad, de 0 a 1. Para que los mods de contenido pasen
+     * estados propios a las decisiones: {@code {"type": "data", "key": "ecotone_wildlife:cache"}}.
+     */
+    record Data(String key) implements InputSpec {
+        public String type() { return "data"; }
+        public float read(DecisionContext ctx) {
+            if (!(ctx instanceof WorldDecisionContext w)) return 0f;
+            return Math.max(0f, Math.min(1f, w.mob().getPersistentData().getFloatOr(key, 0f)));
         }
     }
 
@@ -140,6 +221,8 @@ public sealed interface InputSpec extends Input {
                 case "raining" -> mob.level().isRainingAt(mob.blockPosition()) ? 1f : 0f;
                 case "has_egg" -> mob instanceof net.minecraft.world.entity.animal.turtle.Turtle t && t.hasEgg() ? 1f : 0f;
                 case "holding_item" -> mob.getMainHandItem().isEmpty() ? 0f : 1f;
+                case "temperature" -> Math.max(0f, Math.min(1f,
+                        mob.level().getBiome(mob.blockPosition()).value().getBaseTemperature() / 2f));
                 case "health_low" -> 1f - Math.max(0f, mob.getHealth() / mob.getMaxHealth());
                 case "air_low" -> mob.getMaxAirSupply() <= 0 ? 0f
                         : 1f - Math.max(0f, (float) mob.getAirSupply() / mob.getMaxAirSupply());
@@ -176,7 +259,20 @@ public sealed interface InputSpec extends Input {
             Map.entry("raining", MapCodec.unit(new World("raining"))),
             Map.entry("holding_item", MapCodec.unit(new World("holding_item"))),
             Map.entry("pheromone", RecordCodecBuilder.<Pheromone>mapCodec(i -> i.group(
-                    EcoCodecs.ID.fieldOf("pheromone").forGetter(Pheromone::pheromone)).apply(i, Pheromone::new))),
+                    EcoCodecs.ID.fieldOf("pheromone").forGetter(Pheromone::pheromone),
+                    Codec.BOOL.optionalFieldOf("foreign", false).forGetter(Pheromone::foreign)).apply(i, Pheromone::new))),
+            Map.entry("cooldown", RecordCodecBuilder.<Cooldown>mapCodec(i -> i.group(
+                    EcoCodecs.ID.fieldOf("action").forGetter(Cooldown::action),
+                    Codec.FLOAT.fieldOf("seconds").forGetter(Cooldown::seconds)).apply(i, Cooldown::new))),
+            Map.entry("kin_doing", RecordCodecBuilder.<KinDoing>mapCodec(i -> i.group(
+                    EcoCodecs.ID.fieldOf("action").forGetter(KinDoing::action),
+                    Codec.FLOAT.optionalFieldOf("range", 16f).forGetter(KinDoing::range)).apply(i, KinDoing::new))),
+            Map.entry("entity_near", RecordCodecBuilder.<EntityNear>mapCodec(i -> i.group(
+                    Codec.STRING.fieldOf("entity").forGetter(EntityNear::entity),
+                    Codec.FLOAT.optionalFieldOf("range", 16f).forGetter(EntityNear::range)).apply(i, EntityNear::new))),
+            Map.entry("data", RecordCodecBuilder.<Data>mapCodec(i -> i.group(
+                    Codec.STRING.fieldOf("key").forGetter(Data::key)).apply(i, Data::new))),
+            Map.entry("temperature", MapCodec.unit(new World("temperature"))),
             Map.entry("any", RecordCodecBuilder.<Any>mapCodec(i -> i.group(
                     Codec.lazyInitialized(() -> InputSpec.CODEC).listOf().fieldOf("inputs").forGetter(Any::inputs)).apply(i, Any::new))));
 

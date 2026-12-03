@@ -28,6 +28,12 @@ import net.neoforged.neoforge.event.EventHooks;
  * </ul>
  */
 public final class Graze implements ActionBehavior {
+    /** Con la cabeza metida en la comida ve y oye menos: por eso los rebanos tienen centinelas. */
+    @Override
+    public float perceptionFactor() {
+        return 0.6f;
+    }
+
     public static final EcoId ID = EcoId.of(EcotoneWildlifeMod.MOD_ID, "graze");
     public static final EcoId NIBBLE_ID = EcoId.of(EcotoneWildlifeMod.MOD_ID, "nibble");
     public static final EcoId GENTLE_ID = EcoId.of(EcotoneWildlifeMod.MOD_ID, "graze_gentle");

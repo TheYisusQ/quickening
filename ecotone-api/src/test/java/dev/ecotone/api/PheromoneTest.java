@@ -40,4 +40,18 @@ class PheromoneTest {
         assertNotNull(next);
         assertTrue(next.getX() > 2, "sube por el rastro hacia la comida: " + next);
     }
+
+    @Test
+    void territoryMarksHaveOwners() {
+        PheromoneField f = field();
+        BlockPos p = new BlockPos(0, 64, 0);
+        f.deposit(p, Pheromones.MARK, 4f, 0, 7L);
+        assertEquals(0f, f.smellForeign(p, Pheromones.MARK, 7L, 0), "la marca propia no molesta");
+        assertTrue(f.smellForeign(new BlockPos(2, 64, 0), Pheromones.MARK, 9L, 0) > 1f, "un rival la huele cerca");
+        // El rival marca encima con mas fuerza: el bloque pasa a ser suyo.
+        f.deposit(p, Pheromones.MARK, 6f, 0, 9L);
+        assertEquals(9L, f.ownerAt(p, Pheromones.MARK, 0));
+        assertEquals(2f, f.at(p, Pheromones.MARK, 0), 1e-4);
+        assertTrue(f.smellForeign(p, Pheromones.MARK, 7L, 0) > 0f);
+    }
 }

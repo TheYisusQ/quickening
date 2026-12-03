@@ -48,6 +48,16 @@ public final class PackLogic {
         return best;
     }
 
+    /**
+     * A que grupo pertenece, para cosas compartidas como las marcas de territorio: el id del lider
+     * que sigue, o el suyo propio si va solo o es el lider.
+     */
+    public static long groupKey(Mob mob, EcoBrain brain, long now) {
+        if (brain.species().social() == SocialMode.SOLITARY) return mob.getId() + 1L;
+        Entity leader = findLeader(mob, brain, now);
+        return (leader == null ? mob.getId() : leader.getId()) + 1L;
+    }
+
     /** Distancia al lider, si tiene uno. */
     public static Optional<Double> leaderDistance(Mob mob, EcoBrain brain, long now) {
         Entity leader = findLeader(mob, brain, now);

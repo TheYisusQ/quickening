@@ -14,7 +14,7 @@
     "ecotone:hunger": 1.5,
     "ecotone:thirst": 1,
     "ecotone:social": 1.2,
-    "ecotone:play": 0
+    "ecotone:play": 1
   },
   "relations": {
     "minecraft:sheep": "ecotone:prey",
@@ -454,6 +454,58 @@
       ]
     },
     {
+      "id": "ecotone_wildlife:baby_play",
+      "weight": 1.0,
+      "inertia": 0.5,
+      "considerations": [
+        {
+          "name": "es una cria",
+          "input": {
+            "type": "is_baby"
+          }
+        },
+        {
+          "name": "ganas de jugar",
+          "input": {
+            "type": "need",
+            "need": "ecotone:play"
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 1.2
+          }
+        },
+        {
+          "name": "jugueton",
+          "input": {
+            "type": "trait",
+            "trait": "playfulness"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.6,
+            "y_shift": 0.4
+          }
+        },
+        {
+          "name": "tranquilo",
+          "input": {
+            "type": "need",
+            "need": "ecotone:safety"
+          },
+          "curve": "inverse"
+        },
+        {
+          "name": "no acaba de intentarlo",
+          "input": {
+            "type": "cooldown",
+            "action": "ecotone_wildlife:baby_play",
+            "seconds": 10
+          }
+        }
+      ]
+    },
+    {
       "id": "ecotone:defend",
       "weight": 3.0,
       "inertia": 0.5,
@@ -486,6 +538,133 @@
             "type": "linear",
             "slope": 0.6,
             "y_shift": 0.4
+          }
+        }
+      ]
+    },
+    {
+      "id": "ecotone_wildlife:howl",
+      "weight": 1.0,
+      "inertia": 0.8,
+      "considerations": [
+        {
+          "name": "descansado de aullar",
+          "input": {
+            "type": "cooldown",
+            "action": "ecotone_wildlife:howl",
+            "seconds": 120
+          }
+        },
+        {
+          "name": "noche, manada lejos o le oye aullar",
+          "input": {
+            "type": "any",
+            "inputs": [
+              {
+                "type": "night"
+              },
+              {
+                "type": "leader_far",
+                "range": 32
+              },
+              {
+                "type": "kin_doing",
+                "action": "ecotone_wildlife:howl",
+                "range": 64
+              }
+            ]
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": 10,
+            "x_shift": 0.5
+          }
+        },
+        {
+          "name": "tranquilo",
+          "input": {
+            "type": "need",
+            "need": "ecotone:safety"
+          },
+          "curve": "inverse"
+        },
+        {
+          "name": "sociable",
+          "input": {
+            "type": "trait",
+            "trait": "sociability"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.5,
+            "y_shift": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "ecotone_wildlife:mark",
+      "weight": 0.5,
+      "inertia": 0.4,
+      "considerations": [
+        {
+          "name": "descansado de marcar",
+          "input": {
+            "type": "cooldown",
+            "action": "ecotone_wildlife:mark",
+            "seconds": 90
+          }
+        },
+        {
+          "name": "tranquilo",
+          "input": {
+            "type": "need",
+            "need": "ecotone:safety"
+          },
+          "curve": "inverse"
+        },
+        {
+          "name": "sin hambre",
+          "input": {
+            "type": "need",
+            "need": "ecotone:hunger"
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": -10,
+            "x_shift": 0.6
+          }
+        }
+      ]
+    },
+    {
+      "id": "ecotone_wildlife:avoid_marks",
+      "weight": 2.0,
+      "inertia": 0.6,
+      "considerations": [
+        {
+          "name": "huele a un rival",
+          "input": {
+            "type": "pheromone",
+            "pheromone": "ecotone:mark",
+            "foreign": true
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": 10,
+            "x_shift": 0.4
+          }
+        },
+        {
+          "name": "sin fuerzas",
+          "input": {
+            "type": "need",
+            "need": "ecotone:hunger"
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": -15,
+            "x_shift": 0.9
           }
         }
       ]

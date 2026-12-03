@@ -7,6 +7,9 @@ import dev.ecotone.wildlife.behavior.Forage;
 import dev.ecotone.wildlife.behavior.Graze;
 import dev.ecotone.wildlife.behavior.Roost;
 import dev.ecotone.wildlife.behavior.Bees;
+import dev.ecotone.wildlife.behavior.Calls;
+import dev.ecotone.wildlife.behavior.Leisure;
+import dev.ecotone.wildlife.behavior.Territory;
 import dev.ecotone.wildlife.behavior.Specials;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -31,6 +34,12 @@ public final class EcotoneWildlifeMod {
         Specials.registerAll();
         Bees.registerAll();
         NeoForge.EVENT_BUS.addListener(Bees::onDamage);
+        Calls.registerAll();
+        Territory.registerAll();
+        Leisure.registerAll();
+        // Antes que el motor (que le da de comer): asi se sabe cuanto le sobra al zorro.
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGH, Territory::onDeath);
+        WildlifeSounds.register(modBus);
         Behaviors.register(Forage.ID, new Forage());
         Behaviors.register(Browse.ID, new Browse());
         // La domesticacion se configura por animal en Ecotone API (ver TamingRules y EcotoneConfig).

@@ -26,6 +26,14 @@ public interface ActionBehavior {
         Movement.stop(mob);
     }
 
+    /**
+     * Cuanto ve, oye y huele la criatura mientras hace esta accion, comparado con lo normal: con la
+     * cabeza metida en la hierba percibe menos (por ejemplo 0,6) y vigilando, mas (1,5).
+     */
+    default float perceptionFactor() {
+        return 1f;
+    }
+
     enum Status {
         RUNNING,
         SUCCESS,

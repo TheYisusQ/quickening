@@ -17,7 +17,7 @@ public final class Pheromones {
     /** Hogar: marca el entorno del nido o la colmena. Dura mucho. */
     public static final PheromoneType HOME = new PheromoneType(EcoId.of("home"), 900f, 2);
     /** Territorio: marca de un individuo o grupo sobre su zona. */
-    public static final PheromoneType MARK = new PheromoneType(EcoId.of("mark"), 1800f, 1);
+    public static final PheromoneType MARK = new PheromoneType(EcoId.of("mark"), 1800f, 2);
 
     public static void registerDefaults(EcoRegistry<PheromoneType> registry) {
         registry.register(TRAIL);

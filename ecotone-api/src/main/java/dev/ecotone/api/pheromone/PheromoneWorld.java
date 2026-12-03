@@ -32,6 +32,20 @@ public final class PheromoneWorld {
         field(level).deposit(pos, type, amount, level.getGameTime());
     }
 
+    /** Deja una feromona con dueno (ver {@link PheromoneField#deposit(BlockPos, PheromoneType, float, long, long)}). */
+    public static void deposit(ServerLevel level, BlockPos pos, PheromoneType type, float amount, long owner) {
+        field(level).deposit(pos, type, amount, level.getGameTime(), owner);
+    }
+
+    /** Lo que se huele de otros duenos que no son {@code self}. */
+    public static float smellForeign(ServerLevel level, BlockPos pos, PheromoneType type, long self) {
+        return field(level).smellForeign(pos, type, self, level.getGameTime());
+    }
+
+    public static @Nullable BlockPos uphillForeign(ServerLevel level, BlockPos from, PheromoneType type, int radius, long self) {
+        return field(level).uphillForeign(from, type, radius, self, level.getGameTime());
+    }
+
     public static float smell(ServerLevel level, BlockPos pos, PheromoneType type) {
         return field(level).smell(pos, type, level.getGameTime());
     }

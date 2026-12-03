@@ -319,6 +319,45 @@
       ]
     },
     {
+      "id": "ecotone_wildlife:escort_boat",
+      "weight": 1.2,
+      "inertia": 0.7,
+      "considerations": [
+        {
+          "name": "barco cerca",
+          "input": {
+            "type": "entity_near",
+            "entity": "#minecraft:boat",
+            "range": 24
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 0.5
+          }
+        },
+        {
+          "name": "sin hambre",
+          "input": {
+            "type": "need",
+            "need": "ecotone:hunger"
+          },
+          "curve": "inverse"
+        },
+        {
+          "name": "jugueton",
+          "input": {
+            "type": "trait",
+            "trait": "playfulness"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.6,
+            "y_shift": 0.4
+          }
+        }
+      ]
+    },
+    {
       "id": "ecotone_wildlife:leap",
       "weight": 0.7,
       "inertia": 0.4,

@@ -1,5 +1,28 @@
 # Cambios de Ecotone
 
+## 0.15.0 (3 de diciembre de 2026)
+
+Hacen falta los dos .jar de esta versión. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.
+
+**Comportamientos nuevos, que no están en Minecraft (Wildlife)**
+- **Lobos que aúllan:** de noche, o cuando la manada está lejos, un lobo aúlla; los lobos a 64 bloques lo oyen, van hacia él y a veces le contestan en coro.
+- **Centinelas en los rebaños:** ovejas, vacas, caballos, burros, mulas, llamas, cabras y camellos se turnan para vigilar con la cabeza alta mientras los demás comen (comiendo ven y oyen menos). Si el centinela ve peligro avisa a todo el rebaño.
+- **Conejos que golpean el suelo:** al ver un depredador dan dos golpes con las patas y todos los conejos cercanos se enteran antes de huir.
+- **Zorros que entierran comida:** si cazan más de lo que necesitan, entierran lo que sobra cerca, recuerdan dónde y vuelven a por ello cuando tienen hambre.
+- **Marcas de territorio:** lobos (por manada) y zorros dejan marcas de olor al recorrer su zona; quien huele la marca de un rival se da la vuelta. Una marca más fuerte tapa la del otro.
+- **Cerdos en el barro:** con calor y de día van a revolcarse al barro (o al agua) un rato.
+- **Gallinas que duermen en alto:** de noche se suben a un bloque o tronco cercano para dormir.
+- **Crías que juegan:** las crías de cualquier animal se persiguen dando saltitos.
+- **Delfines que acompañan barcos:** nadan al costado, un poco por delante, y saltan de vez en cuando.
+- Sonidos nuevos: aullido de lobo y golpe de conejo (hechos con sonidos de Minecraft cambiados de tono).
+
+**Motor (Ecotone API)**
+- Llamadas entre animales de la misma especie (`Signals`): aviso de peligro y llamada para reunirse, que oye cualquiera a su alcance.
+- Las feromonas pueden tener dueño (individuo o manada); nueva entrada `{"type": "pheromone", ..., "foreign": true}` para oler solo las de otros.
+- Nuevas entradas para las especies: `cooldown` (descanso tras una acción), `kin_doing` (alguno de los suyos está haciendo algo), `entity_near` (tipo o etiqueta de entidad cerca), `data` (un número guardado en la entidad) y `temperature` (calor del bioma).
+- Cada comportamiento puede cambiar cuánto percibe el animal mientras lo hace.
+- Aplazado: loros que duermen en ramas (los árboles de Minecraft no tienen ramas).
+
 ## 0.14.0 (2 de diciembre de 2026)
 
 Hacen falta los dos .jar de esta versión. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.

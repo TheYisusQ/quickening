@@ -40,6 +40,8 @@ public final class EcoBrain {
     private long lastUpdateTick = -1L;
     /** Temporizador libre para el comportamiento en curso. Vuelve a 0 al cambiar de accion. */
     private long actionTimer;
+    /** Tick en que termino por ultima vez cada accion (no se guarda en disco). */
+    private final Map<EcoId, Long> lastEnded = new java.util.HashMap<>();
 
     public EcoBrain(SpeciesProfile species, NeedState needs, PerceptionMemory memory, Personality personality) {
         this.species = species;
@@ -82,6 +84,7 @@ public final class EcoBrain {
         UtilityReasoner.Decision decision = UtilityReasoner.INSTANCE.choose(species.actions(), context, currentId);
         EcoId newId = decision == null ? null : decision.id();
         if (newId == null ? currentId != null : !newId.equals(currentId)) {
+            if (currentId != null) lastEnded.put(currentId, now);
             currentSince = now;
             actionTimer = 0L;
         }
@@ -101,10 +104,20 @@ public final class EcoBrain {
     /** Termina la accion actual (porque se completo o fallo). En el proximo pensamiento elegira otra. */
     public void finishCurrentAction(long now) {
         if (current != null) {
+            lastEnded.put(current.id(), now);
             current = null;
             currentSince = now;
             actionTimer = 0L;
         }
+    }
+
+    /**
+     * Segundos desde que termino por ultima vez una accion, o {@link Float#MAX_VALUE} si no la ha
+     * hecho nunca (desde que se cargo). Sirve para que algo no se repita sin parar.
+     */
+    public float secondsSince(EcoId action, long now) {
+        Long t = lastEnded.get(action);
+        return t == null ? Float.MAX_VALUE : Math.max(0L, now - t) / TICKS_PER_SECOND;
     }
 
     public EcoId currentActionId() {
