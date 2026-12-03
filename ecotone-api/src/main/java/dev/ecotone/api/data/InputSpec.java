@@ -90,6 +90,22 @@ public sealed interface InputSpec extends Input {
         }
     }
 
+    /**
+     * Cuanto huele a una feromona donde esta el animal, de 0 a 1:
+     * {@code {"type": "pheromone", "pheromone": "ecotone:alarm"}}.
+     */
+    record Pheromone(EcoId pheromone) implements InputSpec {
+        public String type() { return "pheromone"; }
+        public float read(DecisionContext ctx) {
+            if (!(ctx instanceof WorldDecisionContext w)
+                    || !(w.mob().level() instanceof net.minecraft.server.level.ServerLevel server)) return 0f;
+            var kind = dev.ecotone.api.EcotoneRegistries.PHEROMONES.get(pheromone).orElse(null);
+            if (kind == null) return 0f;
+            float v = dev.ecotone.api.pheromone.PheromoneWorld.smell(server, w.mob().blockPosition(), kind);
+            return 1f - (float) Math.exp(-v);
+        }
+    }
+
     record LeaderFar(float range) implements InputSpec {
         public String type() { return "leader_far"; }
         public float read(DecisionContext ctx) {
@@ -120,6 +136,8 @@ public sealed interface InputSpec extends Input {
                 case "is_baby" -> mob.isBaby() ? 1f : 0f;
                 case "has_parent_nearby" -> BasicBehaviors.findParent(mob, 12) != null ? 1f : 0f;
                 case "hurt_recently" -> BasicBehaviors.recentAttacker(mob) != null ? 1f : 0f;
+                case "has_nectar" -> mob instanceof net.minecraft.world.entity.animal.bee.Bee b && b.hasNectar() ? 1f : 0f;
+                case "raining" -> mob.level().isRainingAt(mob.blockPosition()) ? 1f : 0f;
                 case "has_egg" -> mob instanceof net.minecraft.world.entity.animal.turtle.Turtle t && t.hasEgg() ? 1f : 0f;
                 case "holding_item" -> mob.getMainHandItem().isEmpty() ? 0f : 1f;
                 case "health_low" -> 1f - Math.max(0f, mob.getHealth() / mob.getMaxHealth());
@@ -154,7 +172,11 @@ public sealed interface InputSpec extends Input {
             Map.entry("air_low", MapCodec.unit(new World("air_low"))),
             Map.entry("health_low", MapCodec.unit(new World("health_low"))),
             Map.entry("has_egg", MapCodec.unit(new World("has_egg"))),
+            Map.entry("has_nectar", MapCodec.unit(new World("has_nectar"))),
+            Map.entry("raining", MapCodec.unit(new World("raining"))),
             Map.entry("holding_item", MapCodec.unit(new World("holding_item"))),
+            Map.entry("pheromone", RecordCodecBuilder.<Pheromone>mapCodec(i -> i.group(
+                    EcoCodecs.ID.fieldOf("pheromone").forGetter(Pheromone::pheromone)).apply(i, Pheromone::new))),
             Map.entry("any", RecordCodecBuilder.<Any>mapCodec(i -> i.group(
                     Codec.lazyInitialized(() -> InputSpec.CODEC).listOf().fieldOf("inputs").forGetter(Any::inputs)).apply(i, Any::new))));
 

@@ -1,5 +1,19 @@
 # Cambios de Ecotone
 
+## 0.14.0 (2 de diciembre de 2026)
+
+Hacen falta los dos .jar de esta versión. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.
+
+**Feromonas (Ecotone API)**
+- Nuevo sistema de feromonas del motor: rastros invisibles que se dejan en el mundo y se evaporan solos (cada tipo con su vida media). Trae cuatro: rastro (2 min), alarma (10 s), hogar (15 min) y marca (30 min). Otros mods pueden registrar las suyas.
+- Las especies pueden usar el olor en sus decisiones (`{"type": "pheromone", ...}`) y los comportamientos pueden seguir un rastro hacia donde huele más fuerte.
+
+**Abejas realistas (Wildlife)**
+- Van a las flores que conocen, recogen néctar y marcan la flor; si no conocen ninguna, siguen el rastro de otras abejas o exploran.
+- Vuelven a la colmena con néctar, de noche o con lluvia, dejando rastro por el camino. La colmena se llena de miel como en Minecraft y al pasar sobre cultivos a veces les ayudan a crecer.
+- Una abeja atacada suelta alarma: las que la huelen acuden a picar al atacante.
+- Ya son 37 de 37 animales del mundo normal.
+
 ## 0.13.0 (2 de diciembre de 2026)
 
 Hacen falta los dos .jar de esta versión. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.

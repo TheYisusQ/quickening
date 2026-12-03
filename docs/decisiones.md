@@ -30,3 +30,7 @@ Registro de lo que se ha decidido, de lo más nuevo a lo más antiguo.
 - Reservas de comida e hibernación: junto a un sistema de estaciones o de madrigueras, por separado.
 - Tras el sistema de doma: perros o lobos que hagan guardia o lleven el rebaño.
 - Sobrepastoreo: que el césped se degrade poco a poco si se pasta demasiado, quizá con un bloque nuevo y no solo tierra.
+
+## Feromonas en la API (0.14.0)
+
+Las feromonas viven en el motor y no en Wildlife para que cualquier mod de insectos (hormigas, termitas, avispas) las reutilice. Son un campo disperso por dimensión: solo se guardan las celdas con olor, cada una se evapora sola según la vida media de su tipo (se calcula al leerla, sin recorrer el mundo cada tick) y un barrido cada 30 s borra lo que ya no huele. No se guardan en disco: un rastro dura minutos, no tiene sentido persistirlo.

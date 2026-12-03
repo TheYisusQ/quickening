@@ -114,7 +114,7 @@ public final class Specials {
     }
 
     /** El objetivo de un ataque: quien le ataco hace poco o, si no, la amenaza mas fuerte. */
-    static @Nullable LivingEntity foe(Mob mob, EcoBrain brain, long now) {
+    public static @Nullable LivingEntity foe(Mob mob, EcoBrain brain, long now) {
         LivingEntity attacker = BasicBehaviors.recentAttacker(mob);
         return attacker != null ? attacker : strongest(mob, brain, StimulusKinds.THREAT, now);
     }

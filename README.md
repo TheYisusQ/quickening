@@ -2,7 +2,7 @@
 
 Un ecotono es la zona donde se mezclan dos ecosistemas. Ecotone reemplaza la IA de las criaturas de Minecraft para que se comporten como animales de verdad. Van en manada o solas, forman cadenas alimenticias, se defienden y toleran a otras criaturas. Comen, beben, descansan, duermen, juegan y luchan. Sus animaciones reaccionan al entorno.
 
-Estado: versión 0.13.0. Ecotone: Wildlife controla 37 animales (el murciélago ya del todo) con un único sistema del Overworld (de 37), cada uno con un instinto de peligro acorde a su entorno: comen, beben, duermen, van en grupo, cazan y huyen. La domesticación está desactivada (configurable por animal) hasta su rework.
+Estado: versión 0.14.0. Ecotone: Wildlife controla los 37 animales del Overworld con un único sistema, cada uno con un instinto de peligro acorde a su entorno: comen, beben, duermen, van en grupo, cazan y huyen. Las abejas usan el sistema de feromonas de la API (rastro, alarma, hogar). La domesticación está desactivada (configurable por animal) hasta su rework.
 
 ## Entregas
 

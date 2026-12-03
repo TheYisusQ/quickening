@@ -340,6 +340,27 @@ species = {
                         {"id": "ecotone_wildlife:roost", "weight": 1.2, "inertia": 0.6, "considerations": [
                             C("de dia", {"type": "night"}, logi(-12, 0.45)), C("tranquilo", need("safety"), "inverse")]},
                         flee(3, -0.5, 6)]},
+    # La abeja: colonia con feromonas. Poliniza dejando rastro, vuelve a la colmena con nectar, de
+    # noche o con lluvia, y pica a quien ataca a la colonia cuando huele la alarma.
+    "bee": {"entity": "minecraft:bee", "social": "colony", "perception": perception(16, 300, 10, 20),
+            "need_rates": rates(1, 0, 0),
+            "block_relations": {"#minecraft:bee_attractive": "ecotone:food", "#minecraft:beehives": "ecotone:shelter"},
+            "actions": [idle, wander(True, 0.3),
+                        {"id": "ecotone_wildlife:pollinate", "weight": 1.2, "inertia": 0.5, "considerations": [
+                            C("sin nectar", {"type": "has_nectar"}, "inverse"),
+                            C("de dia", {"type": "night"}, logi(-12, 0.45)),
+                            C("sin lluvia", {"type": "raining"}, "inverse"),
+                            C("hambre de la colonia", need("hunger"), lin(0.5, 0.5))]},
+                        {"id": "ecotone_wildlife:return_hive", "weight": 1.6, "inertia": 0.6, "considerations": [
+                            C("nectar, noche, lluvia o cansancio", {"type": "any", "inputs": [
+                                {"type": "has_nectar"}, {"type": "raining"},
+                                {"type": "night"}, need("fatigue")]}, logi(12, 0.55))]},
+                        {"id": "ecotone_wildlife:sting", "weight": 3.5, "inertia": 0.7, "considerations": [
+                            C("ataque o alarma", {"type": "any", "inputs": [
+                                {"type": "hurt_recently"}, {"type": "pheromone", "pheromone": "ecotone:alarm"}]}, logi(10, 0.3)),
+                            C("hay a quien picar", {"type": "any", "inputs": [{"type": "hurt_recently"}, knows("threat")]}),
+                            C("agresiva", trait("aggression"), lin(0.6, 0.4))]},
+                        rest]},
     # --- depredadores ---
     "wolf": predator("minecraft:wolf", "pack", perception(24, 200, 20, 16, 16, 30), rates(1.5, 1, 1.2),
                      ["minecraft:sheep", "minecraft:rabbit", "minecraft:fox", "minecraft:chicken"],
@@ -419,6 +440,7 @@ INSTINCT = {
     "nautilus": "media",
     "allay": "ninguna",      # criatura mágica, sin depredadores
     "bat": "alta",           # cuevas: lo cazan gatos y ocelotes al salir
+    "bee": "baja",           # colonia que se defiende picando
     "squid": "alta",         # océano: lo cazan delfines y ajolotes
     "glow_squid": "media",   # aguas profundas y oscuras: menos depredadores
 }
