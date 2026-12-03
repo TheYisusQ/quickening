@@ -14,7 +14,8 @@
     "ecotone:hunger": 1,
     "ecotone:thirst": 0,
     "ecotone:social": 0,
-    "ecotone:play": 1
+    "ecotone:play": 1,
+    "ecotone:craving": 0
   },
   "relations": {
     "minecraft:tropical_fish": "ecotone:prey",

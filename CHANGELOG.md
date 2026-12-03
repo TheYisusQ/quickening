@@ -1,5 +1,24 @@
 # Cambios de Ecotone
 
+## 0.16.0 (3 de diciembre de 2026)
+
+Hacen falta los dos .jar de esta versión. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.
+
+**Primer hostil: el husk (Wildlife)**
+- Lo mueve el **ansia** (ganas de atacar algo vivo): sube con el tiempo y baja al herir o matar. Con poca ansia y nada alrededor se aletarga; con mucha vaga y busca.
+- **Oye ruidos:** romper o poner bloques, puertas, cofres, peleas, explosiones, flechas y los pasos de un jugador (más al correr; agachado no se oye). Va a mirar al sitio aunque no sepa quién fue.
+- **Le atraen las luces que destacan:** una antorcha a medianoche lo atrae; a pleno día, no. Cuenta el contraste con la luz de alrededor y solo lo que ve sin paredes en medio.
+- **Gime al ver una presa** y los husks, zombis, ahogados y aldeanos zombi cercanos acuden: así se forman hordas sin líder.
+- Persigue y ataca a jugadores, aldeanos y animales de granja. En difícil rompe puertas de madera, como en Minecraft.
+- Rodea el agua (si se ahoga se vuelve zombi) y solo huye del gólem de hierro si va solo.
+- Los jugadores en creativo o espectador no cuentan como presa ni como amenaza para nadie.
+
+**Motor (Ecotone API)**
+- Sentidos extra por especie (`"senses": ["noise", "light"]`): ruidos del mundo y luces con contraste.
+- Necesidad nueva `ecotone:craving` (ansia) y comportamiento genérico `ecotone:investigate` (ir a mirar un ruido o una luz).
+- `Signals.share`: contar a otros (aunque sean de otra especie) dónde hay algo, como el gemido de la horda.
+- Entrada nueva `in_sunlight` (le da el sol), para los zombis de la siguiente etapa.
+
 ## 0.15.0 (3 de diciembre de 2026)
 
 Hacen falta los dos .jar de esta versión. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.

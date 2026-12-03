@@ -10,8 +10,27 @@ import dev.ecotone.api.species.SpeciesProfile;
  * @param profile    el perfil (su id debe ser el del tipo de entidad, p. ej. {@code minecraft:sheep})
  * @param classifier como clasifica a las demas entidades
  * @param blocks     que bloques le interesan (agua, comida...)
+ * @param senses     sentidos extra: {@link #NOISE}, {@link #LIGHT}
  */
-public record SpeciesBinding(SpeciesProfile profile, EntityClassifier classifier, BlockClassifier blocks) {
+public record SpeciesBinding(SpeciesProfile profile, EntityClassifier classifier, BlockClassifier blocks,
+                             java.util.Set<String> senses) {
+
+    /** Sentido extra: oye los ruidos del mundo (bloques rotos, puertas, peleas, pasos al correr). */
+    public static final String NOISE = "noise";
+    /** Sentido extra: le atraen las luces que destacan sobre la oscuridad. */
+    public static final String LIGHT = "light";
+
+    public SpeciesBinding(SpeciesProfile profile, EntityClassifier classifier, BlockClassifier blocks) {
+        this(profile, classifier, blocks, java.util.Set.of());
+    }
+
+    public SpeciesBinding {
+        senses = java.util.Set.copyOf(senses);
+    }
+
+    public boolean senses(String sense) {
+        return senses.contains(sense);
+    }
 
     public EcoId id() {
         return profile.id();

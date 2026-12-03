@@ -24,6 +24,7 @@ public final class EcotoneWorld {
         NeoForge.EVENT_BUS.addListener(dev.ecotone.api.data.SpeciesReloadListener::register);
         dev.ecotone.api.world.taming.TamingRules.init();
         dev.ecotone.api.pheromone.PheromoneWorld.init();
+        NeoForge.EVENT_BUS.addListener(WorldSenses::onGameEvent);
     }
 
     /** El cerebro de una entidad, si Ecotone la controla. */

@@ -28,6 +28,12 @@ public final class Needs {
     /** Ganas de jugar: sobre todo en crias y especies juguetonas. */
     public static final NeedType PLAY = new NeedType(EcoId.of("play"), 1f / 1500f, 0f);
 
+    /**
+     * Ansia: las ganas de atacar algo vivo de los no muertos (hace el papel del hambre). Sube con el
+     * tiempo y baja al herir o matar. Los animales la tienen a 0 (multiplicador 0 en su especie).
+     */
+    public static final NeedType CRAVING = new NeedType(EcoId.of("craving"), 1f / 1200f, 0.3f);
+
     /** Registra las necesidades basicas en el registro dado. */
     public static void registerDefaults(EcoRegistry<NeedType> registry) {
         registry.register(HUNGER);
@@ -37,5 +43,6 @@ public final class Needs {
         registry.register(SAFETY);
         registry.register(SOCIAL);
         registry.register(PLAY);
+        registry.register(CRAVING);
     }
 }

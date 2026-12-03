@@ -14,7 +14,8 @@
     "ecotone:hunger": 3,
     "ecotone:thirst": 1,
     "ecotone:social": 1,
-    "ecotone:play": 1
+    "ecotone:play": 1,
+    "ecotone:craving": 0
   },
   "relations": {
     "minecraft:fox": "ecotone:threat",

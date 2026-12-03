@@ -36,6 +36,7 @@ public final class Behaviors {
     public static final EcoId FOLLOW_LEADER = EcoId.of("follow_leader");
     public static final EcoId HUNT = EcoId.of("hunt");
     public static final EcoId DRINK = EcoId.of("drink");
+    public static final EcoId INVESTIGATE = EcoId.of("investigate");
 
     /** Registra (o sustituye) el comportamiento de una accion. */
     public static void register(EcoId action, ActionBehavior behavior) {
@@ -57,6 +58,7 @@ public final class Behaviors {
         register(FOLLOW_LEADER, new FollowLeader());
         register(HUNT, new Hunt());
         register(DRINK, new Drink());
+        register(INVESTIGATE, new Investigate());
         BasicBehaviors.registerAll();
     }
 
@@ -175,7 +177,7 @@ public final class Behaviors {
             if (mob.isWithinMeleeAttackRange(living)) {
                 if (gameTime >= brain.actionTimer() && mob.level() instanceof ServerLevel server) {
                     mob.swingForAttack(InteractionHand.MAIN_HAND);
-                    mob.doHurtTarget(server, living);
+                    if (mob.doHurtTarget(server, living)) brain.needs().satisfy(Needs.CRAVING, 0.05f);
                     brain.setActionTimer(gameTime + ATTACK_COOLDOWN);
                 }
             } else {

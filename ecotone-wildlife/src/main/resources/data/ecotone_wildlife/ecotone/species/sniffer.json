@@ -14,7 +14,8 @@
     "ecotone:hunger": 0.8,
     "ecotone:thirst": 0.8,
     "ecotone:social": 0.6,
-    "ecotone:play": 1
+    "ecotone:play": 1,
+    "ecotone:craving": 0
   },
   "relations": {},
   "block_relations": {

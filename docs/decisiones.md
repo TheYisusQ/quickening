@@ -40,3 +40,7 @@ Las feromonas viven en el motor y no en Wildlife para que cualquier mod de insec
 El autor pidió los diez propuestos. Entraron nueve. Los loros que duermen en ramas quedan aplazados: los árboles de Minecraft no tienen ramas y un loro sobre un bloque de hojas no se ve bien; se retoma si llega un sistema de árboles o perchas. Criterio para lo que se aplace en el futuro: si el mundo actual no tiene lo que el comportamiento necesita (ramas, nidos, madrigueras), se anota aquí en vez de hacerlo a medias.
 
 Las llamadas (`Signals`) son distintas de lo que comparten los grupos (`PackLogic`): una llamada la oye cualquiera de su especie al alcance del sonido, aunque no lo conozca; el reparto de grupo solo llega a los que se recuerdan. Las marcas de territorio usan la feromona MARK con dueño (manada o individuo) y alcance 2, para que se noten al cruzar el borde.
+
+## Hostiles (0.16.0)
+
+El autor aprobó la propuesta del husk como base y añadió que les atraigan las luces según el contraste con la luz ambiente. Se implementa así: la luz de bloque de un sitio menos la luz del cielo que llega allí y donde está el mob (`WorldSenses`), con un mínimo de 6 niveles y solo con línea de visión. Las hordas no son un modo social nuevo: salen del gemido (`Signals.share` a la etiqueta `ecotone_wildlife:horde`). El ansia es una necesidad aparte del hambre porque el hambre debilita (los no muertos con ansia no deben ir más lentos). Orden acordado: husk; zombi, ahogado y esqueleto; creeper y arañas; enderman, bruja, slime, phantom y pececillo de plata.

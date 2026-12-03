@@ -14,7 +14,8 @@
     "ecotone:hunger": 1.5,
     "ecotone:thirst": 0.8,
     "ecotone:social": 1.2,
-    "ecotone:play": 1
+    "ecotone:play": 1,
+    "ecotone:craving": 0
   },
   "relations": {
     "minecraft:wolf": "ecotone:threat"

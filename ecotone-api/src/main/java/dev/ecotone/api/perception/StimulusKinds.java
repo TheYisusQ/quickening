@@ -25,6 +25,8 @@ public final class StimulusKinds {
     public static final EcoId PLAYER = EcoId.of("player");
     /** Un ruido sin identificar. */
     public static final EcoId NOISE = EcoId.of("noise");
+    /** Una luz que destaca sobre la oscuridad de alrededor (una antorcha de noche). */
+    public static final EcoId LIGHT = EcoId.of("light");
     /** Un sitio seguro para descansar o dormir. */
     public static final EcoId SHELTER = EcoId.of("shelter");
 }

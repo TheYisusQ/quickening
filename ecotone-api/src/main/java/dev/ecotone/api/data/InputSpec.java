@@ -221,6 +221,8 @@ public sealed interface InputSpec extends Input {
                 case "raining" -> mob.level().isRainingAt(mob.blockPosition()) ? 1f : 0f;
                 case "has_egg" -> mob instanceof net.minecraft.world.entity.animal.turtle.Turtle t && t.hasEgg() ? 1f : 0f;
                 case "holding_item" -> mob.getMainHandItem().isEmpty() ? 0f : 1f;
+                case "in_sunlight" -> mob.level().isBrightOutside() && !mob.level().isRainingAt(mob.blockPosition())
+                        && mob.level().canSeeSky(net.minecraft.core.BlockPos.containing(mob.getX(), mob.getEyeY(), mob.getZ())) ? 1f : 0f;
                 case "temperature" -> Math.max(0f, Math.min(1f,
                         mob.level().getBiome(mob.blockPosition()).value().getBaseTemperature() / 2f));
                 case "health_low" -> 1f - Math.max(0f, mob.getHealth() / mob.getMaxHealth());
@@ -273,6 +275,7 @@ public sealed interface InputSpec extends Input {
             Map.entry("data", RecordCodecBuilder.<Data>mapCodec(i -> i.group(
                     Codec.STRING.fieldOf("key").forGetter(Data::key)).apply(i, Data::new))),
             Map.entry("temperature", MapCodec.unit(new World("temperature"))),
+            Map.entry("in_sunlight", MapCodec.unit(new World("in_sunlight"))),
             Map.entry("any", RecordCodecBuilder.<Any>mapCodec(i -> i.group(
                     Codec.lazyInitialized(() -> InputSpec.CODEC).listOf().fieldOf("inputs").forGetter(Any::inputs)).apply(i, Any::new))));
 

@@ -14,7 +14,8 @@
     "ecotone:hunger": 0,
     "ecotone:thirst": 0,
     "ecotone:social": 0,
-    "ecotone:play": 0
+    "ecotone:play": 0,
+    "ecotone:craving": 0
   },
   "actions": [
     {

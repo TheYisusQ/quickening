@@ -64,6 +64,30 @@ public final class Signals {
         return heard;
     }
 
+    /**
+     * Contar a otros donde hay algo (por ejemplo una presa: el gemido de un zombi que atrae a la horda).
+     * Lo oyen los que cumplen {@code who} a menos de {@code radius} bloques, aunque sean de otra
+     * especie, y lo recuerdan como algo oido.
+     *
+     * @return cuantos lo oyeron
+     */
+    public static int share(Mob caller, dev.ecotone.api.core.EcoId kind, Entity what, double radius,
+                            java.util.function.Predicate<Mob> who) {
+        long now = caller.level().getGameTime();
+        int heard = 0;
+        for (Mob other : caller.level().getEntitiesOfClass(Mob.class, caller.getBoundingBox().inflate(radius),
+                m -> m != caller && m.isAlive() && who.test(m) && m.distanceToSqr(caller) <= radius * radius)) {
+            if (!other.hasData(EcotoneAttachments.CREATURE)) continue;
+            CreatureState state = other.getData(EcotoneAttachments.CREATURE);
+            EcoBrain brain = state.brain();
+            if (brain == null) continue;
+            brain.perceive(new Stimulus(kind, what.getId(), Sense.HEARING, what.getX(), what.getY(), what.getZ(), 0.7f, now));
+            state.markUrgent();
+            heard++;
+        }
+        return heard;
+    }
+
     private static List<Mob> listeners(Mob caller, double radius) {
         return caller.level().getEntitiesOfClass(Mob.class, caller.getBoundingBox().inflate(radius),
                 m -> m != caller && m.isAlive() && m.getType() == caller.getType()

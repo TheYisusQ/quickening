@@ -1,0 +1,286 @@
+{
+  "entity": "minecraft:husk",
+  "social": "solitary",
+  "perception": {
+    "sight": 16,
+    "fov": 200,
+    "hearing": 24,
+    "smell": 16,
+    "memory": 12,
+    "memory_half_life": 40,
+    "threat_half_life": 8
+  },
+  "senses": [
+    "noise",
+    "light"
+  ],
+  "default_relations": false,
+  "need_rates": {
+    "ecotone:hunger": 0,
+    "ecotone:thirst": 0,
+    "ecotone:social": 0,
+    "ecotone:play": 0,
+    "ecotone:fatigue": 0,
+    "ecotone:sleep": 0,
+    "ecotone:craving": 1
+  },
+  "relations": {
+    "minecraft:player": "ecotone:prey",
+    "minecraft:villager": "ecotone:prey",
+    "minecraft:wandering_trader": "ecotone:prey",
+    "minecraft:sheep": "ecotone:prey",
+    "minecraft:cow": "ecotone:prey",
+    "minecraft:pig": "ecotone:prey",
+    "minecraft:chicken": "ecotone:prey",
+    "minecraft:rabbit": "ecotone:prey",
+    "minecraft:goat": "ecotone:prey",
+    "minecraft:camel": "ecotone:prey",
+    "minecraft:armadillo": "ecotone:prey",
+    "minecraft:iron_golem": "ecotone:threat",
+    "#ecotone_wildlife:horde": "ecotone:kin"
+  },
+  "actions": [
+    {
+      "id": "ecotone:wander",
+      "weight": 0.3,
+      "considerations": [
+        {
+          "name": "ansia",
+          "input": {
+            "type": "need",
+            "need": "ecotone:craving"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.7,
+            "y_shift": 0.3
+          }
+        },
+        {
+          "name": "activo",
+          "input": {
+            "type": "trait",
+            "trait": "activity"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.6,
+            "y_shift": 0.4
+          }
+        }
+      ]
+    },
+    {
+      "id": "ecotone_wildlife:lethargy",
+      "weight": 0.45,
+      "inertia": 0.6,
+      "considerations": [
+        {
+          "name": "saciado",
+          "input": {
+            "type": "need",
+            "need": "ecotone:craving"
+          },
+          "curve": "inverse"
+        },
+        {
+          "name": "nada que oir ni ver",
+          "input": {
+            "type": "any",
+            "inputs": [
+              {
+                "type": "stimulus",
+                "kind": "ecotone:noise"
+              },
+              {
+                "type": "stimulus",
+                "kind": "ecotone:light"
+              }
+            ]
+          },
+          "curve": "inverse"
+        }
+      ]
+    },
+    {
+      "id": "ecotone:investigate",
+      "weight": 1.2,
+      "inertia": 0.5,
+      "considerations": [
+        {
+          "name": "ruido o luz",
+          "input": {
+            "type": "any",
+            "inputs": [
+              {
+                "type": "stimulus",
+                "kind": "ecotone:noise"
+              },
+              {
+                "type": "stimulus",
+                "kind": "ecotone:light"
+              }
+            ]
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": 12,
+            "x_shift": 0.2
+          }
+        },
+        {
+          "name": "ansia",
+          "input": {
+            "type": "need",
+            "need": "ecotone:craving"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.6,
+            "y_shift": 0.4
+          }
+        },
+        {
+          "name": "no acaba de mirar",
+          "input": {
+            "type": "cooldown",
+            "action": "ecotone:investigate",
+            "seconds": 15
+          }
+        }
+      ]
+    },
+    {
+      "id": "ecotone:explore",
+      "weight": 0.7,
+      "considerations": [
+        {
+          "name": "mucha ansia",
+          "input": {
+            "type": "need",
+            "need": "ecotone:craving"
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": 10,
+            "x_shift": 0.7
+          }
+        },
+        {
+          "name": "no ve presas",
+          "input": {
+            "type": "knows",
+            "kind": "ecotone:prey"
+          },
+          "curve": "inverse"
+        }
+      ]
+    },
+    {
+      "id": "ecotone_wildlife:groan",
+      "weight": 3.0,
+      "inertia": 1.0,
+      "considerations": [
+        {
+          "name": "ve una presa",
+          "input": {
+            "type": "knows",
+            "kind": "ecotone:prey"
+          }
+        },
+        {
+          "name": "cerca",
+          "input": {
+            "type": "proximity",
+            "kind": "ecotone:prey",
+            "range": 16
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 0.5
+          }
+        },
+        {
+          "name": "no acaba de gemir",
+          "input": {
+            "type": "cooldown",
+            "action": "ecotone_wildlife:groan",
+            "seconds": 25
+          }
+        }
+      ]
+    },
+    {
+      "id": "ecotone_wildlife:undead_hunt",
+      "weight": 1.8,
+      "inertia": 0.6,
+      "considerations": [
+        {
+          "name": "hay presa",
+          "input": {
+            "type": "knows",
+            "kind": "ecotone:prey"
+          }
+        },
+        {
+          "name": "cerca",
+          "input": {
+            "type": "proximity",
+            "kind": "ecotone:prey",
+            "range": 40
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 0.5
+          }
+        },
+        {
+          "name": "ansia",
+          "input": {
+            "type": "need",
+            "need": "ecotone:craving"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.5,
+            "y_shift": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "ecotone:flee",
+      "weight": 1.2,
+      "inertia": 0.4,
+      "considerations": [
+        {
+          "name": "golem cerca",
+          "input": {
+            "type": "knows",
+            "kind": "ecotone:threat"
+          }
+        },
+        {
+          "name": "cerca",
+          "input": {
+            "type": "proximity",
+            "kind": "ecotone:threat",
+            "range": 10
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 0.5
+          }
+        },
+        {
+          "name": "va solo",
+          "input": {
+            "type": "knows",
+            "kind": "ecotone:kin"
+          },
+          "curve": "inverse"
+        }
+      ]
+    }
+  ]
+}

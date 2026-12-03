@@ -91,6 +91,7 @@ public final class CreatureTicker {
         applyHungerWeakness(mob, brain);
         perceive(mob, brain, binding, now);
         perceiveBlocks(mob, brain, binding.blocks(), now);
+        if (binding.senses(SpeciesBinding.LIGHT)) WorldSenses.perceiveLights(mob, brain, now);
         updateSafety(brain, now);
         PackLogic.shareWithGroup(mob, brain, now);
 
@@ -286,6 +287,7 @@ public final class CreatureTicker {
         long now = killer.level().getGameTime();
         float meal = mealSize(killer, event.getEntity());
         brain.needs().satisfy(Needs.HUNGER, meal);
+        brain.needs().satisfy(Needs.CRAVING, meal);
         brain.memory().forgetSource(event.getEntity().getId());
         // Solo se reparte una presa grande (mas que el cazador): un conejo se lo come uno solo.
         if (volume(event.getEntity()) < volume(killer)) return;

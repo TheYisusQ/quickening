@@ -65,6 +65,8 @@ public final class RelationClassifier implements EntityClassifier {
 
     @Override
     public @Nullable EcoId classify(Mob self, Entity other) {
+        // Nadie caza ni teme a un jugador en creativo o espectador.
+        if (other instanceof net.minecraft.world.entity.player.Player p && (p.isCreative() || p.isSpectator())) return null;
         EcoId kind = byType.get(BuiltInRegistries.ENTITY_TYPE.getKey(other.getType()));
         if (kind != null) return kind;
         for (Map.Entry<TagKey<EntityType<?>>, EcoId> e : byTag) {
