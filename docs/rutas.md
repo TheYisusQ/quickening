@@ -29,7 +29,7 @@ El mundo de Minecraft es de bloques, así que **saber si se puede pisar** sigue 
 
 #### Correcciones a la clasificación de Minecraft
 
-- **Trampillas abiertas** (El autor): Minecraft las trata como suelo firme, y por eso los mobs caminan encima de una trampilla abierta y caen. En Ecotone una trampilla abierta en el suelo es un **hueco**: el mob la rodea o, si quiere bajar, la usa como bajada. Una trampilla abierta contra una pared no estorba el paso.
+- **Trampillas abiertas** (El autor): Minecraft las trata como suelo firme, y por eso los mobs caminan encima de una trampilla abierta y caen. En Ecotone una trampilla abierta en el suelo es un **hueco**: el mob la rodea o, si quiere bajar, la usa como bajada. Una trampilla abierta contra una pared no estorba el paso. **Se puede activar o desactivar en la configuración** (activado por defecto); desactivado, se comporta como en Minecraft y las granjas de siempre funcionan.
 - Se irán añadiendo otros casos en que Minecraft se equivoque, con una prueba para cada uno.
 
 ### Capa 2: buscar la ruta (Theta\*)

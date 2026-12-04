@@ -4,6 +4,7 @@ Registro de lo que se ha decidido, de lo más nuevo a lo más antiguo.
 
 | Fecha | Decisión |
 | --- | --- |
+| 2026-12-04 | Tercer mod de contenido, para humanoides con sociedad: aldeanos, vendedor ambulante, piglins y piglins brutos (nombre pendiente). Illagers en Nightfall por ahora, con opción de pasar a ese mod si se les da estructura social. Piglin zombificado y gólems en Nightfall. Strider y hoglin en Wildlife. Ghast feliz pendiente. La trampilla abierta como hueco se puede activar o desactivar en la configuración. Ver `alcance.md`. |
 | 2026-12-04 | Rutas: una trampilla abierta en el suelo es un hueco, no suelo. Al perseguir, solo se recalcula si el objetivo sale de un área pequeña alrededor del destino. Se acepta que las rutas nuevas cuesten más que las de Minecraft, con un techo (el doble como mucho). |
 | 2026-12-04 | Aparición de hostiles como en Minecraft por ahora (no se reduce). Más adelante, población por zona o persistente, sin guardar cada mob uno a uno (idea en `hostiles.md`, apartado 15). |
 | 2026-12-04 | Mods: Ecotone: Wildlife lleva las criaturas no enemigas de las tres dimensiones (también el Nether pasivo; el End queda abierto para compatibilidad nativa con mods grandes). Ecotone: Nightfall lleva los enemigos de las tres dimensiones. Ecotone Bestiary es el paquete que agrupa Wildlife, Nightfall y futuros complementos. Ver `alcance.md`. Sustituye al "mod aparte, nombre pendiente". |
