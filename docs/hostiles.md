@@ -41,7 +41,7 @@ Los sentidos ya existen (vista, oído, olfato, ruidos y luces con contraste). Pa
 - **Memoria y rencor:** cada hostil recuerda a quien le ha hecho daño. En los seres vivos ese rencor dura más (un enderman o un illager te reconocen); en los no muertos se apaga pronto si te pierden de vista.
 - **Perder el rastro:** si el mob deja de verte y oírte, va al último sitio donde te notó, mira alrededor y, si no encuentra nada, vuelve a su rutina. Esto sustituye al "te sigue para siempre" de Minecraft y hace que esconderse funcione.
 - **Avisos justos:** antes de un ataque peligroso siempre hay una señal (el siseo del creeper, el arco tensado del esqueleto, el gemido del zombi, el grito del enderman).
-- **Dificultad:** cambia cuánto ven, cuánto recuerdan y lo bien que se coordinan. En Fácil son más despistados; en Difícil rodean, cortan el paso y rompen puertas.
+- **Más peligrosos que en Minecraft** (decidido el 4 de diciembre): tácticas reales, hordas que crecen con el gemido, emboscadas y búsqueda cuando te pierden. La dificultad del juego cambia cuánto ven, cuánto recuerdan y lo bien que se coordinan. En Fácil son más despistados; en Difícil rodean, cortan el paso y rompen puertas. Los avisos justos se mantienen siempre.
 
 ## 5. Relación con la fauna
 
@@ -82,8 +82,8 @@ Esto se une a la visión realista ([vision-y-giros.md](vision-y-giros.md)): en l
 
 ## 7. Día, noche y entorno
 
-- **No muertos y el sol:** al amanecer **buscan sombra** (árboles, cuevas, agua, bajo un bloque) en vez de quedarse quemándose. Si no encuentran sombra cerca, se queman como en Minecraft. Con casco no les hace falta. Los ahogados bajan al agua.
-- **Arañas:** de día descansan en sombra y solo atacan si las provocan (equivale a lo de Minecraft, pero explicado por el sueño y no por una regla aparte). De noche cazan.
+- **No muertos y el sol:** al amanecer **buscan sombra** (árboles, cuevas, agua, bajo un bloque) en vez de quedarse quemándose. Si no encuentran sombra cerca, se queman como en Minecraft. No lo hacen los que no se queman (husk) ni los que llevan casco. Los ahogados bajan al agua. (Decidido el 4 de diciembre.)
+- **Arañas:** de día descansan en sombra y solo atacan si las provocan (equivale a lo de Minecraft, pero explicado por el sueño y no por una regla aparte). De noche cazan animales pequeños y tejen telarañas (decidido el 4 de diciembre).
 - **Enderman:** evita la lluvia y el agua (busca techo o se teletransporta).
 - **Phantom:** aparece por el insomnio del jugador como en Minecraft; al amanecer se va a lo alto y arde.
 - **Slime:** más activo en luna llena en el pantano, como su aparición en Minecraft.
@@ -91,13 +91,12 @@ Esto se une a la visión realista ([vision-y-giros.md](vision-y-giros.md)): en l
 
 ## 8. Especies
 
-Orden ya acordado. Cada una con lo que la diferencia; lo común (percepción, ansia o hambre, perder el rastro) ya está arriba.
+Antes de la etapa 2 va el nuevo orden de trabajo (apartado 13). Cada una con lo que la diferencia; lo común (percepción, ansia o hambre, perder el rastro) ya está arriba.
 
 ### Etapa 1 (hecha): husk
 Ansia, ruidos, luces, gemido y horda, rompe puertas en Difícil, rodea el agua, huye del gólem si va solo.
 
 ### Etapa 2: zombi, ahogado y esqueleto
-Antes, si se aprueban: giros progresivos para todos los mobs y visión en dos pasos (detectar y reconocer). Ver [vision-y-giros.md](vision-y-giros.md).
 - **Zombi:** igual que el husk, pero se quema al sol y busca sombra. Persigue a aldeanos con prioridad y los convierte. Los bebés son más rápidos y más impulsivos (personalidad).
 - **Aldeano zombi:** como el zombi; curarlo sigue igual.
 - **Ahogado:** caza desde el agua; de noche o con lluvia sale a la orilla. Con tridente ataca desde lejos y mantiene distancia. Oye a los jugadores que nadan o reman en barca encima.
@@ -105,7 +104,7 @@ Antes, si se aprueban: giros progresivos para todos los mobs y visión en dos pa
 
 ### Etapa 3: creeper y arañas
 - **Creeper:** cazador al acecho. Se acerca por donde no lo ves, se para si lo miras y espera, y solo se hincha cerca. Si te alejas mientras se hincha, se desinfla y vuelve a esconderse. Huye de gatos y ocelotes. Sin ansia ni hambre: lo mueve la "curiosidad" por los jugadores (una necesidad sencilla de ir hacia ellos). Cargado por un rayo, es más atrevido.
-- **Araña:** depredadora con hambre real. Trepa paredes y techos, acecha desde arriba y salta sobre la presa (reutiliza el salto de zorros y gatos). De día descansa. Huele sangre.
+- **Araña:** depredadora con hambre real. Teje telarañas en su zona (rincones, techos de cuevas, entre árboles): la presa que cae queda atrapada y la araña acude. Respeta `mobGriefing`, y las telarañas que teje se deshacen con el tiempo si no las usa, para no llenar el mundo. Trepa paredes y techos, acecha desde arriba y salta sobre la presa (reutiliza el salto de zorros y gatos). De día descansa. Huele sangre.
 - **Araña de cueva:** igual, más pequeña, en grupo cerca de su generador; envenena y se retira (golpea y se aparta).
 
 ### Etapa 4: enderman, bruja, slime, phantom y pececillo de plata
@@ -171,13 +170,49 @@ Piezas nuevas en Ecotone API (LGPL, reutilizables por otros mods de monstruos):
 - Un interruptor por especie hostil, como el de la domesticación, para quien quiera dejar algún hostil con la IA de Minecraft.
 - Ajustes globales sencillos: agresividad (más o menos ansia) y si buscan sombra o no.
 
-## 13. Decisiones abiertas
+## 13. Orden de trabajo (decidido el 4 de diciembre)
 
-Ver el resumen en el hilo del proyecto. Cuando el autor las decida, se pasan a `decisiones.md`.
+1. **Movimiento y visión, para todos los mobs:** rutas nuevas ([rutas.md](rutas.md)), giros progresivos y visión en dos pasos ([vision-y-giros.md](vision-y-giros.md)).
+2. **Rework de los animales** con eso en mente.
+3. **Mod nuevo para los hostiles:** el husk sale de Ecotone: Wildlife y se rehace en el nuevo mod.
+4. **Resto de hostiles**, por las etapas del apartado 8.
 
-1. ¿Mantener la dificultad de Minecraft o hacerlos más peligrosos?
-2. ¿Los no muertos buscan sombra al amanecer?
-3. ¿Las arañas cazan animales y tejen telarañas?
-4. ¿Hostiles dentro de Ecotone: Wildlife o en un mod aparte?
-5. ¿Ecotone cambia la aparición (spawn) de los hostiles o se deja como en Minecraft?
-6. ¿Visión realista y giros progresivos ([vision-y-giros.md](vision-y-giros.md)) entran en la etapa 2?
+## 14. El mod de los hostiles
+
+Los hostiles van en un mod aparte de Wildlife, que queda para la fauna. Licencia GPL-3.0, como Wildlife. Necesita Ecotone API; Wildlife no es obligatorio, pero si están los dos, los animales reconocen a los hostiles como amenaza.
+
+### Nombres propuestos
+
+| Nombre | Lo bueno | Lo malo |
+| --- | --- | --- |
+| **Ecotone: Bestiary** (recomendado) | Abarca todo: no muertos, arañas, illagers, Nether y End. Suena a enciclopedia de criaturas, a juego con el estilo del proyecto. | Hay otros mods con "Bestiary" en el nombre, aunque con el prefijo Ecotone no se confunde. |
+| **Ecotone: Nightfall** | Mucha atmósfera. | Los illagers, el Nether y el End no son cosa de la noche. |
+| **Ecotone: Hostiles** | Clarísimo. | Poco evocador. |
+| **Ecotone: Dread** | Corto y con carácter. | Promete terror y no todos dan miedo (slime, bruja). |
+| **Ecotone: Menace** | Directo: amenaza. | En español suena menos natural. |
+
+Antes de fijarlo se revisa que no choque con otro mod en Modrinth y CurseForge.
+
+## 15. Aparición (spawn): alternativas
+
+Ecotone de momento solo cambia el comportamiento, no cuántos hostiles aparecen ni dónde. Alternativas:
+
+**A. Como en Minecraft.** Sin cambios. Lo más seguro y compatible con otros mods. Pero con hostiles más peligrosos, el mismo número puede ser demasiado.
+
+**B. Como en Minecraft, con densidad ajustable (recomendada para empezar).** Mismas reglas, con un multiplicador en la configuración ("menos pero más listos"). Por defecto, algo menos que en Minecraft para compensar que son más peligrosos. Poco trabajo y fácil de ajustar al probar.
+
+**C. Población por zona.** Cada zona del mundo recuerda cuántos hostiles hay y cuántos han muerto allí. Si limpias una zona, tarda en repoblarse; las zonas oscuras que nadie visita acumulan más. Encaja con el ecosistema (como el agotamiento de especies en los animales). Trabajo medio y algo de coste de guardado.
+
+**D. Población persistente.** Los hostiles no desaparecen al alejarte: de día se refugian en cuevas y sombras y de noche salen a cazar. Es lo más realista, pero cuesta más rendimiento y cambia mucho el juego (y su compatibilidad).
+
+**E. Origen con sentido.** Cada hostil aparece donde tiene lógica: no muertos donde murió algo, arañas cerca de sus nidos, creepers en zonas de vegetación… Muy interesante, pero necesita estructuras y reglas nuevas.
+
+Propuesta: **B ahora**, y **C** como evolución cuando el mod de hostiles esté maduro. D y E quedan anotadas como ideas.
+
+## 16. Decisiones
+
+Tomadas el 4 de diciembre: más peligrosos que en Minecraft; sombra al amanecer (salvo husk y con casco); las arañas cazan y tejen telarañas; los hostiles van en un mod aparte; los no muertos cazan a cualquier humano por oportunidad; orden de trabajo del apartado 13; rehacer el pathfinding ([rutas.md](rutas.md)).
+
+Abiertas:
+1. Nombre del mod de hostiles (apartado 14).
+2. Aparición (apartado 15).

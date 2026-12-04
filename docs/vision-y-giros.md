@@ -46,7 +46,7 @@ Bajo. Solo se calcula para lo que el mob **ya percibe** (pocos objetivos), con d
 
 ### Veredicto
 
-Encaja con el sistema actual, cuesta poco y hace la noche y las cuevas mucho más interesantes. Recomiendo hacerlo en la etapa 2 (zombi, ahogado y esqueleto), dentro de la API (para todos los mobs), y ajustar los animales después.
+Encaja con el sistema actual, cuesta poco y hace la noche y las cuevas mucho más interesantes. Aprobada: va en el primer paso del orden de trabajo, dentro de la API y para todos los mobs.
 
 ## 2. Giros progresivos
 
@@ -66,6 +66,8 @@ Que cada mob tenga **inercia al girar**:
 - **Excepciones naturales:** el conejo da saltos y puede cambiar de dirección casi en el aire; los gatos y zorros al saltar sobre la presa también giran rápido. Los mobs en el agua o volando giran según su propio valor.
 
 ### ¿Hay que rehacer el pathfinding?
+
+**Actualización (4 de diciembre):** El autor decidió rehacerlo también, para tener rutas en cualquier ángulo y movimiento continuo. Ver [rutas.md](rutas.md). Lo que sigue explica la parte de los giros.
 
 **No entero.** El pathfinding tiene dos partes:
 
@@ -100,4 +102,4 @@ Valores en grados por segundo y fracción de la velocidad máxima ganada por seg
 
 ### Veredicto
 
-Recomendado, para **todos** los mobs (animales y hostiles). Es un cambio de la API (un control de movimiento nuevo) que no toca las decisiones. Conviene hacerlo **antes** de la etapa 2 de hostiles, porque el combate depende de cómo giran.
+Recomendado, para **todos** los mobs (animales y hostiles). Es un cambio de la API (un control de movimiento nuevo) que no toca las decisiones. Se hace junto con las rutas nuevas, en el primer paso del orden de trabajo ([hostiles.md](hostiles.md), apartado 13).

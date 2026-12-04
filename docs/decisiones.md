@@ -4,6 +4,10 @@ Registro de lo que se ha decidido, de lo más nuevo a lo más antiguo.
 
 | Fecha | Decisión |
 | --- | --- |
+| 2026-12-04 | Orden de trabajo: primero rutas nuevas, giros progresivos y visión en dos pasos para todos los mobs; después rework de los animales; después un mod nuevo de hostiles (el husk sale de Wildlife y se rehace allí); después el resto de hostiles. |
+| 2026-12-04 | Se rehace el pathfinding: rutas en cualquier ángulo (Theta\*) y movimiento continuo, no de centro a centro de bloque. Se reutiliza la clasificación de bloques de Minecraft. Ver `rutas.md`. |
+| 2026-12-04 | Los hostiles van en un mod aparte de Wildlife (GPL-3.0). Nombre pendiente. |
+| 2026-12-04 | Hostiles más peligrosos que en Minecraft, sin perder los avisos justos. Los no muertos buscan sombra al amanecer (salvo el husk y los que llevan casco). Las arañas cazan animales pequeños y tejen telarañas. |
 | 2026-12-04 | Humanos como presa: los no muertos atacan a cualquier humano (jugador, aldeano, bruja, illagers) sin excepciones por especie y eligen por oportunidad (el más fácil y cercano). La diferencia la marcan las defensas: la bruja daña a los no muertos con curación y las patrullas devuelven el golpe, así que suelen evitarlas. Ver `hostiles.md` (5 bis). |
 | 2026-12-02 | Sistema unificado: si Ecotone controla un animal, la IA de Minecraft se apaga entera (órdenes, cerebro y vuelo del murciélago, mediante mixins). Lo básico (flotar, criar, tentación, crías, defensa, respirar) y los comportamientos propios de cada especie se hacen en Ecotone y se deciden por utilidad. Sustituye a la decisión de controlar el cerebro a través de su memoria. |
 | 2026-12-02 | Los animales con "cerebro" de Minecraft se controlan dejando el destino en su memoria de destino (WALK_TARGET), sin quitarles nada: conservan sus comportamientos propios. Los depredadores pueden cazar animales de granja (decidido dejarlo así). |
