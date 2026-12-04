@@ -103,10 +103,9 @@ public final class Navigator {
                 && configOn(EcotoneConfig.INSTANCE.ecotonePaths::get);
     }
 
-    /** Como se mueve el cuerpo de este mob: lo de su especie y, lo que falte, lo de su forma. */
+    /** Como se mueve el cuerpo de este mob: lo de su especie y, lo que falte, los valores comunes. */
     public static Locomotion locomotionOf(Mob mob) {
-        Locomotion base = Locomotion.forShape(Locomotion.shapeOf(mob.getBbWidth(), mob.getBbHeight()));
-        return EcotoneSpecies.get(mob.getType()).map(b -> b.locomotion().orElse(base)).orElse(base);
+        return EcotoneSpecies.get(mob.getType()).map(b -> b.locomotion().orElse(Locomotion.DEFAULT)).orElse(Locomotion.DEFAULT);
     }
 
     private static State state(Mob mob) {

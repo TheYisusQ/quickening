@@ -1,5 +1,12 @@
 # Cambios de Ecotone
 
+## 0.17.1 (4 de diciembre de 2026)
+
+Hacen falta los tres .jar de esta versión. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.
+
+**Motor (Ecotone API)**
+- El motor ya no pone giros ni aceleraciones distintos según la forma del cuerpo: hay unos valores comunes para todos, y cada mod pone los de sus especies en el bloque `locomotion` del JSON. Hasta que Wildlife los ponga, todos los animales giran igual y ninguno anda de lado ni recula.
+
 ## 0.17.0 (4 de diciembre de 2026)
 
 Hacen falta los tres .jar de esta versión. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.

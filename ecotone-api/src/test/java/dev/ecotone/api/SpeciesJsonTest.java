@@ -60,11 +60,11 @@ class SpeciesJsonTest {
                 "vision": {"night_vision": 0.8, "silhouette": "small_quadruped"},
                 """);
         SpeciesFile f = SpeciesFile.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(json)).getOrThrow();
-        var lo = f.locomotion().orElse(dev.ecotone.api.path.Locomotion.forShape(dev.ecotone.api.path.Locomotion.Shape.QUADRUPED));
+        var lo = f.locomotion().orElse(dev.ecotone.api.path.Locomotion.DEFAULT);
         assertEquals(200f, lo.turnRate());
         assertTrue(lo.pivots());
         assertEquals(0.3f, lo.backwardSpeed());
-        assertEquals(120f, lo.turnRateSprint(), "lo que falta sale de la forma del cuerpo");
+        assertEquals(180f, lo.turnRateSprint(), "lo que falta sale de los valores comunes");
         assertEquals(2f, f.pathCosts().blocks().get("#minecraft:sand"));
         assertEquals(0.5f, f.pathCosts().defaultCost());
         assertEquals(0.8f, f.vision().nightVisionOrDefault());

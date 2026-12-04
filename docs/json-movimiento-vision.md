@@ -1,6 +1,6 @@
 # Movimiento, rutas y vista en el JSON de una especie (0.17.0)
 
-Referencia de lo que el motor lee desde la 0.17.0. Es lo que pedía Wildlife en [rework-animales.md](rework-animales.md), apartado 5. Todos los bloques son opcionales: lo que no se pone sale de la forma del cuerpo de la especie. Diseño en [rutas.md](rutas.md) y [vision-y-giros.md](vision-y-giros.md).
+Referencia de lo que el motor lee desde la 0.17.0. Es lo que pedía Wildlife en [rework-animales.md](rework-animales.md), apartado 5. Todos los bloques son opcionales: lo que no se pone toma un valor común para todas las especies. El motor no distingue especies ni formas de cuerpo (decisión del autor, 4 de diciembre): cada mod pone los valores de sus criaturas. Diseño en [rutas.md](rutas.md) y [vision-y-giros.md](vision-y-giros.md).
 
 ## `locomotion`: cómo se mueve el cuerpo
 
@@ -28,20 +28,11 @@ Referencia de lo que el motor lee desde la 0.17.0. Es lo que pedía Wildlife en 
 | `backward_max_distance` | Bloques que puede recular seguidos. 0 = sin límite. |
 | `separation` | Cuánto se aparta de los vecinos de su especie al andar. 0 = nada, 0,4 = normal, 1 = mucho. |
 
-Valores por forma de cuerpo (se calcula con el tamaño de la entidad):
-
-| Forma | Giro | Giro corriendo | Aceleración | Gira parado | De lado | De espaldas | Máx. recular |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Pequeño (conejo, gallina) | 720 | 480 | 4 | no | 0 | 0 | — |
-| Humanoide (zombi, aldeano) | 360 | 200 | 2,5 | no | 0,7 | 0,5 | sin límite |
-| Cuadrúpedo (oveja, cerdo, lobo, vaca) | 270 | 120 | 1,8 | sí | 0 | 0,3 | 3 |
-| Grande (caballo, camello) | 160 | 60 | 1 | sí | 0 | 0,25 | 2 |
-
-Separación: 0,4 en todas.
+Valores comunes (los de cualquier especie que no ponga los suyos): giro 360, giro corriendo 180, aceleración 2, no gira parado, de lado 0, de espaldas 0, sin máximo de recular, separación 0,4. Con de lado y de espaldas a 0, un mob sin valores propios no anda de lado ni recula: gira y va de frente.
 
 ## Mirar a un sitio y andar hacia otro (código)
 
-`Movement.face(mob, entidad)` o `Movement.face(mob, punto)`: el cuerpo encara eso mientras se mueve hacia el destino de `moveTo`/`follow`. Anda de lado o de espaldas según `strafe_speed` y `backward_speed` (si la especie tiene las dos a 0, gira y va de frente). Dura 2 segundos: el comportamiento lo renueva mientras lo quiera. `Movement.stopFacing(mob)` lo quita.
+`Movement.face(mob, entidad)` o `Movement.face(mob, punto)`: el cuerpo encara eso mientras se mueve hacia el destino de `moveTo`/`follow`. Anda de lado o de espaldas según `strafe_speed` y `backward_speed` (si la especie tiene las dos a 0, que es lo común, gira y va de frente). Dura 2 segundos: el comportamiento lo renueva mientras lo quiera. `Movement.stopFacing(mob)` lo quita.
 
 Ejemplo, retroceder encarando una amenaza: `Movement.moveTo(mob, puntoLejos, 0.8)` y cada vez que piensa `Movement.face(mob, amenaza)`.
 

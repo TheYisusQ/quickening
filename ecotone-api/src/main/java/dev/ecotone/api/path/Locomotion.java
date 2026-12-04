@@ -4,8 +4,7 @@ package dev.ecotone.api.path;
  * Como se mueve el cuerpo de una especie: lo rapido que gira, lo que tarda en arrancar y si puede
  * andar de lado o de espaldas. Es el bloque {@code "locomotion"} del JSON de la especie.
  *
- * <p>Cualquier valor negativo quiere decir "no puesto": se usa el de su forma de cuerpo
- * ({@link #forShape}).
+ * <p>Cualquier valor negativo quiere decir "no puesto": se usa el comun ({@link #DEFAULT}).
  *
  * @param turnRate            grados por segundo que gira andando
  * @param turnRateSprint      grados por segundo que gira corriendo a toda velocidad
@@ -21,29 +20,14 @@ package dev.ecotone.api.path;
 public record Locomotion(float turnRate, float turnRateSprint, float acceleration, int pivotWhenStopped,
                          float strafeSpeed, float backwardSpeed, float backwardMaxDistance, float separation) {
 
-    /** Sin nada puesto: todo sale de la forma del cuerpo. */
+    /** Sin nada puesto: todo sale de {@link #DEFAULT}. */
     public static final Locomotion UNSET = new Locomotion(-1, -1, -1, -1, -1, -1, -1, -1);
 
-    /** Formas de cuerpo, para los valores por defecto. */
-    public enum Shape { SMALL, HUMANOID, QUADRUPED, LARGE, SPIDER }
-
-    public static Locomotion forShape(Shape shape) {
-        return switch (shape) {
-            case SMALL -> new Locomotion(720, 480, 4f, 0, 0f, 0f, 0f, 0.4f);
-            case HUMANOID -> new Locomotion(360, 200, 2.5f, 0, 0.7f, 0.5f, 0f, 0.4f);
-            case QUADRUPED -> new Locomotion(270, 120, 1.8f, 1, 0f, 0.3f, 3f, 0.4f);
-            case LARGE -> new Locomotion(160, 60, 1f, 1, 0f, 0.25f, 2f, 0.4f);
-            case SPIDER -> new Locomotion(400, 240, 3f, 0, 0.9f, 0.8f, 0f, 0.4f);
-        };
-    }
-
-    /** Forma segun las medidas de la entidad (anchura y altura en bloques). */
-    public static Shape shapeOf(double width, double height) {
-        if (width < 0.7 && height < 1.0) return Shape.SMALL;
-        if (height >= 1.4 && width <= 0.8) return Shape.HUMANOID;
-        if (width >= 1.2) return Shape.LARGE;
-        return Shape.QUADRUPED;
-    }
+    /**
+     * Valores comunes para todas las especies que no ponen los suyos. El motor no distingue
+     * especies: cada mod decide los de sus criaturas en el JSON.
+     */
+    public static final Locomotion DEFAULT = new Locomotion(360, 180, 2f, 0, 0f, 0f, 0f, 0.4f);
 
     /** Estos valores, con los que falten sacados de {@code base}. */
     public Locomotion orElse(Locomotion base) {

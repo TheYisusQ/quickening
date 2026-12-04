@@ -84,7 +84,7 @@ public final class EcoCodecs {
 
     public static final Codec<SocialMode> SOCIAL = lowerEnum(SocialMode.class);
 
-    /** Bloque "locomotion": lo que no se ponga sale de la forma del cuerpo. */
+    /** Bloque "locomotion": lo que no se ponga sale de los valores comunes. */
     public static final Codec<Locomotion> LOCOMOTION = RecordCodecBuilder.create(i -> i.group(
             Codec.FLOAT.optionalFieldOf("turn_rate", -1f).forGetter(Locomotion::turnRate),
             Codec.FLOAT.optionalFieldOf("turn_rate_sprint", -1f).forGetter(Locomotion::turnRateSprint),
