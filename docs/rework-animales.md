@@ -19,7 +19,11 @@ El rework **no rehace las decisiones** (necesidades, utilidad, manadas, instinto
 | **Strider** | Anda sobre la lava; fuera de ella tiene frío, tirita y va lento, así que vuelve a la lava. Se agrupa en la lava. Le atraen los hongos deformados. Huye poco (casi nadie le caza en la lava). Necesita que las rutas sepan **andar sobre lava** (sección 5). |
 | **Hoglin** | Herbívoro grande y agresivo del bosque carmesí. Come hongos carmesí (pasta como la vaca, pero en nylium). Manada con el más fuerte delante. Embiste a quien entra en su sitio (reutiliza la embestida de la cabra). Huye de los hongos deformados, los portales y las anclas de reaparición, como en Minecraft. Los piglins (Folk) le cazan; se coordina con ese hilo. Fuera del Nether se convierte en zoglin, que es de Nightfall. |
 
-Antes de programar se confirma la lista completa con el registro de entidades de 26.3, por si hay algún animal nuevo. Los mobs ambiguos (los que podrían ir en varios mods) esperan a que el autor decida; no se tocan aquí hasta entonces.
+| **Lepisma** (pececillo de plata) | Decidido por el autor el 4 de diciembre: es un bicho, no un monstruo. Vive escondida en la piedra (bloques infestados) y sale cuando rompen su escondite. Si atacan a una, suelta la feromona de alarma y las de alrededor salen en enjambre (reutiliza el sistema de las abejas). Sola y sin amenaza, huye y se vuelve a meter en la piedra. Ataca a quien rompe su escondite, no caza por hambre. |
+
+**Reparto de ambiguos** (decidido por el autor el 4 de diciembre): el gato y las llamas (también la del vendedor ambulante) siguen en Wildlife y la lepisma entra. El **allay sale de Wildlife** y va a Nightfall, igual que el husk: se quita de Wildlife en la etapa R5, cuando Nightfall lo tenga, para que no pase un tiempo con la IA de Minecraft.
+
+Antes de programar se confirma la lista completa con el registro de entidades de 26.3, por si hay algún animal nuevo.
 
 ## 3. Movimiento por especie
 
@@ -27,9 +31,9 @@ Cada especie recibe su bloque `locomotion` (nombres de [vision-y-giros.md](visio
 
 | Grupo | Ejemplos | Giro andando | Giro al correr | Notas |
 | --- | --- | --- | --- | --- |
-| Muy ágil | conejo, rana, renacuajo, gallina, loro | 600+ | 400 | El conejo y la rana cambian de dirección en el salto. |
+| Muy ágil | conejo, rana, renacuajo, gallina, loro, lepisma | 600+ | 400 | El conejo y la rana cambian de dirección en el salto. |
 | Ágil | zorro, gato, ocelote, lobo, armadillo, ajolote | 360 | 180 | Gatos y zorros giran rápido al saltar sobre la presa. |
-| Normal | oveja, cerdo, cabra, panda, abeja, allay | 240 | 120 | |
+| Normal | oveja, cerdo, cabra, panda, abeja | 240 | 120 | |
 | Lento | vaca, champiñaca, llama, oso polar, tortuga, hoglin | 160 | 70 | |
 | Muy lento | caballo, burro, mula, camello, sniffer, strider | 120 | 45 | El caballo al galope traza curvas amplias. |
 | Agua y aire | peces, calamares, delfín, nautilo, murciélago | Según especie | | Pasan al nado y vuelo 3D del motor. |
@@ -44,7 +48,7 @@ Andar hacia atrás, como decidió el autor: los cuadrúpedos reculan unos pocos 
 - **Rebaños:** se apartan un poco unos de otros en vez de amontonarse en un bloque; siguen al líder en fila suelta.
 - **Preferencias de ruta:** las presas evitan los claros si hay amenazas cerca; las ovejas y vacas prefieren pasar por hierba; el zorro y el gato acechan por la vegetación; el strider va por lava.
 - **Persecución:** el lobo, el zorro y el oso usan el área alrededor del objetivo para recalcular poco.
-- **Murciélago y calamar:** se quita su movimiento propio y pasan al vuelo y nado 3D del motor; lo mismo para peces, delfín, tortuga, ajolote, nautilo, abeja, loro y allay.
+- **Murciélago y calamar:** se quita su movimiento propio y pasan al vuelo y nado 3D del motor; lo mismo para peces, delfín, tortuga, ajolote, nautilo, abeja y loro.
 
 **Con la visión en dos pasos**
 - **Dudar de noche:** una vaca ve una figura humanoide y no sabe si es un zombi o el granjero; se queda alerta, levanta la cabeza y, si se acerca, se aparta. El centinela del rebaño es quien primero decide.
@@ -71,7 +75,7 @@ Para el hilo del motor, en este orden de importancia:
 ## 6. Lo que se puede hacer ya, sin esperar al motor
 
 - Confirmar la lista de animales con el registro de 26.3.
-- **Strider y hoglin** con el sistema actual (con la navegación de Minecraft de momento; el strider ya sabe andar por lava con ella).
+- **Strider, hoglin y lepisma** con el sistema actual (con la navegación de Minecraft de momento; el strider ya sabe andar por lava con ella).
 - Preparar en el generador los valores de `locomotion` y visión nocturna de cada especie, para activarlos en cuanto el motor los lea (los nombres se acuerdan antes con el hilo del motor).
 - Revisar el instinto de cada especie con la lista de hostiles de Nightfall.
 - Preparar la prueba de rendimiento (unos 110 animales, como en la 0.9.1) para comparar antes y después.
@@ -80,10 +84,10 @@ Para el hilo del motor, en este orden de importancia:
 
 | Etapa | Qué | Depende de |
 | --- | --- | --- |
-| R1 | Strider, hoglin, datos de movimiento y visión en el JSON, hostiles como amenaza | Nada (los datos se activan después) |
+| R1 | Strider, hoglin, lepisma, datos de movimiento y visión en el JSON, hostiles como amenaza | Nada (los datos se activan después) |
 | R2 | Animales de tierra con rutas y giros nuevos: huidas, retroceder encarando, rebaños, preferencias | Rutas y giros del motor |
 | R3 | Visión en dos pasos: dudas de noche, acecho, centinelas | Visión del motor |
 | R4 | Nadadores y voladores | Nado y vuelo 3D del motor |
-| R5 | Medir rendimiento, ajustar y entregar; después, el husk pasa a Nightfall | Todo lo anterior |
+| R5 | Medir rendimiento, ajustar y entregar; después, el husk y el allay pasan a Nightfall | Todo lo anterior |
 
 Cada etapa se entrega como .jar en `entregas/<versión>/` y se sube al repo.
