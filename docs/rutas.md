@@ -1,6 +1,8 @@
 # Rutas nuevas: movimiento continuo en vez de bloque a bloque
 
-Diseño, sin código. El autor pidió (4 de diciembre de 2026) rehacer el pathfinding de Minecraft además de los giros ([vision-y-giros.md](vision-y-giros.md)). Este documento explica qué falla en el de Minecraft y cómo sería el de Ecotone.
+**Estado:** implementado en la 0.17.0 para los animales de tierra (pasos 1 a 3). Cómo se usa: [json-movimiento-vision.md](json-movimiento-vision.md). Nadar, volar y trepar quedan para después.
+
+Diseño. El autor pidió (4 de diciembre de 2026) rehacer el pathfinding de Minecraft además de los giros ([vision-y-giros.md](vision-y-giros.md)). Este documento explica qué falla en el de Minecraft y cómo sería el de Ecotone.
 
 ## 1. Cómo lo hace Minecraft
 

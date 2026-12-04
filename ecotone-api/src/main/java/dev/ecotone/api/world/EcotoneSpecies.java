@@ -30,6 +30,7 @@ public final class EcotoneSpecies {
     public static void register(SpeciesBinding binding) {
         CODE.put(binding.id(), binding);
         BY_TYPE.clear();
+        WorldVision.clearCache();
     }
 
     /** Sustituye todas las especies de datapacks (lo llama la recarga de datos). */
@@ -38,6 +39,7 @@ public final class EcotoneSpecies {
         for (SpeciesBinding b : bindings) m.put(b.id(), b);
         data = Map.copyOf(m);
         BY_TYPE.clear();
+        WorldVision.clearCache();
     }
 
     public static Optional<SpeciesBinding> get(EcoId id) {

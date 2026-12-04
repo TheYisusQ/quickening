@@ -45,7 +45,18 @@ public final class EcotoneCommands {
                                                 .executes(ctx -> setNeed(ctx.getSource(),
                                                         EntityArgument.getEntities(ctx, "targets"),
                                                         IdentifierArgument.getId(ctx, "need"),
-                                                        FloatArgumentType.getFloat(ctx, "value"))))))));
+                                                        FloatArgumentType.getFloat(ctx, "value")))))))
+                .then(Commands.literal("paths")
+                        .executes(ctx -> {
+                            String text = dev.ecotone.api.world.path.PathStats.summary();
+                            ctx.getSource().sendSuccess(() -> Component.literal(text), false);
+                            return 1;
+                        })
+                        .then(Commands.literal("reset").executes(ctx -> {
+                            dev.ecotone.api.world.path.PathStats.reset();
+                            ctx.getSource().sendSuccess(() -> Component.literal("Contadores de rutas a cero"), false);
+                            return 1;
+                        }))));
     }
 
     /** {@code /ecotone setneed <entidades> <necesidad> <0-1>}: fija una necesidad, para probar. */
@@ -106,6 +117,11 @@ public final class EcotoneCommands {
                     m.sense().name().toLowerCase(Locale.ROOT), m.confidence()));
         });
         if (count[0] == 0) sb.append(" nada");
+        var route = dev.ecotone.api.world.path.Navigator.routeOf(mob);
+        if (!route.isEmpty()) {
+            sb.append("\nRuta:");
+            for (var p : route) sb.append(String.format(Locale.ROOT, " (%.1f %.0f %.1f%s)", p.x(), p.y(), p.z(), p.fixed() ? "!" : ""));
+        }
         String text = sb.toString();
         source.sendSuccess(() -> Component.literal(text), false);
         return 1;

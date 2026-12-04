@@ -1,6 +1,8 @@
 package dev.ecotone.api.world;
 
 import dev.ecotone.api.core.EcoId;
+import dev.ecotone.api.path.Locomotion;
+import dev.ecotone.api.path.PathCosts;
 import dev.ecotone.api.species.SpeciesProfile;
 
 /**
@@ -11,9 +13,13 @@ import dev.ecotone.api.species.SpeciesProfile;
  * @param classifier como clasifica a las demas entidades
  * @param blocks     que bloques le interesan (agua, comida...)
  * @param senses     sentidos extra: {@link #NOISE}, {@link #LIGHT}
+ * @param locomotion como gira y se mueve (lo que falte sale de la forma del cuerpo)
+ * @param pathCosts  preferencias de camino
+ * @param vision     vision nocturna y silueta propia
  */
 public record SpeciesBinding(SpeciesProfile profile, EntityClassifier classifier, BlockClassifier blocks,
-                             java.util.Set<String> senses) {
+                             java.util.Set<String> senses, Locomotion locomotion, PathCosts pathCosts,
+                             dev.ecotone.api.species.Vision vision) {
 
     /** Sentido extra: oye los ruidos del mundo (bloques rotos, puertas, peleas, pasos al correr). */
     public static final String NOISE = "noise";
@@ -22,6 +28,11 @@ public record SpeciesBinding(SpeciesProfile profile, EntityClassifier classifier
 
     public SpeciesBinding(SpeciesProfile profile, EntityClassifier classifier, BlockClassifier blocks) {
         this(profile, classifier, blocks, java.util.Set.of());
+    }
+
+    public SpeciesBinding(SpeciesProfile profile, EntityClassifier classifier, BlockClassifier blocks,
+                          java.util.Set<String> senses) {
+        this(profile, classifier, blocks, senses, Locomotion.UNSET, PathCosts.NONE, dev.ecotone.api.species.Vision.UNSET);
     }
 
     public SpeciesBinding {

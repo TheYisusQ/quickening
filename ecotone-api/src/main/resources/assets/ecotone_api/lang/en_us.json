@@ -16,5 +16,10 @@
   "ecotone_api.configuration.taming.skeleton_horse": "Skeleton horse",
   "ecotone_api.configuration.taming.zombie_horse": "Zombie horse",
   "ecotone_api.configuration.taming.nautilus": "Nautilus",
-  "ecotone_api.configuration.taming.zombie_nautilus": "Zombie nautilus"
+  "ecotone_api.configuration.taming.zombie_nautilus": "Zombie nautilus",
+  "ecotone_api.configuration.paths": "Paths and movement",
+  "ecotone_api.configuration.paths.ecotone_paths": "Ecotone paths",
+  "ecotone_api.configuration.paths.ecotone_paths.tooltip": "On: any-angle paths, with turning, acceleration and strafing per species. Off: Minecraft paths.",
+  "ecotone_api.configuration.paths.open_trapdoors_are_holes": "Open trapdoors = hole",
+  "ecotone_api.configuration.paths.open_trapdoors_are_holes.tooltip": "On: an open trapdoor in the floor is a hole and animals walk around it. Off: like Minecraft (they step on it and fall)."
 }

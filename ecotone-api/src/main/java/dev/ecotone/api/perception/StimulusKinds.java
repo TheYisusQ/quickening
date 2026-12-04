@@ -27,6 +27,11 @@ public final class StimulusKinds {
     public static final EcoId NOISE = EcoId.of("noise");
     /** Una luz que destaca sobre la oscuridad de alrededor (una antorcha de noche). */
     public static final EcoId LIGHT = EcoId.of("light");
+    /**
+     * Algo que ha visto pero no sabe que es: una figura a lo lejos o en la oscuridad. Se reconoce
+     * al mirarlo de cerca, con mas luz, o al olerlo.
+     */
+    public static final EcoId UNKNOWN = EcoId.of("unknown");
     /** Un sitio seguro para descansar o dormir. */
     public static final EcoId SHELTER = EcoId.of("shelter");
 }

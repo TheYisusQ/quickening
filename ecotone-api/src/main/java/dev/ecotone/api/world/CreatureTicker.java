@@ -221,9 +221,21 @@ public final class CreatureTicker {
             double dist = Math.sqrt(mob.distanceToSqr(other));
             Sense sense;
             float intensity;
+            WorldVision.Seen seen = WorldVision.Seen.NO;
             if (dist <= p.sightRange() * factor && mob.getSensing().hasLineOfSight(other)) {
+                seen = WorldVision.look(mob, binding, p, other, kind, dist, p.sightRange() * factor, now);
+            }
+            if (seen != WorldVision.Seen.NO) {
                 sense = Sense.SIGHT;
                 intensity = 1f - 0.7f * (float) (dist / Math.max(1f, p.sightRange() * factor));
+                if (seen == WorldVision.Seen.UNKNOWN) {
+                    // Lo ve, pero no sabe que es.
+                    brain.perceive(new Stimulus(StimulusKinds.UNKNOWN, other.getId(), sense, other.getX(), other.getY(),
+                            other.getZ(), EcoMath.clamp01(intensity * 0.8f), now));
+                    processed++;
+                    continue;
+                }
+                brain.memory().forget(StimulusKinds.UNKNOWN, other.getId());
             } else if (dist <= p.hearingRange() * factor && !other.isSteppingCarefully()) {
                 sense = Sense.HEARING;
                 intensity = 0.6f * (1f - (float) (dist / Math.max(1f, p.hearingRange() * factor)));

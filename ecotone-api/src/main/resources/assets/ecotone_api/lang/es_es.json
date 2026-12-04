@@ -16,5 +16,10 @@
   "ecotone_api.configuration.taming.skeleton_horse": "Caballo esqueleto",
   "ecotone_api.configuration.taming.zombie_horse": "Caballo zombi",
   "ecotone_api.configuration.taming.nautilus": "Nautilo",
-  "ecotone_api.configuration.taming.zombie_nautilus": "Nautilo zombi"
+  "ecotone_api.configuration.taming.zombie_nautilus": "Nautilo zombi",
+  "ecotone_api.configuration.paths": "Rutas y movimiento",
+  "ecotone_api.configuration.paths.ecotone_paths": "Rutas de Ecotone",
+  "ecotone_api.configuration.paths.ecotone_paths.tooltip": "Activado: rutas en cualquier ángulo, con giros, aceleración y andar de lado según la especie. Desactivado: las de Minecraft.",
+  "ecotone_api.configuration.paths.open_trapdoors_are_holes": "Trampillas abiertas = hueco",
+  "ecotone_api.configuration.paths.open_trapdoors_are_holes.tooltip": "Activado: una trampilla abierta en el suelo es un hueco y los animales la rodean. Desactivado: como en Minecraft (la pisan y se caen)."
 }

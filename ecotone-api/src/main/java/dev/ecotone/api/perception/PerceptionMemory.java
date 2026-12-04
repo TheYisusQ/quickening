@@ -146,6 +146,24 @@ public final class PerceptionMemory {
         }
     }
 
+    /** Confianza del recuerdo de un tipo y un origen concretos, o 0. */
+    public float confidenceOf(EcoId kind, long sourceKey, long now) {
+        for (Entry e : entries) {
+            if (e.used && e.sourceKey == sourceKey && e.kind.equals(kind)) {
+                float c = confidence(e, now);
+                return c < FORGET_THRESHOLD ? 0f : c;
+            }
+        }
+        return 0f;
+    }
+
+    /** Olvida el recuerdo de un tipo y un origen concretos. */
+    public void forget(EcoId kind, long sourceKey) {
+        for (Entry e : entries) {
+            if (e.used && e.sourceKey == sourceKey && e.kind.equals(kind)) e.used = false;
+        }
+    }
+
     /** Olvida todo lo que venga de un origen (por ejemplo, una entidad que ha muerto). */
     public void forgetSource(long sourceKey) {
         for (Entry e : entries) {

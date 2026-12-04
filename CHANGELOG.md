@@ -1,5 +1,32 @@
 # Cambios de Ecotone
 
+## 0.17.0 (4 de diciembre de 2026)
+
+Hacen falta los tres .jar de esta versión. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.
+
+**Rutas nuevas (Ecotone API)**
+- Los animales de tierra van **en línea recta en cualquier ángulo** en vez del "recto, diagonal, recto" de Minecraft, y toman las esquinas en curva.
+- **Giran a su ritmo:** cada especie tiene su velocidad de giro, andando y corriendo. Un caballo al galope traza una curva amplia; una vaca se para y gira sobre sí misma; un conejo cambia de dirección al momento.
+- **Aceleran y frenan** poco a poco, y frenan antes de una curva cerrada.
+- Los de un rebaño **se apartan un poco** unos de otros en vez de amontonarse.
+- Un comportamiento puede pedir **mirar a un sitio mientras anda hacia otro**: los humanoides andan de lado y de espaldas (más despacio) y los cuadrúpedos reculan unos pasos encarando el peligro.
+- Al perseguir, **solo recalculan la ruta si el objetivo se aleja** de donde iban; de cerca y con camino libre van directos.
+- Si se atascan, recalculan y, como último recurso, usan unos segundos la ruta de Minecraft.
+- **Trampillas abiertas:** una trampilla abierta en el suelo es un hueco y la rodean. Se puede desactivar en la configuración (`open_trapdoors_are_holes`) para que las granjas de siempre funcionen. **Aviso:** con la opción activada, las granjas que se basan en que los mobs pisen trampillas abiertas dejan de funcionar.
+- Las rutas nuevas se pueden apagar (`ecotone_paths`) y vuelve todo a como en Minecraft.
+- Rendimiento con 110 animales: 3,3 ms por tick, frente a 2,7 ms con las rutas de Minecraft.
+- De momento siguen con las de Minecraft el conejo, la araña, el strider y los que nadan o vuelan.
+
+**Vista realista (Ecotone API)**
+- **Ver algo no es saber qué es:** de lejos o con poca luz, un animal ve una figura pero no sabe si es un zombi o el granjero. La reconoce de cerca, con luz, mirándola un rato o al olerla.
+- Llevar una antorcha en la mano te delata desde lejos; ir agachado y quieto te esconde.
+- Cada especie tiene su **visión nocturna** y su **silueta** (humanoide, cuadrúpedo, pequeño…). Dos cosas con la misma silueta cuestan más de distinguir.
+- El comportamiento "ir a mirar" también se acerca despacio a las figuras que no reconoce.
+
+**Para las especies (JSON)**
+- Bloques nuevos `locomotion`, `path_costs` y `vision`. Referencia en `docs/json-movimiento-vision.md`.
+- Comandos: `/ecotone paths` (coste de las rutas) y la ruta de cada animal en `/ecotone inspect`.
+
 ## 0.16.1 (4 de diciembre de 2026)
 
 Hacen falta los tres .jar de esta versión. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.

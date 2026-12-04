@@ -1,5 +1,6 @@
 package dev.ecotone.api.world.behavior;
 
+import dev.ecotone.api.world.path.Navigator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -26,7 +27,9 @@ import java.util.WeakHashMap;
  *
  * <ul>
  *   <li>Elige destinos al azar segun si va por tierra, nadando o volando.</li>
- *   <li>Casi todos se mueven con rutas (la navegacion de Minecraft).</li>
+ *   <li>Los de tierra usan las rutas de Ecotone ({@link Navigator}): en cualquier angulo, con
+ *       giros, aceleracion y andar de lado segun la especie. Se pueden apagar en la configuracion.</li>
+ *   <li>Los demas usan la navegacion de Minecraft.</li>
  *   <li>El calamar no tiene rutas: se empuja solo con un vector, y Ecotone se lo apunta.</li>
  *   <li>El murcielago tampoco: Ecotone lo hace volar hacia su destino tick a tick
  *       ({@link #tickFlight}), con el mismo vuelo nervioso que en Minecraft.</li>
@@ -58,6 +61,7 @@ public final class Movement {
             if (mob instanceof Bat bat) bat.setResting(false);
             return true;
         }
+        if (Navigator.handles(mob)) return Navigator.moveTo(mob, x, y, z, speed);
         return mob.getNavigation().moveTo(x, y, z, speed);
     }
 
@@ -65,6 +69,8 @@ public final class Movement {
     public static void follow(Mob mob, Entity target, double speed) {
         if (hasNoPaths(mob)) {
             moveTo(mob, target.getX(), target.getY(), target.getZ(), speed);
+        } else if (Navigator.handles(mob)) {
+            Navigator.follow(mob, target, speed);
         } else {
             mob.getNavigation().moveTo(target, speed);
         }
@@ -74,6 +80,7 @@ public final class Movement {
     public static void stop(Mob mob) {
         TARGETS.remove(mob);
         if (mob instanceof Squid squid) squid.movementVector = Vec3.ZERO;
+        Navigator.stop(mob);
         mob.getNavigation().stop();
     }
 
@@ -85,7 +92,29 @@ public final class Movement {
             if (mob instanceof Squid squid && !squid.hasMovementVector()) return true;
             return mob.position().distanceToSqr(target) < 4.0;
         }
+        if (Navigator.handles(mob)) return Navigator.isDone(mob);
         return mob.getNavigation().isDone();
+    }
+
+    /**
+     * Encarar una entidad mientras se mueve: el cuerpo la mira y, si la especie puede, anda de lado
+     * o de espaldas en vez de darle la espalda. Tambien gira la cabeza. Hay que renovarlo mientras
+     * se quiera (dura unos 2 segundos).
+     */
+    public static void face(Mob mob, Entity target) {
+        mob.getLookControl().setLookAt(target, 30f, 30f);
+        if (Navigator.handles(mob)) Navigator.face(mob, target);
+    }
+
+    /** Encarar un punto mientras se mueve (igual que {@link #face(Mob, Entity)}). */
+    public static void face(Mob mob, Vec3 point) {
+        mob.getLookControl().setLookAt(point.x, point.y, point.z);
+        if (Navigator.handles(mob)) Navigator.face(mob, point);
+    }
+
+    /** Dejar de encarar: vuelve a mirar hacia donde va. */
+    public static void stopFacing(Mob mob) {
+        Navigator.stopFacing(mob);
     }
 
     public static Kind kindOf(Mob mob) {

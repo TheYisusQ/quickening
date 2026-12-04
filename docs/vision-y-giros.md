@@ -1,6 +1,8 @@
 # Visión realista y giros progresivos
 
-Evaluación de dos ideas del autor (4 de diciembre de 2026) que afectan a **todos** los mobs, no solo a los hostiles. Solo diseño: no hay nada implementado.
+Evaluación de dos ideas del autor (4 de diciembre de 2026) que afectan a **todos** los mobs, no solo a los hostiles.
+
+**Estado:** implementado en la 0.17.0 (vista en dos pasos, visión nocturna, siluetas, giros, aceleración, andar de lado y de espaldas). Campos del JSON y números: [json-movimiento-vision.md](json-movimiento-vision.md). Pendiente: que la cabeza de mob puesta cambie la silueta, y las animaciones de paso lateral y hacia atrás.
 
 ## 1. Visión realista: ver algo no es saber qué es
 

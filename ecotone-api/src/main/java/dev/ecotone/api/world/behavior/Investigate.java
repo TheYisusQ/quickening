@@ -11,7 +11,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.Optional;
 
 /**
- * Ir a mirar: va hasta el ruido o la luz mas fuerte que recuerda. Si es una luz, al llegar se acerca
+ * Ir a mirar: va hasta el ruido, la luz o la figura sin reconocer mas fuerte que recuerda. Si es una luz, al llegar se acerca
  * a lo mas brillante de alrededor (la antorcha). Despues se queda un momento mirando a los lados y
  * lo olvida.
  */
@@ -22,7 +22,8 @@ public final class Investigate implements ActionBehavior {
     public Status tick(Mob mob, EcoBrain brain, long now, float seconds) {
         Optional<PerceptionMemory.Memory> noise = brain.memory().strongest(StimulusKinds.NOISE, now);
         Optional<PerceptionMemory.Memory> light = brain.memory().strongest(StimulusKinds.LIGHT, now);
-        PerceptionMemory.Memory target = pick(noise, light);
+        Optional<PerceptionMemory.Memory> unknown = brain.memory().strongest(StimulusKinds.UNKNOWN, now);
+        PerceptionMemory.Memory target = pick(pick(noise, light), unknown);
         if (target == null) return Status.FAILURE;
         long t = brain.actionTimer();
         if (t > 0L) {
@@ -37,16 +38,25 @@ public final class Investigate implements ActionBehavior {
         }
         BlockPos at = BlockPos.containing(target.x(), target.y(), target.z());
         if (StimulusKinds.LIGHT.equals(target.kind())) at = brightestNear(mob, at, 4);
+        // Una figura que no reconoce: se acerca despacio mirandola.
+        if (StimulusKinds.UNKNOWN.equals(target.kind())) {
+            mob.getLookControl().setLookAt(target.x(), target.y() + 1.0, target.z());
+        }
         if (mob.position().distanceToSqr(Vec3.atBottomCenterOf(at)) < 2.5 * 2.5) {
             Movement.stop(mob);
             brain.setActionTimer(now + LOOK_TICKS);
             return Status.RUNNING;
         }
-        if (Movement.isDone(mob) && !Movement.moveTo(mob, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 1.0)) {
+        if (Movement.isDone(mob) && !Movement.moveTo(mob, at.getX() + 0.5, at.getY(), at.getZ() + 0.5,
+                StimulusKinds.UNKNOWN.equals(target.kind()) ? 0.7 : 1.0)) {
             brain.memory().forgetSource(target.sourceKey());
             return Status.FAILURE;
         }
         return Status.RUNNING;
+    }
+
+    private static PerceptionMemory.Memory pick(PerceptionMemory.Memory a, Optional<PerceptionMemory.Memory> b) {
+        return pick(Optional.ofNullable(a), b);
     }
 
     private static PerceptionMemory.Memory pick(Optional<PerceptionMemory.Memory> a, Optional<PerceptionMemory.Memory> b) {

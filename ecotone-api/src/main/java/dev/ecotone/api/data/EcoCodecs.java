@@ -8,6 +8,8 @@ import dev.ecotone.api.core.EcoId;
 import dev.ecotone.api.decision.ActionDefinition;
 import dev.ecotone.api.decision.Consideration;
 import dev.ecotone.api.decision.ResponseCurve;
+import dev.ecotone.api.path.Locomotion;
+import dev.ecotone.api.path.PathCosts;
 import dev.ecotone.api.species.PerceptionProfile;
 import dev.ecotone.api.species.SocialMode;
 
@@ -81,4 +83,32 @@ public final class EcoCodecs {
             new PerceptionProfile(sight, fov, hearing, smell, memory, half, threat < 0f ? half : threat)));
 
     public static final Codec<SocialMode> SOCIAL = lowerEnum(SocialMode.class);
+
+    /** Bloque "locomotion": lo que no se ponga sale de la forma del cuerpo. */
+    public static final Codec<Locomotion> LOCOMOTION = RecordCodecBuilder.create(i -> i.group(
+            Codec.FLOAT.optionalFieldOf("turn_rate", -1f).forGetter(Locomotion::turnRate),
+            Codec.FLOAT.optionalFieldOf("turn_rate_sprint", -1f).forGetter(Locomotion::turnRateSprint),
+            Codec.FLOAT.optionalFieldOf("acceleration", -1f).forGetter(Locomotion::acceleration),
+            Codec.BOOL.optionalFieldOf("pivot_when_stopped").forGetter(l -> l.pivotWhenStopped() < 0
+                    ? java.util.Optional.empty() : java.util.Optional.of(l.pivots())),
+            Codec.FLOAT.optionalFieldOf("strafe_speed", -1f).forGetter(Locomotion::strafeSpeed),
+            Codec.FLOAT.optionalFieldOf("backward_speed", -1f).forGetter(Locomotion::backwardSpeed),
+            Codec.FLOAT.optionalFieldOf("backward_max_distance", -1f).forGetter(Locomotion::backwardMaxDistance),
+            Codec.FLOAT.optionalFieldOf("separation", -1f).forGetter(Locomotion::separation)
+    ).apply(i, (turn, sprint, accel, pivot, strafe, back, backMax, sep) ->
+            new Locomotion(turn, sprint, accel, pivot.map(b -> b ? 1 : 0).orElse(-1), strafe, back, backMax, sep)));
+
+    /** Bloque "vision": vision nocturna y silueta propia. */
+    public static final Codec<dev.ecotone.api.species.Vision> VISION = RecordCodecBuilder.create(i -> i.group(
+            Codec.FLOAT.optionalFieldOf("night_vision", -1f).forGetter(dev.ecotone.api.species.Vision::nightVision),
+            Codec.STRING.optionalFieldOf("silhouette", "").forGetter(dev.ecotone.api.species.Vision::silhouette)
+    ).apply(i, dev.ecotone.api.species.Vision::new));
+
+    /** Bloque "path_costs": preferencias de camino de la especie. */
+    public static final Codec<PathCosts> PATH_COSTS = RecordCodecBuilder.create(i -> i.group(
+            Codec.unboundedMap(Codec.STRING, Codec.FLOAT).optionalFieldOf("blocks", java.util.Map.of()).forGetter(PathCosts::blocks),
+            Codec.FLOAT.optionalFieldOf("default", 0f).forGetter(PathCosts::defaultCost),
+            Codec.FLOAT.optionalFieldOf("open_sky", 0f).forGetter(PathCosts::openSky),
+            Codec.FLOAT.optionalFieldOf("threats", 0f).forGetter(PathCosts::threats)
+    ).apply(i, PathCosts::new));
 }
