@@ -1,5 +1,15 @@
 # Cambios de Ecotone
 
+## 0.19.0 (4 de diciembre de 2026)
+
+Hacen falta los tres .jar de esta versión. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.
+
+**Ecotone: Wildlife**
+- **Huida en zigzag:** el conejo, la gallina, la rana y la lepisma huyen rectos mientras el peligro está lejos; a menos de 8 bloques quiebran a un lado y a otro. El lobo se pasa de largo y falla bocados. El conejo, mientras no esté agotado, huye saltando seguido, como en Minecraft cuando escapa.
+- **Recular encarando:** la vaca, la oveja, el cerdo, la cabra, las llamas, el hoglin, el lobo, el zorro, el gato y otros no le dan la espalda a una amenaza lejana: retroceden despacio unos pasos de espaldas mirándola, se paran a mirar y vuelven a retroceder. Si se acerca demasiado (de 4 a 10 bloques, según lo valiente que sea cada uno), se dan la vuelta y corren. Caballos, burros y mulas siguen huyendo a la carrera.
+- **La cabra coge carrerilla:** si quien la molesta está a menos de 4 bloques, recula encarándolo, baja la cabeza y embiste.
+- **Rebaños en fila suelta:** las ovejas, vacas y demás animales de rebaño siguen al líder cada uno en su hueco detrás de él, en vez de dispersarse o amontonarse en un punto.
+
 ## 0.18.0 (4 de diciembre de 2026)
 
 Hacen falta los tres .jar de esta versión. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.

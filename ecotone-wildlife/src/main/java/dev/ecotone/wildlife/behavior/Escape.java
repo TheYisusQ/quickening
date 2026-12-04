@@ -11,8 +11,12 @@ import dev.ecotone.api.world.behavior.ActionBehavior;
 import dev.ecotone.api.world.behavior.Behaviors;
 import dev.ecotone.api.world.behavior.Movement;
 import dev.ecotone.wildlife.EcotoneWildlifeMod;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.util.GoalUtils;
+import net.minecraft.world.entity.animal.rabbit.Rabbit;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Optional;
@@ -49,15 +53,71 @@ public final class Escape {
         return 1.6 - 0.6 * brain.needs().get(Needs.FATIGUE);
     }
 
+    /**
+     * Velocidad de huida en zigzag. El conejo de Minecraft solo salta seguido a partir de 2.2 (por
+     * debajo espera medio segundo entre salto y salto, como cuando pasea): descansado huye a 2.2 y,
+     * agotado, vuelve a los saltos lentos y se le puede alcanzar.
+     */
+    private static double zigzagSpeed(Mob mob, EcoBrain brain) {
+        if (mob instanceof Rabbit) return brain.needs().get(Needs.FATIGUE) < 0.5f ? Rabbit.FLEE_SPEED_MOD : 1.4;
+        return fleeSpeed(brain);
+    }
+
     private static Optional<PerceptionMemory.Memory> threat(EcoBrain brain, long now) {
         return brain.memory().strongest(StimulusKinds.THREAT, now);
     }
 
-    /** Un sitio a unos {@code dist} bloques en la direccion {@code dir} (horizontal, normalizada). */
-    private static Vec3 toward(Mob mob, Vec3 dir, int dist) {
-        // awayFrom busca un sitio pisable alejado de un punto: le damos uno a nuestra espalda.
-        Vec3 behind = mob.position().subtract(dir.scale(4));
-        return Movement.awayFrom(mob, dist, behind);
+    /**
+     * Hasta donde se puede correr en linea recta en la direccion {@code dir} (horizontal,
+     * normalizada), como mucho {@code max} bloques: avanza bloque a bloque subiendo o bajando uno
+     * como mucho y se para ante una pared, agua o un sitio peligroso. Null si no llega a 3 bloques.
+     * (Los sitios al azar de Minecraft se desvian hasta 90 grados, demasiado para un quiebro.)
+     */
+    private static Vec3 runToward(Mob mob, Vec3 dir, int max) {
+        if (!(mob instanceof PathfinderMob pm)) return null;
+        BlockPos last = null;
+        int y = pm.getBlockY();
+        int steps = 0;
+        for (int i = 1; i <= max; i++) {
+            double x = pm.getX() + dir.x * i, z = pm.getZ() + dir.z * i;
+            BlockPos found = null;
+            for (int dy : new int[] {0, 1, -1}) {
+                BlockPos p = BlockPos.containing(x, y + dy, z);
+                if (standable(pm, p)) { found = p; break; }
+            }
+            if (found == null) break;
+            last = found;
+            y = found.getY();
+            steps = i;
+        }
+        return steps < 3 ? null : Vec3.atBottomCenterOf(last);
+    }
+
+    /**
+     * Un sitio a unos {@code dist} bloques justo detras, alejandose de {@code from} en linea recta
+     * (o algo torcido si detras hay pared), para recular de espaldas: los animales que no saben
+     * andar de lado solo avanzan bien hacia atras. Null si no hay sitio.
+     */
+    static Vec3 straightBack(Mob mob, Vec3 from, int dist) {
+        Vec3 dir = new Vec3(mob.getX() - from.x, 0, mob.getZ() - from.z);
+        if (dir.lengthSqr() < 1.0E-4) return null;
+        dir = dir.normalize();
+        Vec3 back = runToward(mob, dir, dist);
+        if (back == null) back = runToward(mob, rotate(dir, 40), dist);
+        if (back == null) back = runToward(mob, rotate(dir, -40), dist);
+        return back;
+    }
+
+    private static boolean standable(PathfinderMob pm, BlockPos p) {
+        if (GoalUtils.isOutsideLimits(p, pm) || GoalUtils.isSolid(pm, p)) return false;
+        if (pm.getBbHeight() > 1f && GoalUtils.isSolid(pm, p.above())) return false;
+        return !GoalUtils.isNotStable(pm.getNavigation(), p) && !GoalUtils.isWater(pm, p) && !GoalUtils.hasMalus(pm, p);
+    }
+
+    /** {@code dir} girada {@code degrees} grados en horizontal. */
+    private static Vec3 rotate(Vec3 dir, double degrees) {
+        double a = Math.toRadians(degrees), cos = Math.cos(a), sin = Math.sin(a);
+        return new Vec3(dir.x * cos - dir.z * sin, 0, dir.x * sin + dir.z * cos);
     }
 
     /** Huida en zigzag: lejos del peligro va recto; cerca, quiebra a un lado y a otro. */
@@ -78,8 +138,10 @@ public final class Escape {
 
             if (d2 > CLOSE * CLOSE) {
                 if (Movement.isDone(mob)) {
-                    Vec3 away = Movement.awayFrom(mob, 16, from);
-                    if (away != null) Movement.moveTo(mob, away.x, away.y, away.z, fleeSpeed(brain));
+                    Vec3 dir = new Vec3(mob.getX() - from.x, 0, mob.getZ() - from.z);
+                    Vec3 away = dir.lengthSqr() < 1.0E-4 ? null : runToward(mob, dir.normalize(), 12);
+                    if (away == null) away = Movement.awayFrom(mob, 16, from);
+                    if (away != null) Movement.moveTo(mob, away.x, away.y, away.z, zigzagSpeed(mob, brain));
                 }
                 return Status.RUNNING;
             }
@@ -91,11 +153,18 @@ public final class Escape {
                 away = away.normalize();
                 // El lado se alterna con el temporizador: par a la izquierda, impar a la derecha.
                 boolean left = (brain.actionTimer() / 2) % 2 == 0;
-                double angle = Math.toRadians(35 + mob.getRandom().nextInt(36)) * (left ? 1 : -1);
-                double cos = Math.cos(angle), sin = Math.sin(angle);
-                Vec3 dir = new Vec3(away.x * cos - away.z * sin, 0, away.x * sin + away.z * cos);
-                Vec3 target = toward(mob, dir, 7);
-                if (target != null) Movement.moveTo(mob, target.x, target.y, target.z, fleeSpeed(brain));
+                double angle = 35 + mob.getRandom().nextInt(36);
+                // Si por ese lado hay pared, prueba el otro; si tambien, quiebra mas abierto
+                // (acorralado contra una pared, corre pegado a ella).
+                Vec3 target = runToward(mob, rotate(away, left ? angle : -angle), 7);
+                if (target == null) {
+                    target = runToward(mob, rotate(away, left ? -angle : angle), 7);
+                    if (target != null) left = !left;
+                }
+                if (target == null) target = runToward(mob, rotate(away, left ? 110 : -110), 7);
+                if (target == null) target = runToward(mob, rotate(away, left ? -110 : 110), 7);
+                if (target == null) target = Movement.awayFrom(mob, 7, from);
+                if (target != null) Movement.moveTo(mob, target.x, target.y, target.z, zigzagSpeed(mob, brain));
                 long next = now + MIN_TICKS + mob.getRandom().nextInt((int) (MAX_TICKS - MIN_TICKS + 1));
                 // Guarda el lado en el bit 1 del temporizador para alternar la proxima vez.
                 next = (next & ~2L) | (left ? 2L : 0L);
@@ -113,6 +182,11 @@ public final class Escape {
      */
     public static final class Retreat implements ActionBehavior {
         private static final long REPATH_TICKS = 30;
+        /** Bloques que recula de una vez y pausa entre una vez y otra. */
+        private static final int BACK_STEP = 3;
+        private static final long PAUSE_TICKS = 50;
+        /** Marca en el temporizador: esta reculando. */
+        private static final long MOVING = Long.MAX_VALUE;
 
         @Override
         public Status tick(Mob mob, EcoBrain brain, long now, float seconds) {
@@ -129,22 +203,46 @@ public final class Escape {
                 // Demasiado cerca: media vuelta y a correr.
                 brain.needs().add(Needs.FATIGUE, seconds / 60f);
                 Movement.stopFacing(mob);
-                if (Movement.isDone(mob) || now >= brain.actionTimer()) {
+                long timer = brain.actionTimer();
+                // Mientras corre, el temporizador va en negativo para distinguirlo de recular.
+                if (Movement.isDone(mob) || timer >= 0 || now >= -timer) {
                     Vec3 away = Movement.awayFrom(mob, 16, from);
                     if (away != null) Movement.moveTo(mob, away.x, away.y, away.z, fleeSpeed(brain));
-                    brain.setActionTimer(now + REPATH_TICKS);
+                    brain.setActionTimer(-(now + REPATH_TICKS));
                 }
                 return Status.RUNNING;
             }
             // A distancia: lo encara y se aparta despacio.
             brain.needs().add(Needs.FATIGUE, seconds / 200f);
+            // Si viene de correr, acaba la carrera antes de volver a encararlo.
+            if (brain.actionTimer() < 0) {
+                if (!Movement.isDone(mob)) return Status.RUNNING;
+                brain.setActionTimer(0);
+            }
             Entity source = mob.level().getEntity((int) t.get().sourceKey());
             if (source != null && source.isAlive()) Movement.face(mob, source);
             else Movement.face(mob, from.add(0, 1, 0));
-            if (Movement.isDone(mob) || now >= brain.actionTimer()) {
-                Vec3 away = Movement.awayFrom(mob, 5, from);
-                if (away != null) Movement.moveTo(mob, away.x, away.y, away.z, 0.8);
-                brain.setActionTimer(now + REPATH_TICKS);
+            // Recula unos pasos en linea recta (de espaldas solo avanza bien hacia atras: de lado no
+            // sabe), se para a mirarlo y vuelve a recular. La pausa deja que se le pase el limite
+            // de pasos seguidos de espaldas de su especie (backward_max_distance).
+            // Lo que estuviera haciendo antes (pastar, pasear) se corta en seco.
+            if (brain.actionTimer() == 0L && !Movement.isDone(mob)) Movement.stop(mob);
+            if (!Movement.isDone(mob)) return Status.RUNNING;
+            if (brain.actionTimer() == MOVING) {
+                brain.setActionTimer(now + PAUSE_TICKS);
+                return Status.RUNNING;
+            }
+            if (now < brain.actionTimer()) return Status.RUNNING;
+            Vec3 back = straightBack(mob, from, BACK_STEP);
+            if (back != null && Movement.moveTo(mob, back.x, back.y, back.z, 1.0)) {
+                // Un tick sin encarar al arrancar: el motor cuenta los pasos de espaldas seguidos
+                // y solo pone la cuenta a cero cuando anda sin encarar; sin esto, la segunda tanda
+                // ya pasaria del limite y se daria la vuelta a medio camino.
+                Movement.stopFacing(mob);
+                brain.setActionTimer(MOVING);
+            } else {
+                // Acorralado de espaldas: se queda plantado encarandolo.
+                brain.setActionTimer(now + PAUSE_TICKS);
             }
             return Status.RUNNING;
         }

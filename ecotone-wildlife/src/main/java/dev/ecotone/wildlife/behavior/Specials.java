@@ -143,8 +143,8 @@ public final class Specials {
                     // Demasiado cerca para coger carrerilla: recula unos pasos encarandolo.
                     Movement.face(mob, target);
                     if (Movement.isDone(mob)) {
-                        Vec3 away = Movement.awayFrom(mob, 4, target.position());
-                        if (away != null) Movement.moveTo(mob, away.x, away.y, away.z, 0.7);
+                        Vec3 away = Escape.straightBack(mob, target.position(), 4);
+                        if (away != null) Movement.moveTo(mob, away.x, away.y, away.z, 1.0);
                     }
                     return Status.RUNNING;
                 }

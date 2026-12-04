@@ -90,11 +90,18 @@ R1 entregada en la 0.18.0.
 
 ## 7 bis. Estado de R2 (4 de diciembre)
 
-Programado, pendiente de compilar y probar:
+Probado en servidor y entregado en la 0.19.0:
 - **Huida en zigzag** (`ecotone_wildlife:flee_zigzag`): conejo, gallina, rana y lepisma. Lejos del peligro van rectas; a menos de 8 bloques quiebran a un lado y a otro (35-70°) cada medio segundo o un segundo.
 - **Recular encarando** (`ecotone_wildlife:retreat`): vaca, champiñaca, oveja, cerdo, cabra, llamas, panda, hoglin, lobo, zorro, gato, ocelote, camello, sniffer y tortuga. Con la amenaza a distancia la miran y se apartan despacio; si se acerca a menos de su distancia de pánico (de 4 a 10 bloques según lo valiente que sea), se dan la vuelta y corren. Caballos, burros y mulas siguen huyendo a la carrera.
 - **La cabra coge carrerilla:** si quien la molesta está a menos de 4 bloques, recula encarándolo antes de embestir.
 - **Rebaños en fila suelta** (`ecotone_wildlife:trail_leader`): cada animal sigue al líder en su propio hueco detrás de él.
+
+Ajustes tras probarlo:
+- Los quiebros y el recular van en **línea recta** hacia el lado elegido (bloque a bloque, parando ante paredes o agua). Los sitios al azar de Minecraft se desvían hasta 90°: el conejo llegaba a quebrar hacia el lobo y la vaca intentaba recular de lado, cosa que no sabe hacer (`strafe_speed` 0), y no se movía.
+- El conejo huye a 2,2: por debajo, el conejo de Minecraft espera medio segundo entre salto y salto y cualquier lobo lo alcanza. Agotado vuelve a los saltos lentos.
+- Recular va **por tandas**: unos 3 bloques de espaldas, una pausa de 2,5 s mirándolo y otra vez. Si viene de correr, acaba la carrera antes de volver a encararlo.
+- La cabra recula en línea recta antes de embestir.
+- Medido: con el zigzag el lobo falla 7 de 24 bocados al conejo (antes 0); con la gallina, apenas cambia (la arena de pruebas la acorrala pronto). Un rebaño de 7 ovejas queda en un óvalo de unos 9 × 4 bloques (sin `trail_leader` se dispersaban por 28 × 20).
 
 ## 8. Etapas
 
