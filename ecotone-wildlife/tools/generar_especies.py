@@ -637,7 +637,19 @@ LOCOMOTION = {
     "horse": loco(140, 45, 1.4, True, 0.25, 2, 0.6), "donkey": loco(140, 50, 1.1, True, 0.25, 2, 0.5),
     "mule": loco(140, 50, 1.1, True, 0.25, 2, 0.5), "camel": loco(100, 40, 0.8, True, 0.2, 2, 0.6),
     "sniffer": loco(80, 30, 0.6, True, 0.2, 1, 0.6), "strider": loco(120, 50, 0.8, True, sep=0.5),
+    "axolotl": loco(300, 160, 2.5, False, 0.3, 2), "husk": {**loco(360, 200, 2.5, False, 0.5, 0), "strafe_speed": 0.7},
+    # Nadadores y voladores: aun usan la navegacion de Minecraft, pero quedan definidos para cuando
+    # el motor tenga nado y vuelo 3D.
+    "cod": loco(360, 240, 3, False, sep=0.3), "salmon": loco(360, 240, 3, False, sep=0.3),
+    "tropical_fish": loco(400, 260, 3, False, sep=0.3), "pufferfish": loco(240, 120, 1.5, False),
+    "tadpole": loco(400, 260, 3, False, sep=0.2), "squid": loco(200, 120, 1.5, False, sep=0.5),
+    "glow_squid": loco(200, 120, 1.5, False), "dolphin": loco(300, 120, 2, False, sep=0.6),
+    "nautilus": loco(120, 60, 0.8, False), "bat": loco(720, 540, 5, False, sep=0.3),
+    "parrot": loco(540, 360, 4, False, sep=0.3), "bee": loco(600, 400, 4, False, sep=0.2),
+    "allay": loco(540, 360, 4, False),
 }
+# el autor (4 de diciembre): el motor solo tiene un valor comun; cada especie de Wildlife pone el suyo.
+assert set(LOCOMOTION) >= set(species), sorted(set(species) - set(LOCOMOTION))
 
 # --- Vista con poca luz: 0 = solo ve lo iluminado, 1 = como de dia (por defecto 0,3) ---
 NIGHT_VISION = {
