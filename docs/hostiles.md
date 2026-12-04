@@ -124,7 +124,7 @@ Saqueador, vindicador, invocador (con sus vex), devastador e ilusionista. Patrul
 - **Warden:** ya es un mob de sentidos (vibraciones y olfato); se conecta a los sentidos de Ecotone sin cambiar cómo se siente al jugarlo.
 
 ### Etapa 7: Nether y End
-Piglin (trueque, oro, aversión al alma), piglin bruto, piglin zombificado (rencor de grupo, ya existe en Minecraft), hoglin y zoglin (depredador y presa de los piglins, miedo a los hongos distorsionados), ghast, blaze, esqueleto wither, endermite y shulker. Necesita su propio repaso de presión de depredadores por bioma del Nether.
+Solo los enemigos (reparto en [alcance.md](alcance.md)): piglin y piglin bruto (trueque, oro, aversión al alma; pendiente de confirmar que van aquí), piglin zombificado (rencor de grupo, ya existe en Minecraft), zoglin, ghast, blaze, esqueleto wither, cubo de magma, endermite y shulker. El hoglin y el strider van a Wildlife: el hoglin sigue siendo presa de los piglins y temiendo los hongos distorsionados, solo que lo lleva el otro mod. Necesita su propio repaso de presión de depredadores por bioma del Nether.
 
 ### Fuera del plan
 Los jefes (wither y dragón del End) siguen con su IA de Minecraft. Son combates diseñados a mano y no ganan nada con este sistema.
@@ -177,21 +177,9 @@ Piezas nuevas en Ecotone API (LGPL, reutilizables por otros mods de monstruos):
 3. **Mod nuevo para los hostiles:** el husk sale de Ecotone: Wildlife y se rehace en el nuevo mod.
 4. **Resto de hostiles**, por las etapas del apartado 8.
 
-## 14. El mod de los hostiles
+## 14. El mod de los hostiles: Ecotone: Nightfall
 
-Los hostiles van en un mod aparte de Wildlife, que queda para la fauna. Licencia GPL-3.0, como Wildlife. Necesita Ecotone API; Wildlife no es obligatorio, pero si están los dos, los animales reconocen a los hostiles como amenaza.
-
-### Nombres propuestos
-
-| Nombre | Lo bueno | Lo malo |
-| --- | --- | --- |
-| **Ecotone: Bestiary** (recomendado) | Abarca todo: no muertos, arañas, illagers, Nether y End. Suena a enciclopedia de criaturas, a juego con el estilo del proyecto. | Hay otros mods con "Bestiary" en el nombre, aunque con el prefijo Ecotone no se confunde. |
-| **Ecotone: Nightfall** | Mucha atmósfera. | Los illagers, el Nether y el End no son cosa de la noche. |
-| **Ecotone: Hostiles** | Clarísimo. | Poco evocador. |
-| **Ecotone: Dread** | Corto y con carácter. | Promete terror y no todos dan miedo (slime, bruja). |
-| **Ecotone: Menace** | Directo: amenaza. | En español suena menos natural. |
-
-Antes de fijarlo se revisa que no choque con otro mod en Modrinth y CurseForge.
+Nombre elegido por el autor el 4 de diciembre. Lleva los enemigos de las tres dimensiones; Wildlife lleva todo lo demás, incluido el Nether pasivo. "Bestiary" queda como nombre del paquete que agrupa Wildlife, Nightfall y futuros complementos. Detalle y reparto de mobs en [alcance.md](alcance.md).
 
 ## 15. Aparición (spawn): alternativas
 
@@ -207,12 +195,25 @@ Ecotone de momento solo cambia el comportamiento, no cuántos hostiles aparecen 
 
 **E. Origen con sentido.** Cada hostil aparece donde tiene lógica: no muertos donde murió algo, arañas cerca de sus nidos, creepers en zonas de vegetación… Muy interesante, pero necesita estructuras y reglas nuevas.
 
-Propuesta: **B ahora**, y **C** como evolución cuando el mod de hostiles esté maduro. D y E quedan anotadas como ideas.
+**Decidido (4 de diciembre): A por ahora**, como en Minecraft. Al autor siempre le han parecido pocos enemigos en vanilla, así que no se reduce. Más adelante, C o D.
+
+### Población persistente sin guardar cada mob
+
+Idea para D (o C+D), para que se sienta como si los hostiles vivieran siempre en el mundo sin guardarlos uno a uno:
+
+- **Población por región, no por mob.** Cada región (por ejemplo, 4×4 chunks) guarda solo unos números: cuántos hay de cada especie, cuántos han muerto hace poco y dónde se refugian (cuevas, sombras conocidas). Son unos pocos bytes por región.
+- **Materializar al acercarse.** Cuando un jugador llega a una región, se crean los mobs que le tocan, en sitios coherentes con la hora: de día en cuevas y sombras, de noche fuera. Cuando se va, los mobs vuelven a ser números. Al jugador le parece que siempre estuvieron ahí.
+- **Solo se guardan uno a uno los que importan:** los que llevan objetos que han cogido, los que tienen nombre, los que recuerdan al jugador (rencor) o los que están heridos tras una pelea con él.
+- **El tiempo pasa sin calcular nada.** Al volver a cargar una región, se calcula de golpe lo que habría pasado con el tiempo transcurrido: repoblación lenta, migración hacia regiones vecinas oscuras y bajas por el sol. Igual que las necesidades ahora, que se ponen al día cuando la criatura piensa.
+- **Compatible con la aparición de Minecraft:** se puede empezar dejando la aparición normal y usando las regiones solo para limitarla o reforzarla, y pasar poco a poco a que las regiones manden.
+
+Riesgos: que las granjas de mobs dejen de funcionar como el jugador espera, y la compatibilidad con mods que cambian la aparición. Se diseña en detalle cuando llegue su momento.
 
 ## 16. Decisiones
 
 Tomadas el 4 de diciembre: más peligrosos que en Minecraft; sombra al amanecer (salvo husk y con casco); las arañas cazan y tejen telarañas; los hostiles van en un mod aparte; los no muertos cazan a cualquier humano por oportunidad; orden de trabajo del apartado 13; rehacer el pathfinding ([rutas.md](rutas.md)).
 
+Tomadas también: el mod se llama Ecotone: Nightfall y Bestiary será el paquete (apartado 14); aparición como en Minecraft por ahora, con C o D más adelante (apartado 15).
+
 Abiertas:
-1. Nombre del mod de hostiles (apartado 14).
-2. Aparición (apartado 15).
+1. Piglin y piglin bruto: ¿Nightfall o Wildlife? ([alcance.md](alcance.md))

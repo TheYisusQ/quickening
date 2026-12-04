@@ -27,6 +27,11 @@ El mundo de Minecraft es de bloques, así que **saber si se puede pisar** sigue 
 - Se guarda en una **caché por sección de chunk** (16×16×16) que se actualiza cuando cambia un bloque. Así las búsquedas no vuelven a preguntar al mundo cada vez.
 - Cada especie añade sus costes encima: tamaño, altura de salto, si nada, si trepa y sus preferencias.
 
+#### Correcciones a la clasificación de Minecraft
+
+- **Trampillas abiertas** (El autor): Minecraft las trata como suelo firme, y por eso los mobs caminan encima de una trampilla abierta y caen. En Ecotone una trampilla abierta en el suelo es un **hueco**: el mob la rodea o, si quiere bajar, la usa como bajada. Una trampilla abierta contra una pared no estorba el paso.
+- Se irán añadiendo otros casos en que Minecraft se equivoque, con una prueba para cada uno.
+
 ### Capa 2: buscar la ruta (Theta\*)
 
 Se usa **Theta\***, una variante de A\* pensada para esto. Al avanzar, en vez de unir cada casilla solo con su vecina, comprueba si hay **línea libre** desde la casilla anterior a la anterior. Si la hay, se la salta. El resultado son tramos rectos en cualquier ángulo. El ejemplo de (6, 1) sale como **una sola línea**.
@@ -54,10 +59,10 @@ La búsqueda de rutas es lo más caro de la IA, y Theta\* hace más comprobacion
 
 - **La caché de pisables** hace muy barata cada comprobación (son bits en memoria, no consultas al mundo).
 - **Presupuesto por tick:** una búsqueda larga se reparte entre varios ticks, como ya se hace con las decisiones.
-- **Reparar en vez de rehacer:** al perseguir algo que se mueve, solo se recalcula si el objetivo se ha alejado bastante de la ruta.
+- **Área alrededor del objetivo** (idea del autor): al perseguir algo que se mueve, la ruta va a un punto junto al objetivo, y solo se recalcula cuando el objetivo sale de un área pequeña alrededor de ese punto. El área es más grande cuanto más lejos está el perseguidor (a 30 bloques da igual un par de bloques de error) y se encoge al acercarse. En el último tramo, si hay línea libre, el mob va directo hacia el objetivo sin buscar ruta. Así casi nunca se recalcula y aun así llega a su lado.
 - **Rutas largas por regiones** (más adelante): primero se busca entre secciones de chunk y luego en detalle solo en el tramo cercano.
 - **Fuera del hilo principal** (más adelante): con la caché como copia, la búsqueda podría hacerse en otro hilo. Es **el mejor candidato del proyecto para Rust**: es cálculo puro, sin Minecraft de por medio.
-- Objetivo: que el total no cueste más que ahora con el pathfinding de Minecraft, medido con la misma prueba de unos 110 animales de la 0.9.1.
+- Objetivo: se acepta que cueste más que el de Minecraft, porque hace más cosas (decidido por el autor), pero con un techo: como mucho el doble que el de Minecraft en la prueba de unos 110 animales de la 0.9.1, y sin picos que se noten. Si se pasa, se optimiza antes de seguir.
 
 ## 6. Dónde va
 
@@ -68,7 +73,8 @@ Los mobs que no controla Ecotone siguen con el pathfinding de Minecraft.
 ## 7. Riesgos
 
 - **Es un trabajo grande**: es la pieza más delicada del motor, porque si falla los mobs se quedan atascados.
-- **Casos raros de bloques** (vallas, losas, escaleras, alfombras, nieve en capas, cristal, hojas, andamios). Por eso se usa la clasificación de Minecraft en vez de una propia.
+- **Casos raros de bloques** (vallas, losas, escaleras, alfombras, nieve en capas, cristal, hojas, andamios). Por eso se usa la clasificación de Minecraft en vez de una propia, corrigiendo solo los casos en que se equivoca (ver "Correcciones" en el apartado 3).
+- **Granjas de mobs:** muchas granjas de jugadores se basan en errores de Minecraft, como las trampillas abiertas. Con Ecotone esas granjas dejarán de funcionar igual. Es coherente con mobs más listos, pero hay que avisarlo en las notas de la versión.
 - **Mobs atascados:** detector de atasco que, si no avanza, prueba a girar más rápido, recalcular o, como último recurso, la ruta de bloque a bloque.
 
 ## 8. Pasos

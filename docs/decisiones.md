@@ -4,6 +4,9 @@ Registro de lo que se ha decidido, de lo más nuevo a lo más antiguo.
 
 | Fecha | Decisión |
 | --- | --- |
+| 2026-12-04 | Rutas: una trampilla abierta en el suelo es un hueco, no suelo. Al perseguir, solo se recalcula si el objetivo sale de un área pequeña alrededor del destino. Se acepta que las rutas nuevas cuesten más que las de Minecraft, con un techo (el doble como mucho). |
+| 2026-12-04 | Aparición de hostiles como en Minecraft por ahora (no se reduce). Más adelante, población por zona o persistente, sin guardar cada mob uno a uno (idea en `hostiles.md`, apartado 15). |
+| 2026-12-04 | Mods: Ecotone: Wildlife lleva las criaturas no enemigas de las tres dimensiones (también el Nether pasivo; el End queda abierto para compatibilidad nativa con mods grandes). Ecotone: Nightfall lleva los enemigos de las tres dimensiones. Ecotone Bestiary es el paquete que agrupa Wildlife, Nightfall y futuros complementos. Ver `alcance.md`. Sustituye al "mod aparte, nombre pendiente". |
 | 2026-12-04 | Mirar y moverse van separados: los humanoides andan de lado (~70 %) y de espaldas (~50 %); los cuadrúpedos solo reculan unos bloques despacio encarando un peligro; las arañas se mueven en cualquier dirección. Ver `vision-y-giros.md`. |
 | 2026-12-04 | Orden de trabajo: primero rutas nuevas, giros progresivos y visión en dos pasos para todos los mobs; después rework de los animales; después un mod nuevo de hostiles (el husk sale de Wildlife y se rehace allí); después el resto de hostiles. |
 | 2026-12-04 | Se rehace el pathfinding: rutas en cualquier ángulo (Theta\*) y movimiento continuo, no de centro a centro de bloque. Se reutiliza la clasificación de bloques de Minecraft. Ver `rutas.md`. |
