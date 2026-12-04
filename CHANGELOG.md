@@ -1,5 +1,13 @@
 # Cambios de Ecotone
 
+## 0.16.1 (4 de diciembre de 2026)
+
+Hacen falta los tres .jar de esta versión. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.
+
+**Nuevo mod: Ecotone: Nightfall**
+- Primera versión del mod de los enemigos (Overworld, Nether y End) y los gólems. Solo es la base: carga, pero todavía no cambia ningún mob. Plan en `docs/nightfall.md`.
+- Wildlife y la API no cambian: el husk sigue en Wildlife hasta que se mude a Nightfall.
+
 ## 0.16.0 (3 de diciembre de 2026)
 
 Hacen falta los dos .jar de esta versión. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.

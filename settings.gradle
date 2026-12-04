@@ -13,3 +13,4 @@ rootProject.name = 'ecotone'
 
 include 'ecotone-api'
 include 'ecotone-wildlife'
+include 'ecotone-nightfall'

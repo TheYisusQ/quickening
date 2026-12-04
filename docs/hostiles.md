@@ -179,7 +179,7 @@ Piezas nuevas en Ecotone API (LGPL, reutilizables por otros mods de monstruos):
 
 ## 14. El mod de los hostiles: Ecotone: Nightfall
 
-Nombre elegido por el autor el 4 de diciembre. Lleva los enemigos de las tres dimensiones; Wildlife lleva todo lo demás, incluido el Nether pasivo. "Bestiary" queda como nombre del paquete que agrupa Wildlife, Nightfall y futuros complementos. Detalle y reparto de mobs en [alcance.md](alcance.md).
+Nombre elegido por el autor el 4 de diciembre. Lleva los enemigos de las tres dimensiones; Wildlife lleva todo lo demás, incluido el Nether pasivo. "Bestiary" queda como nombre del paquete que agrupa Wildlife, Nightfall y futuros complementos. Detalle y reparto de mobs en [alcance.md](alcance.md); orden de trabajo del mod en [nightfall.md](nightfall.md).
 
 ## 15. Aparición (spawn): alternativas
 

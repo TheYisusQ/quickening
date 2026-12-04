@@ -12,6 +12,7 @@ tasks.register('entregar', Copy) {
     description = 'Copia los .jar de esta version a entregas/<version>/'
     from(project(':ecotone-api').tasks.named('jar'))
     from(project(':ecotone-wildlife').tasks.named('jar'))
+    from(project(':ecotone-nightfall').tasks.named('jar'))
     from('CHANGELOG.md')
     into(entregaDir)
     def dirFile = entregaDir.asFile

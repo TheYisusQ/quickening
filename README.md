@@ -2,7 +2,7 @@
 
 Un ecotono es la zona donde se mezclan dos ecosistemas. Ecotone reemplaza la IA de las criaturas de Minecraft para que se comporten como animales de verdad. Van en manada o solas, forman cadenas alimenticias, se defienden y toleran a otras criaturas. Comen, beben, descansan, duermen, juegan y luchan. Sus animaciones reaccionan al entorno.
 
-Estado: versión 0.16.0. Ecotone: Wildlife controla los 37 animales del Overworld y el primer hostil (el husk) con un único sistema, cada uno con un instinto de peligro acorde a su entorno: comen, beben, duermen, van en grupo, cazan y huyen. Las abejas usan el sistema de feromonas de la API (rastro, alarma, hogar). La domesticación está desactivada (configurable por animal) hasta su rework.
+Estado: versión 0.16.1. Ecotone: Wildlife controla los 37 animales del Overworld y el primer hostil (el husk) con un único sistema, cada uno con un instinto de peligro acorde a su entorno: comen, beben, duermen, van en grupo, cazan y huyen. Las abejas usan el sistema de feromonas de la API (rastro, alarma, hogar). La domesticación está desactivada (configurable por animal) hasta su rework.
 
 ## Entregas
 
@@ -30,6 +30,7 @@ org.gradle.jvmargs=-Xmx2G -Djavax.net.ssl.trustStoreType=Windows-ROOT
 | --- | --- | --- | --- |
 | `ecotone-api/` | Ecotone API | El motor: percepción, necesidades, decisión, memoria, formato de datapack y API para otros mods | LGPL-3.0 |
 | `ecotone-wildlife/` | Ecotone: Wildlife | Aplica el motor a las criaturas de Minecraft | GPL-3.0 |
+| `ecotone-nightfall/` | Ecotone: Nightfall | Los enemigos de las tres dimensiones y los gólems (de momento, solo la base; plan en `docs/nightfall.md`) | GPL-3.0 |
 
 Las criaturas de otros mods tendrán compatibilidad opcional, mediante datapacks o addons. La idea es que la comunidad pueda crear sus propios addons y, con el tiempo, incluir soporte nativo para los mods más importantes.
 
