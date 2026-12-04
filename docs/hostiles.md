@@ -115,7 +115,7 @@ Ansia, ruidos, luces, gemido y horda, rompe puertas en Difícil, rodea el agua, 
 - **Pececillo de plata:** se esconde en la piedra; si uno es atacado, avisa con una llamada y salen los de alrededor (`Signals`, ya existe).
 
 ### Etapa 5: illagers
-Pueden pasar a Ecotone: Folk si se les da una estructura social (ver [alcance.md](alcance.md)).
+Pasan a Ecotone: Folk (decidido el 4 de diciembre; ver [folk.md](folk.md)). Lo de aquí queda como referencia para su diseño allí.
 Saqueador, vindicador, invocador (con sus vex), devastador e ilusionista. Patrullas con capitán, asaltos, puestos y mansiones (territorio). Seres vivos: se retiran malheridos y se reagrupan.
 
 ### Etapa 6: océano y especiales

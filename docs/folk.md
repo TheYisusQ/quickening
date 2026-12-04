@@ -2,7 +2,7 @@
 
 Documento de diseño, sin código. Recoge cómo funcionan las sociedades de humanoides dentro del sistema unificado de Ecotone: aldeanos, vendedor ambulante, piglins y piglins brutos. Es el último de los tres mods en el orden de trabajo (Wildlife, Nightfall, Folk), así que aquí se fija la idea antes de que haga falta. Las decisiones que siguen abiertas están al final.
 
-Escrito el 4 de diciembre de 2026. Reparto de mobs en [alcance.md](alcance.md).
+Escrito el 4 de diciembre de 2026. Los illagers pasan también a Folk (apartado 13). Reparto de mobs en [alcance.md](alcance.md).
 
 ## 1. Idea general
 
@@ -53,7 +53,7 @@ El oficio sigue viniendo del bloque de trabajo, como en Minecraft. Lo nuevo es q
 - **Granjero:** siembra, cosecha y lleva comida al almacén (ya lo hace a medias en Minecraft). Es el que más importa para que la aldea crezca.
 - **Pescador:** pesca en el agua cercana de verdad, con caña.
 - **Pastor:** cuida las ovejas de la aldea (las encierra de noche, las esquila) y produce lana. Las ovejas son de Wildlife: el pastor solo las guía, no cambia su IA (ver apartado 9).
-- **Carnicero:** sacrifica animales de granja cuando sobran y produce carne. Abierto a decisión (apartado 13).
+- **Carnicero:** sacrifica animales de granja de la aldea cuando sobran, sin bajar de un mínimo, y produce carne para el comercio y para alimentar al pueblo.
 - **Herrero, armero y herramientero:** fabrican con el hierro de la aldea. Si no hay hierro, no producen.
 - **Bibliotecario, cartógrafo, clérigo:** producen poco material, pero dan servicios: el bibliotecario escribe libros, el cartógrafo explora los alrededores (y así conoce los mapas que vende), el clérigo cura a los heridos.
 - **Albañil, flechero, peletero:** fabrican con lo que la aldea tiene.
@@ -64,14 +64,14 @@ Cada producción es una acción sencilla con su animación, no una simulación d
 
 ### Comercio
 
-El jugador comercia igual que ahora (misma pantalla, mismos niveles de oficio, mismas ofertas). Lo que cambia:
+El jugador comercia igual que ahora (misma pantalla, mismos niveles de oficio, mismas ofertas). Es un rework completo del comercio de Minecraft (decidido el 4 de diciembre). Lo que cambia:
 
 - **Existencias:** un aldeano solo te vende lo que la aldea tiene. Si se agota, la oferta se bloquea hasta que se produzca más (en Minecraft se bloquea por número de usos; aquí por existencias reales).
 - **Precios:** suben si escasea y bajan si sobra. Ya existe en Minecraft el ajuste por demanda; se conecta a las existencias.
 - **Reputación:** el descuento por buena reputación se mantiene, ahora compartido por toda la aldea a través de los rumores.
 - **Reabastecimiento:** en Minecraft el aldeano repone al trabajar en su bloque. Aquí repone cuando la aldea produce, que suele ser lo mismo.
 
-Riesgo: romper las granjas de comercio que muchos jugadores usan. Se compensa con que una aldea grande y bien abastecida produzca bastante, y con un ajuste en la configuración para elegir entre existencias reales y el reabastecimiento de Minecraft.
+Riesgo: romper las granjas de comercio que muchos jugadores usan. Se compensa con que una aldea grande y bien abastecida produzca bastante.
 
 ### Familia y crecimiento
 
@@ -87,13 +87,13 @@ En Minecraft se reproducen si hay camas libres y comida. Se mantiene, explicado 
 
 ### Aldeanos de otros biomas
 
-Los tipos por bioma (desierto, nieve, pantano, sabana, taiga, jungla) solo cambian el aspecto en Minecraft. Se podría hacer que cambien también costumbres (los del desierto buscan sombra a mediodía, los de nieve se quedan más dentro). Abierto a decisión (apartado 13).
+Los tipos por bioma (desierto, nieve, pantano, sabana, taiga, jungla) solo cambian el aspecto en Minecraft. Se podría hacer que cambien también costumbres (los del desierto buscan sombra a mediodía, los de nieve se quedan más dentro). Decidido: sí, en el rework completo de las aldeas, más adelante.
 
 ## 4. Existencias de la aldea: sin inventarios reales
 
 Guardar cada objeto que produce un aldeano sería caro y llenaría cofres. En su lugar, la comunidad guarda **unos pocos números por categoría** (comida, lana, hierro, herramientas, libros, papel, esmeraldas…). Producir suma, comerciar y comer resta. El tiempo pasa sin calcular: al cargar la aldea se calcula de golpe lo que se habría producido mientras nadie miraba, como ya se hace con las necesidades.
 
-Opcional: un **almacén visible** (un cofre o un barril de la aldea) donde se ven parte de las existencias. Si el jugador lo saquea, la aldea lo nota (baja la reputación y hay menos que vender). Abierto a decisión.
+Opcional: un **almacén visible** (un cofre o un barril de la aldea) donde se ven parte de las existencias. Si el jugador lo saquea, la aldea lo nota (baja la reputación y hay menos que vender). Decidido: sí, en el rework completo de las aldeas, más adelante.
 
 ## 5. Vendedor ambulante
 
@@ -142,6 +142,18 @@ Se convierten en piglins zombificados como en Minecraft. Mientras tanto, temen e
 - **No comercia ni se deja distraer por el oro**, como en Minecraft.
 - **Manda:** cuando un bruto da la alerta (gruñido, `Signals.alarm`), los piglins cercanos acuden. Si mueren todos los brutos de un bastión, los piglins se vuelven más prudentes.
 - **No reaparece:** en Minecraft solo se generan con el bastión. Se respeta.
+
+## 7 bis. Illagers (clan)
+
+Pasan a Folk desde Nightfall (decidido el 4 de diciembre). Son una sociedad enemiga del jugador y de los aldeanos, no una horda: tienen casa, jerarquía y objetivos.
+
+- **La comunidad es el clan.** Sede en la mansión; los puestos de saqueadores son bases avanzadas. Existencias: botín, comida y prisioneros (el gólem enjaulado y los allays, según su reparto).
+- **Jerarquía:** el invocador manda; los vindicadores son guardias; los saqueadores exploran y cazan; el ilusionista apoya; el devastador es la bestia de guerra del clan.
+- **Patrullas:** partidas de caza con capitán (el del estandarte) que salen de un puesto, roban o cazan y vuelven con lo que consiguen. Si muere el capitán, el grupo duda y puede dispersarse.
+- **Asaltos:** siguen siendo los de Minecraft (oleadas, campana, Héroe de la aldea), pero cada illager decide con Ecotone dentro del asalto, como se describe en [hostiles.md](hostiles.md) (apartados 6 y 8).
+- **Seres vivos:** se retiran malheridos y se reagrupan; contra no muertos se defienden en grupo (hostiles.md, apartado 5 bis).
+- **Rencor colectivo:** el clan recuerda a quien ataca sus puestos.
+- Sin Folk instalado, illagers y asaltos usan la IA de Minecraft.
 
 ## 8. Relación con el jugador
 
@@ -202,17 +214,22 @@ No se asume dónde van. Se listan porque afectan a Folk:
 - **Gato:** aparece en las aldeas y espanta creepers y phantoms. Es un animal (Wildlife), pero su relación con la aldea toca Folk.
 - **Llamas del vendedor:** son llamas (Wildlife), pero forman parte de la caravana del vendedor.
 - **Allay:** criatura fantástica, prisionera en los puestos de saqueadores y que reparte objetos al jugador.
-- **Vex:** lo invoca el invocador; va donde vayan los illagers.
+- **Vex:** lo invoca el invocador, que ahora está en Folk.
 
-## 13. Decisiones abiertas
+## 13. Decisiones
 
-1. **Illagers en Folk o en Nightfall.** Propuesta: darles el clan descrito en [alcance.md](alcance.md) (invocador al mando, vindicadores de guardia, saqueadores exploradores, mansión como sede, puestos como bases con prisioneros, patrullas que vuelven a casa con lo que consiguen) y pasarlos a Folk. Usarían la misma comunidad que aldeanos y piglins, que es lo caro de hacer; tenerla en un solo mod ahorra trabajo. A cambio, Nightfall se quedaría sin asaltos propios y dependería de Folk para ellos (o el asalto se haría con la IA de Minecraft si Folk no está).
-2. **Existencias reales o reabastecimiento de Minecraft** en el comercio. Propuesta: existencias reales por defecto, con opción en la configuración para volver al de Minecraft.
-3. **Almacén visible** de la aldea (un cofre o barril que se puede saquear). Propuesta: sí, pero más adelante, en una segunda fase.
-4. **El carnicero sacrifica animales de la aldea** cuando sobran. Propuesta: sí, solo animales de granja de la aldea y sin bajar de un mínimo.
-5. **Costumbres por bioma** en los aldeanos (sombra a mediodía en el desierto, más tiempo dentro en la nieve). Propuesta: sí, pocas y sencillas.
-6. **Comercio entre aldeas** a través del vendedor ambulante. Propuesta: sí; es barato porque solo mueve números entre comunidades.
-7. **Reparto de los mobs del apartado 12.**
+Tomadas por el autor el 4 de diciembre:
+
+1. **Los illagers pasan a Folk** (saqueador, vindicador, invocador, devastador e ilusionista). Se les da el clan descrito en [alcance.md](alcance.md): el invocador manda, los vindicadores son guardias, los saqueadores exploran y cazan, la mansión es la sede, los puestos son bases con prisioneros y las patrullas vuelven a casa con lo que consiguen. Usan la misma comunidad que aldeanos y piglins. Si Folk no está instalado, los illagers y los asaltos siguen con la IA de Minecraft.
+2. **Existencias reales en el comercio.** Es un rework completo del comercio de Minecraft, no un ajuste encima.
+3. **Almacén visible:** sí, más adelante, dentro de un rework completo de las aldeas.
+4. **El carnicero sacrifica animales de granja que sobran,** para las existencias del comercio y para alimentar al pueblo.
+5. **Costumbres por bioma:** sí, también en el rework completo de las aldeas.
+6. **Comercio entre aldeas** a través del vendedor ambulante: sí.
+
+Abierta:
+
+7. **Reparto de los mobs del apartado 12.** El autor lo decide en el chat general del proyecto.
 
 ## 14. Orden de trabajo propuesto
 
@@ -223,6 +240,6 @@ Cuando lleguen Wildlife y Nightfall a su punto:
 3. **Comercio** con existencias reales.
 4. **Vendedor ambulante.**
 5. **Piglins y piglins brutos.**
-6. **Illagers**, si se decide pasarlos a Folk.
+6. **Illagers:** clan, mansión, puestos, patrullas y asaltos.
 
 Antes de programar se confirma con el registro de entidades y los oficios de Minecraft 26.3, por si alguna versión reciente añadió o quitó algo.

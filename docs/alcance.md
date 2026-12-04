@@ -9,7 +9,7 @@ Decidido por el autor el 4 de diciembre de 2026. Sustituye a lo que decían ante
 | **Ecotone API** | El motor. Lo necesitan todos los demás. | LGPL-3.0 |
 | **Ecotone: Wildlife** | Los animales de las tres dimensiones, incluidos los del Nether. También los que pueden ser agresivos pero son animales (oso polar, lobo, abeja, hoglin…). | GPL-3.0 |
 | **Ecotone: Nightfall** | Los enemigos de las tres dimensiones, más los gólems. | GPL-3.0 |
-| **Ecotone: Folk** | Los pueblos con sociedad: aldeanos y piglins. Los illagers podrían pasar aquí más adelante. | GPL-3.0 |
+| **Ecotone: Folk** | Los pueblos con sociedad: aldeanos, piglins e illagers. | GPL-3.0 |
 | **Ecotone: Bosses** (futuro) | Los jefes: wither, dragón del End, warden y guardián anciano. Se hará después de terminar Wildlife, Nightfall y Folk. | GPL-3.0 |
 | **Ecotone Bestiary** | Paquete que trae Wildlife, Nightfall, Folk, Bosses y futuros complementos en un solo archivo. | — |
 
@@ -29,7 +29,7 @@ Decidido por el autor el 4 de diciembre. Para los pueblos que viven en sociedad:
 
 - **Aldeanos** y **vendedor ambulante**.
 - **Piglins** y **piglins brutos.** El bruto no parece social, pero es el guardián de los bastiones: forma parte de la sociedad piglin.
-- **Illagers** (saqueador, vindicador, invocador, ilusionista; y sus vex y devastadores): siguen en Nightfall, pero **pueden pasar a Folk** si se les da una estructura social. Ahora se comportan casi como zombis organizados. Idea de estructura: un clan con jerarquía (el invocador manda, los vindicadores son guardias y los saqueadores, exploradores y cazadores), la mansión como sede, los puestos como bases avanzadas con prisioneros (el gólem enjaulado, los allays) y las patrullas como partidas de caza que vuelven a su base con lo que consiguen.
+- **Illagers** (saqueador, vindicador, invocador, ilusionista y devastador; el vex está pendiente de reparto): **pasan a Folk** (decidido por el autor el 4 de diciembre) con una estructura social. Ahora se comportan casi como zombis organizados. Estructura: un clan con jerarquía (el invocador manda, los vindicadores son guardias y los saqueadores, exploradores y cazadores), la mansión como sede, los puestos como bases avanzadas con prisioneros (el gólem enjaulado, los allays) y las patrullas como partidas de caza que vuelven a su base con lo que consiguen.
 
 Nombre elegido por el autor el 4 de diciembre: **Ecotone: Folk** ("gente, pueblo"). Diseño en [folk.md](folk.md).
 
@@ -43,7 +43,6 @@ Criterio: **Wildlife**, los animales. **Nightfall**, los enemigos y lo fantásti
 
 **Nightfall**
 - Overworld: zombi, husk, ahogado, aldeano zombi, esqueleto, stray, bogged, parched, creeper, araña, araña de cueva, enderman, bruja, slime, phantom, pececillo de plata, guardián, breeze, creaking, caballo zombi, caballo esqueleto, camello husk, nautilo zombi.
-- Illagers, por ahora: saqueador, vindicador, invocador, vex, devastador, ilusionista.
 - Gólems: de hierro (protector), de nieve y de cobre.
 - Nether: piglin zombificado, zoglin, ghast, ghast feliz, blaze, esqueleto wither, cubo de magma.
 - End: enderman, endermite, shulker.
@@ -53,6 +52,7 @@ Criterio: **Wildlife**, los animales. **Nightfall**, los enemigos y lo fantásti
 
 **Folk**
 - Aldeano, vendedor ambulante, piglin y piglin bruto.
+- Illagers: saqueador, vindicador, invocador, devastador e ilusionista.
 
 **Ghast feliz:** en **Nightfall**, junto al ghast (decidido por el autor el 4 de diciembre). Es una criatura fantástica de la familia del ghast, aunque no sea enemiga.
 

@@ -4,6 +4,7 @@ Registro de lo que se ha decidido, de lo más nuevo a lo más antiguo.
 
 | Fecha | Decisión |
 | --- | --- |
+| 2026-12-04 | Ecotone: Folk (ver `folk.md`, apartado 13): los illagers pasan a Folk (saqueador, vindicador, invocador, devastador, ilusionista; el vex sigue pendiente). El comercio usa existencias reales, como rework completo del comercio de Minecraft. El carnicero sacrifica animales de granja que sobran, para las existencias y para alimentar al pueblo. Comercio entre aldeas a través del vendedor ambulante. El almacén visible y las costumbres por bioma van más adelante, en un rework completo de las aldeas. |
 | 2026-12-04 | El ghast feliz va en Ecotone: Nightfall, junto al ghast. |
 | 2026-12-04 | El mod de humanoides se llama Ecotone: Folk. Los jefes (wither, dragón del End, warden y guardián anciano) irán en Ecotone: Bosses, a futuro, cuando estén terminados Wildlife, Nightfall y Folk. |
 | 2026-12-04 | Tercer mod de contenido, para humanoides con sociedad: aldeanos, vendedor ambulante, piglins y piglins brutos (nombre pendiente). Illagers en Nightfall por ahora, con opción de pasar a ese mod si se les da estructura social. Piglin zombificado y gólems en Nightfall. Strider y hoglin en Wildlife. Ghast feliz pendiente. La trampilla abierta como hueco se puede activar o desactivar en la configuración. Ver `alcance.md`. |

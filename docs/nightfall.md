@@ -36,7 +36,7 @@ Siguen las etapas de hostiles.md (apartado 8), solo con los mobs cuyo reparto es
 | 2 | Zombi, aldeano zombi, ahogado, esqueleto, stray, bogged, parched | `seek_shade`, `search`, `ecotone:melee`, `ecotone:ranged`, nadar (ahogado), entradas de entorno |
 | 3 | Creeper, araña, araña de cueva | `looked_at`, `target_visibility`, `charged_ability`, trepar, emboscada, feromona "sangre" |
 | 4 | Pececillo de plata, cubo de magma | saltar (cubo de magma) |
-| 5 | Illagers: saqueador, vindicador, invocador, vex, devastador, ilusionista | grupos con capitán, rencor, monturas, volar (vex) |
+| 5 | (Los illagers pasan a Ecotone: Folk; ver folk.md) | |
 | 6 | Guardián | nadar, `charged_ability` |
 | 7 | Nether y End: piglin zombificado, zoglin, ghast, blaze, esqueleto wither, endermite, shulker | volar, rencor de grupo |
 | 8 (nueva) | Gólems de hierro, de nieve y de cobre; ghast feliz | protección de una zona o de alguien, volar (ghast feliz) |
