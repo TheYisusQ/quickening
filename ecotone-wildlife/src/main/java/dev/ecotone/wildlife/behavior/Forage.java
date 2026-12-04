@@ -13,9 +13,10 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Picotear o hozar: ir dando pasos cortos por el suelo y comer lo que encuentra (semillas, raices,
- * bichos). No cambia ningun bloque. Lo usan la gallina, el cerdo y la champinaca.
+ * bichos). No cambia ningun bloque. Lo usan la gallina, el cerdo, la champinaca y el hoglin (en el
+ * nylium del Nether).
  *
- * <p>Solo alimenta si pisa tierra natural (cesped, tierra, micelio, podsol...): en piedra o arena
+ * <p>Solo alimenta si pisa tierra natural (cesped, tierra, micelio, podsol, nylium...): en piedra o arena
  * no encuentra nada y se va a otro sitio.
  */
 public final class Forage implements ActionBehavior {
@@ -33,7 +34,8 @@ public final class Forage implements ActionBehavior {
     @Override
     public Status tick(Mob mob, EcoBrain brain, long gameTime, float seconds) {
         BlockPos below = mob.blockPosition().below();
-        boolean goodGround = mob.level().getBlockState(below).is(BlockTags.SUBSTRATE_OVERWORLD);
+        var ground = mob.level().getBlockState(below);
+        boolean goodGround = ground.is(BlockTags.SUBSTRATE_OVERWORLD) || ground.is(BlockTags.NYLIUM);
         if (goodGround) {
             brain.needs().satisfy(Needs.HUNGER, PER_SECOND * seconds);
             if (brain.needs().get(Needs.HUNGER) <= 0.02f) return Status.SUCCESS;

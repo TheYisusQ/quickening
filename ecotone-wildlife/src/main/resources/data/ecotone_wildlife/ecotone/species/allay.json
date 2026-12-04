@@ -143,5 +143,8 @@
       ]
     }
   ],
-  "default_relations": false
+  "default_relations": false,
+  "vision": {
+    "night_vision": 0.5
+  }
 }

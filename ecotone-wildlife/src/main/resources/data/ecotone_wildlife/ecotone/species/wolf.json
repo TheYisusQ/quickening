@@ -669,6 +669,61 @@
           }
         }
       ]
+    },
+    {
+      "id": "ecotone:investigate",
+      "weight": 1.1,
+      "inertia": 0.5,
+      "considerations": [
+        {
+          "name": "figura sin reconocer",
+          "input": {
+            "type": "stimulus",
+            "kind": "ecotone:unknown"
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": 12,
+            "x_shift": 0.2
+          }
+        },
+        {
+          "name": "curioso",
+          "input": {
+            "type": "trait",
+            "trait": "curiosity"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.6,
+            "y_shift": 0.4
+          }
+        },
+        {
+          "name": "no acaba de mirar",
+          "input": {
+            "type": "cooldown",
+            "action": "ecotone:investigate",
+            "seconds": 20
+          }
+        }
+      ]
     }
-  ]
+  ],
+  "locomotion": {
+    "turn_rate": 360,
+    "turn_rate_sprint": 180,
+    "acceleration": 2.5,
+    "pivot_when_stopped": false,
+    "strafe_speed": 0,
+    "backward_speed": 0.35,
+    "backward_max_distance": 3,
+    "separation": 0.5
+  },
+  "vision": {
+    "night_vision": 0.75
+  },
+  "path_costs": {
+    "threats": 4
+  }
 }

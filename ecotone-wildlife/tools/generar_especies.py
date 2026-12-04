@@ -109,7 +109,7 @@ def surface():
 # Que especies crian, siguen a quien lleva su comida y tienen crias que siguen a los adultos
 # (las que en Minecraft son "animales"). Los peces, el calamar, el delfin, el renacuajo, el allay y
 # el murcielago no.
-NOT_ANIMALS = {"husk", "cod", "salmon", "tropical_fish", "pufferfish", "squid", "glow_squid", "dolphin", "tadpole", "allay", "bat"}
+NOT_ANIMALS = {"husk", "cod", "salmon", "tropical_fish", "pufferfish", "squid", "glow_squid", "dolphin", "tadpole", "allay", "bat", "silverfish"}
 # Quien planta cara si le atacan (peso de defenderse). El resto huye.
 DEFENDERS = {"wolf": 3.0, "polar_bear": 3.5, "dolphin": 2.5, "panda": 2.5, "fox": 2.0, "axolotl": 2.5,
               "cat": 1.5, "ocelot": 1.5, "pig": 1.2}
@@ -257,6 +257,20 @@ def add_specials(name, obj):
     if name == "dolphin":
         acts.append(special("leap", 0.7, C("ganas de jugar", need("play"), poly(1.5)),
                             C("sin hambre", need("hunger"), "inverse"), C("juguet\u00f3n", trait("playfulness"), lin(0.6, 0.4))))
+    if name == "strider":
+        acts.append(special("warm_up", 3.0, C("tiene frio", {"type": "data", "key": "ecotone_wildlife:cold"}),
+                            inertia=0.8))
+    if name == "hoglin":
+        acts.append(special("hoglin_charge", 2.6,
+                            C("le atacan o alguien cerca", any_of({"type": "hurt_recently"}, prox("player", 8)), poly(0.5)),
+                            C("agresivo", trait("aggression"), lin(0.6, 0.4)),
+                            C("con fuerzas", need("fatigue"), "inverse"), inertia=0.7))
+    if name == "silverfish":
+        acts.append(special("swarm", 3.5, C("ataque o alarma", any_of({"type": "hurt_recently"},
+                            {"type": "pheromone", "pheromone": "ecotone:alarm"}), logi(10, 0.3)),
+                            C("hay a quien morder", any_of({"type": "hurt_recently"}, knows("threat"))), inertia=0.7))
+        acts.append(special("hide_in_stone", 0.8, CALM, C("nada alrededor", knows("threat"), "inverse"),
+                            C("no acaba de intentarlo", cooldown("hide_in_stone", 30)), inertia=0.6))
     return obj
 
 water = {"minecraft:water": "ecotone:water"}
@@ -488,6 +502,25 @@ species = {
     "polar_bear": predator("minecraft:polar_bear", "solitary", perception(20, 200, 16, 32, 12, 30), rates(0.6, 1, 0),
                            ["minecraft:cod", "minecraft:salmon", "minecraft:rabbit", "minecraft:fox"], [],
                            hunt_w=1.4, flee_args=(1, -0.9, 8)),
+    # --- Nether ---
+    # El strider vive en los lagos de lava: fuera de ella tiene frio y vuelve. Va en grupo, casi nada
+    # le caza, no come ni bebe (por ahora) y le atraen los hongos deformados (tentacion de Minecraft).
+    "strider": {"entity": "minecraft:strider", "social": "herd", "perception": perception(16, 300, 16, 8),
+                "need_rates": rates(0, 0, 0.8),
+                "block_relations": {"minecraft:lava": "ecotone_wildlife:lava"},
+                "actions": [idle, wander(False, 0.3), flee(2, -0.5, 8), rest, socialize(0.6)]},
+    # El hoglin pasta en el nylium del bosque carmesi, va en manada y carga contra quien se le
+    # acerca. Le dan miedo los hongos deformados, los portales y las anclas de reaparicion.
+    "hoglin": {**herbivore("minecraft:hoglin", "herd", perception(16, 280, 16, 16), rates(2, 0, 1), [],
+                           food="ecotone_wildlife:forage", flee_args=(2, -0.6, 8), soc_w=0.7),
+               "block_relations": {"#minecraft:hoglin_repellents": T}},
+    # --- bichos ---
+    # La lepisma vive escondida en la piedra. Sale si rompen su escondite o si otra da la alarma; en
+    # enjambre muerde, sola huye y se vuelve a esconder. No come (por ahora).
+    "silverfish": {"entity": "minecraft:silverfish", "social": "colony", "perception": perception(8, 300, 12, 12, 8, 15),
+                   "need_rates": rates(0, 0, 0), "default_relations": False,
+                   "relations": {"minecraft:player": T},
+                   "actions": [idle, wander(False, 0.3), flee(2.5, -0.5, 8), rest]},
 }
 # Ritmo de hambre de los depredadores (multiplica el base de unos 40 minutos hasta urgente). Lo que
 # quita cada presa lo calcula el motor segun el tamano de presa y cazador:
@@ -545,6 +578,9 @@ INSTINCT = {
     "husk": "ninguna",       # no muerto: casi nada le da miedo
     "squid": "alta",         # océano: lo cazan delfines y ajolotes
     "glow_squid": "media",   # aguas profundas y oscuras: menos depredadores
+    "strider": "baja",       # lagos de lava: casi nadie le caza
+    "hoglin": "baja",        # bosque carmesi: solo los piglins cazan a sus crias
+    "silverfish": "media",   # bicho pequeno, se defiende en enjambre
 }
 
 def apply_instinct(name, obj):
@@ -573,11 +609,107 @@ def drop_drinking(obj):
             obj.pop("block_relations", None)
     return obj
 
+# --- Movimiento (motor 0.17.0, docs/json-movimiento-vision.md) ---
+# giro andando y corriendo (grados/s), aceleracion, gira parado (1/0), de espaldas, max. recular,
+# separacion. Solo cuenta en los de tierra; los que nadan o vuelan siguen con la navegacion de
+# Minecraft hasta que el motor tenga nado y vuelo.
+def loco(turn, sprint, accel, pivot, back=0.0, back_max=0, sep=0.4):
+    return {"turn_rate": turn, "turn_rate_sprint": sprint, "acceleration": accel, "pivot_when_stopped": pivot,
+            "strafe_speed": 0, "backward_speed": back, "backward_max_distance": back_max, "separation": sep}
+
+LOCOMOTION = {
+    # Muy agiles: cambian de direccion casi en el sitio (el conejo y la rana, en pleno salto).
+    "rabbit": loco(720, 540, 5, False, sep=0.3), "frog": loco(600, 400, 4, False, sep=0.3),
+    "chicken": loco(600, 400, 4, False, sep=0.3), "silverfish": loco(720, 480, 5, False, sep=0.15),
+    # Agiles: cazadores pequenos; reculan unos pasos encarando una amenaza.
+    "fox": loco(400, 220, 3, False, 0.35, 3), "cat": loco(420, 240, 3, False, 0.35, 3),
+    "ocelot": loco(420, 240, 3, False, 0.35, 3), "wolf": loco(360, 180, 2.5, False, 0.35, 3, 0.5),
+    "armadillo": loco(360, 200, 2.5, False, 0.3, 2),
+    # Normales.
+    "sheep": loco(270, 120, 1.8, True, 0.3, 3, 0.5), "pig": loco(270, 120, 1.8, True, 0.3, 3),
+    "goat": loco(300, 140, 2.2, True, 0.35, 3, 0.5), "panda": loco(220, 100, 1.2, True, 0.25, 2),
+    # Lentos: se giran sobre si mismos antes de arrancar.
+    "cow": loco(160, 70, 1.2, True, 0.3, 3, 0.5), "mooshroom": loco(160, 70, 1.2, True, 0.3, 3, 0.5),
+    "llama": loco(180, 80, 1.4, True, 0.3, 3, 0.5), "trader_llama": loco(180, 80, 1.4, True, 0.3, 3, 0.5),
+    "polar_bear": loco(180, 90, 1.5, True, 0.3, 3), "turtle": loco(120, 60, 0.8, True),
+    "hoglin": loco(180, 80, 1.6, True, 0.3, 2, 0.5),
+    # Muy lentos al girar: el caballo arranca rapido pero al galope traza curvas amplias.
+    "horse": loco(140, 45, 1.4, True, 0.25, 2, 0.6), "donkey": loco(140, 50, 1.1, True, 0.25, 2, 0.5),
+    "mule": loco(140, 50, 1.1, True, 0.25, 2, 0.5), "camel": loco(100, 40, 0.8, True, 0.2, 2, 0.6),
+    "sniffer": loco(80, 30, 0.6, True, 0.2, 1, 0.6), "strider": loco(120, 50, 0.8, True, sep=0.5),
+}
+
+# --- Vista con poca luz: 0 = solo ve lo iluminado, 1 = como de dia (por defecto 0,3) ---
+NIGHT_VISION = {
+    "cat": 0.9, "ocelot": 0.9, "fox": 0.8, "wolf": 0.75, "bat": 0.8, "glow_squid": 0.7, "frog": 0.6,
+    "axolotl": 0.6, "silverfish": 0.6, "strider": 0.6, "nautilus": 0.6, "polar_bear": 0.5, "dolphin": 0.5,
+    "hoglin": 0.5, "rabbit": 0.5, "armadillo": 0.5, "squid": 0.5, "allay": 0.5, "horse": 0.45, "goat": 0.45,
+    "donkey": 0.4, "mule": 0.4, "turtle": 0.4, "cod": 0.4, "salmon": 0.4, "tropical_fish": 0.4,
+    "pufferfish": 0.4, "tadpole": 0.4, "llama": 0.35, "trader_llama": 0.35, "camel": 0.35, "panda": 0.35,
+    "sheep": 0.3, "cow": 0.3, "pig": 0.3, "sniffer": 0.3, "mooshroom": 0.25, "parrot": 0.2,
+    "chicken": 0.15, "bee": 0.1,
+}
+
+# --- Preferencias de camino (solo los de tierra) ---
+GRASS = {"blocks": {"minecraft:grass_block": 0}, "default": 0.3, "threats": 6}
+PATH_COSTS = {
+    "sheep": GRASS, "cow": GRASS, "horse": GRASS, "donkey": GRASS, "mule": GRASS, "goat": GRASS,
+    "llama": GRASS, "trader_llama": GRASS,
+    "mooshroom": {"blocks": {"minecraft:mycelium": 0}, "default": 0.5},
+    "pig": {"blocks": {"minecraft:mud": 0, "minecraft:grass_block": 0}, "default": 0.2, "threats": 5},
+    "camel": {"blocks": {"#minecraft:sand": 0}, "default": 0.2},
+    # Las presas pequenas prefieren ir a cubierto y lejos de lo que temen.
+    "rabbit": {"open_sky": 0.5, "threats": 8}, "chicken": {"open_sky": 0.3, "threats": 8},
+    "armadillo": {"open_sky": 0.3, "threats": 6},
+    # Los cazadores pequenos se acercan por la vegetacion.
+    "fox": {"open_sky": 0.4, "threats": 4}, "cat": {"open_sky": 0.3, "threats": 4},
+    "ocelot": {"open_sky": 0.4, "threats": 5}, "wolf": {"threats": 4},
+    "hoglin": {"blocks": {"#minecraft:nylium": 0}, "default": 0.5, "threats": 6},
+    "silverfish": {"blocks": {"#minecraft:base_stone_overworld": 0}, "default": 0.3, "open_sky": 1},
+}
+
+# --- Ante una figura que ve pero no reconoce (de noche, de lejos) ---
+# Las presas se ponen alerta y reculan si se acerca ("wary"); los cazadores van a mirar despacio
+# ("investigate"); los que nada temen la ignoran. El peso es menor que el de huir, para que una
+# amenaza reconocida gane siempre.
+WARY = {"alta": 2.0, "media": 1.6, "baja": 1.1}
+CURIOUS = {"wolf", "fox", "cat", "ocelot", "polar_bear", "dolphin", "axolotl"}
+IGNORES_UNKNOWN = {"mooshroom", "sniffer", "bee", "allay", "husk", "silverfish"}
+
+def unknown_reaction(name, obj):
+    sight = obj["perception"]["sight"]
+    if name in IGNORES_UNKNOWN:
+        return obj
+    if name in CURIOUS:
+        obj["actions"].append({"id": "ecotone:investigate", "weight": 1.1, "inertia": 0.5, "considerations": [
+            C("figura sin reconocer", {"type": "stimulus", "kind": "ecotone:unknown"}, logi(12, 0.2)),
+            C("curioso", trait("curiosity"), lin(0.6, 0.4)),
+            C("no acaba de mirar", cooldown("ecotone:investigate", 20))]})
+        return obj
+    weight = WARY.get(INSTINCT[name], 1.1)
+    obj["actions"].append(special("wary", weight,
+        C("figura sin reconocer", {"type": "stimulus", "kind": "ecotone:unknown"}, logi(12, 0.2)),
+        C("a la vista", {"type": "proximity", "kind": "ecotone:unknown", "range": sight}, poly(0.5)),
+        C("miedo", trait("boldness"), lin(-0.4, 1)),
+        C("no acaba de vigilar", cooldown("wary", 15)), inertia=0.6))
+    return obj
+
+def add_movement(name, obj):
+    if name in LOCOMOTION:
+        obj["locomotion"] = LOCOMOTION[name]
+    if name in NIGHT_VISION:
+        obj["vision"] = {"night_vision": NIGHT_VISION[name]}
+    if name in PATH_COSTS:
+        obj["path_costs"] = PATH_COSTS[name]
+    return obj
+
 for name, obj in species.items():
     add_basics(name, obj)
     add_specials(name, obj)
     drop_drinking(obj)
     apply_instinct(name, obj)
+    unknown_reaction(name, obj)
+    add_movement(name, obj)
     with open(d + name + '.json', 'w', encoding='utf-8', newline='\n') as f:
         json.dump(obj, f, ensure_ascii=False, indent=2)
         f.write('\n')

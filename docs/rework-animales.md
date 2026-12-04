@@ -56,7 +56,7 @@ Andar hacia atrás, como decidió el autor: los cuadrúpedos reculan unos pocos 
 - **Otros sentidos ganan peso:** el olfato (feromonas y viento) y el oído compensan la vista mala de noche.
 
 **Con los hostiles (coordinado con Nightfall)**
-- Añadir los hostiles como amenaza en el JSON de cada animal según su instinto (alta presión en las presas que viven donde hay monstruos).
+- Los hostiles ya son amenaza para todos los animales que tienen instinto (el motor trata como amenaza a cualquier monstruo que no esté en la lista de la especie). Los que no tienen instinto (champiñaca, sniffer, oso polar) solo temen lo que les golpea. Revisado en R1: no hace falta añadirlos uno a uno.
 - Marca de olor de peligro: los animales evitan las zonas donde les atacaron.
 
 ## 5. Qué necesita Wildlife del motor
@@ -79,7 +79,14 @@ Para el hilo del motor, en este orden de importancia:
 - Revisar el instinto de cada especie con la lista de hostiles de Nightfall.
 - Preparar la prueba de rendimiento (unos 110 animales, como en la 0.9.1) para comparar antes y después.
 
-## 7. Etapas
+## 7. Estado de R1 (4 de diciembre)
+
+Programado, pendiente de compilar y probar en el PC del autor:
+- **Movimiento por especie** (`locomotion`), **visión nocturna** (`vision`) y **preferencias de camino** (`path_costs`) en el JSON de cada animal, generados por `tools/generar_especies.py`.
+- **Ante una figura sin reconocer:** las presas se ponen alerta (`ecotone_wildlife:wary`: la miran y reculan si se acerca), los cazadores van a mirar (`ecotone:investigate`) y los que nada temen la ignoran (champiñaca, sniffer, abeja, allay, lepisma).
+- **Strider** (vuelve a la lava si tiene frío), **hoglin** (pasta en el nylium, carga y lanza, teme los hongos deformados) y **lepisma** (se esconde en la piedra, alarma y enjambre).
+
+## 8. Etapas
 
 | Etapa | Qué | Depende de |
 | --- | --- | --- |

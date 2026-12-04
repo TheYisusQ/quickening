@@ -413,6 +413,70 @@
           }
         }
       ]
+    },
+    {
+      "id": "ecotone_wildlife:wary",
+      "weight": 1.6,
+      "inertia": 0.6,
+      "considerations": [
+        {
+          "name": "figura sin reconocer",
+          "input": {
+            "type": "stimulus",
+            "kind": "ecotone:unknown"
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": 12,
+            "x_shift": 0.2
+          }
+        },
+        {
+          "name": "a la vista",
+          "input": {
+            "type": "proximity",
+            "kind": "ecotone:unknown",
+            "range": 12
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 0.5
+          }
+        },
+        {
+          "name": "miedo",
+          "input": {
+            "type": "trait",
+            "trait": "boldness"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": -0.4,
+            "y_shift": 1
+          }
+        },
+        {
+          "name": "no acaba de vigilar",
+          "input": {
+            "type": "cooldown",
+            "action": "ecotone_wildlife:wary",
+            "seconds": 15
+          }
+        }
+      ]
     }
-  ]
+  ],
+  "locomotion": {
+    "turn_rate": 600,
+    "turn_rate_sprint": 400,
+    "acceleration": 4,
+    "pivot_when_stopped": false,
+    "strafe_speed": 0,
+    "backward_speed": 0.0,
+    "backward_max_distance": 0,
+    "separation": 0.3
+  },
+  "vision": {
+    "night_vision": 0.6
+  }
 }

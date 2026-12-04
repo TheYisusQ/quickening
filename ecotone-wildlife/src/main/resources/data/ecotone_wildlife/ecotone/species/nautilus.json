@@ -266,6 +266,60 @@
           }
         }
       ]
+    },
+    {
+      "id": "ecotone_wildlife:wary",
+      "weight": 1.6,
+      "inertia": 0.6,
+      "considerations": [
+        {
+          "name": "figura sin reconocer",
+          "input": {
+            "type": "stimulus",
+            "kind": "ecotone:unknown"
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": 12,
+            "x_shift": 0.2
+          }
+        },
+        {
+          "name": "a la vista",
+          "input": {
+            "type": "proximity",
+            "kind": "ecotone:unknown",
+            "range": 12
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 0.5
+          }
+        },
+        {
+          "name": "miedo",
+          "input": {
+            "type": "trait",
+            "trait": "boldness"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": -0.4,
+            "y_shift": 1
+          }
+        },
+        {
+          "name": "no acaba de vigilar",
+          "input": {
+            "type": "cooldown",
+            "action": "ecotone_wildlife:wary",
+            "seconds": 15
+          }
+        }
+      ]
     }
-  ]
+  ],
+  "vision": {
+    "night_vision": 0.6
+  }
 }
