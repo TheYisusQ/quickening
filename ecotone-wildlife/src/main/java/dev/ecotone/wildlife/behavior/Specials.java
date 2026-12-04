@@ -139,6 +139,16 @@ public final class Specials {
                     Movement.follow(mob, target, 1.0);
                     return Status.RUNNING;
                 }
+                if (d2 < 4 * 4 && brain.ticksInCurrentAction(now) < 60) {
+                    // Demasiado cerca para coger carrerilla: recula unos pasos encarandolo.
+                    Movement.face(mob, target);
+                    if (Movement.isDone(mob)) {
+                        Vec3 away = Movement.awayFrom(mob, 4, target.position());
+                        if (away != null) Movement.moveTo(mob, away.x, away.y, away.z, 0.7);
+                    }
+                    return Status.RUNNING;
+                }
+                Movement.stopFacing(mob);
                 Movement.stop(mob);
                 mob.level().broadcastEntityEvent(mob, (byte) 58); // baja la cabeza
                 brain.setActionTimer(now + PREPARE_TICKS);
@@ -167,6 +177,7 @@ public final class Specials {
         @Override
         public void stop(Mob mob, EcoBrain brain) {
             mob.level().broadcastEntityEvent(mob, (byte) 59);
+            Movement.stopFacing(mob);
             Movement.stop(mob);
         }
     }

@@ -165,7 +165,7 @@
       ]
     },
     {
-      "id": "ecotone:flee",
+      "id": "ecotone_wildlife:retreat",
       "weight": 1.2,
       "inertia": 0.4,
       "considerations": [

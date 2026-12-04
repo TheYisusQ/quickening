@@ -717,11 +717,33 @@ def add_movement(name, obj):
         obj["path_costs"] = PATH_COSTS[name]
     return obj
 
+# --- Formas de escapar y de ir en grupo (R2, con las rutas y giros del motor) ---
+# Presas agiles: huyen en zigzag. Cuadrupedos que no viven de correr: reculan encarando la amenaza y
+# solo corren si se acerca mucho. Caballos, burros, mulas y los que nadan o vuelan: huida normal.
+ZIGZAG = {"rabbit", "chicken", "frog", "silverfish"}
+RETREAT = {"cow", "mooshroom", "sheep", "pig", "goat", "llama", "trader_llama", "panda", "hoglin", "polar_bear",
+           "wolf", "fox", "cat", "ocelot", "camel", "sniffer", "turtle"}
+# Rebanos que siguen al lider en fila suelta.
+TRAIL = {"sheep", "cow", "mooshroom", "horse", "donkey", "mule", "llama", "trader_llama", "goat", "camel", "hoglin"}
+
+def escape_style(name, obj):
+    new_id = W + "flee_zigzag" if name in ZIGZAG else W + "retreat" if name in RETREAT else None
+    if new_id:
+        for a in obj["actions"]:
+            if a["id"] == "ecotone:flee":
+                a["id"] = new_id
+    if name in TRAIL:
+        obj["actions"].append(special("trail_leader", 0.7,
+            C("lejos del lider", {"type": "leader_far", "range": 12}, poly(0.7)),
+            C("sociable", trait("sociability"), lin(0.5, 0.5)), CALM, inertia=0.5))
+    return obj
+
 for name, obj in species.items():
     add_basics(name, obj)
     add_specials(name, obj)
     drop_drinking(obj)
     apply_instinct(name, obj)
+    escape_style(name, obj)
     unknown_reaction(name, obj)
     add_movement(name, obj)
     with open(d + name + '.json', 'w', encoding='utf-8', newline='\n') as f:

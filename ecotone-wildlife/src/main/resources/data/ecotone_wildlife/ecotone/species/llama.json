@@ -167,7 +167,7 @@
       ]
     },
     {
-      "id": "ecotone:flee",
+      "id": "ecotone_wildlife:retreat",
       "weight": 2.0,
       "inertia": 0.4,
       "considerations": [
@@ -528,6 +528,44 @@
             "slope": 0.6,
             "y_shift": 0.4
           }
+        }
+      ]
+    },
+    {
+      "id": "ecotone_wildlife:trail_leader",
+      "weight": 0.7,
+      "inertia": 0.5,
+      "considerations": [
+        {
+          "name": "lejos del lider",
+          "input": {
+            "type": "leader_far",
+            "range": 12
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 0.7
+          }
+        },
+        {
+          "name": "sociable",
+          "input": {
+            "type": "trait",
+            "trait": "sociability"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.5,
+            "y_shift": 0.5
+          }
+        },
+        {
+          "name": "tranquilo",
+          "input": {
+            "type": "need",
+            "need": "ecotone:safety"
+          },
+          "curve": "inverse"
         }
       ]
     },

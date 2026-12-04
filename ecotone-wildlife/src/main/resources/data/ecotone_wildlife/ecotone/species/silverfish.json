@@ -73,7 +73,7 @@
       ]
     },
     {
-      "id": "ecotone:flee",
+      "id": "ecotone_wildlife:flee_zigzag",
       "weight": 3.0,
       "inertia": 0.4,
       "considerations": [
