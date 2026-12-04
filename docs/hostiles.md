@@ -115,20 +115,19 @@ Ansia, ruidos, luces, gemido y horda, rompe puertas en Difícil, rodea el agua, 
 - **Pececillo de plata:** se esconde en la piedra; si uno es atacado, avisa con una llamada y salen los de alrededor (`Signals`, ya existe).
 
 ### Etapa 5: illagers
-Pueden pasar al mod de humanoides si se les da una estructura social (ver [alcance.md](alcance.md)).
+Pueden pasar a Ecotone: Folk si se les da una estructura social (ver [alcance.md](alcance.md)).
 Saqueador, vindicador, invocador (con sus vex), devastador e ilusionista. Patrullas con capitán, asaltos, puestos y mansiones (territorio). Seres vivos: se retiran malheridos y se reagrupan.
 
 ### Etapa 6: océano y especiales
-- **Guardián y guardián anciano:** territoriales en su monumento; atacan con el rayo y mantienen distancia.
+- **Guardián:** territorial en su monumento; ataca con el rayo y mantiene distancia. El guardián anciano va a Ecotone: Bosses.
 - **Breeze:** se mueve a saltos y devuelve proyectiles; mantiene su comportamiento de Minecraft dentro del sistema.
 - **Creaking:** su regla de no moverse si lo miran y su vínculo con el corazón se conservan tal cual; Ecotone solo decide adónde va.
-- **Warden:** ya es un mob de sentidos (vibraciones y olfato); se conecta a los sentidos de Ecotone sin cambiar cómo se siente al jugarlo.
 
 ### Etapa 7: Nether y End
-Solo los enemigos (reparto en [alcance.md](alcance.md)). Los piglins y piglins brutos van al mod de humanoides. Aquí: piglin zombificado (rencor de grupo, ya existe en Minecraft), zoglin, ghast, blaze, esqueleto wither, cubo de magma, endermite y shulker. El hoglin y el strider van a Wildlife: el hoglin sigue siendo presa de los piglins y temiendo los hongos distorsionados, solo que lo lleva el otro mod. Necesita su propio repaso de presión de depredadores por bioma del Nether.
+Solo los enemigos (reparto en [alcance.md](alcance.md)). Los piglins y piglins brutos van a Ecotone: Folk. Aquí: piglin zombificado (rencor de grupo, ya existe en Minecraft), zoglin, ghast, blaze, esqueleto wither, cubo de magma, endermite y shulker. El hoglin y el strider van a Wildlife: el hoglin sigue siendo presa de los piglins y temiendo los hongos distorsionados, solo que lo lleva el otro mod. Necesita su propio repaso de presión de depredadores por bioma del Nether.
 
 ### Fuera del plan
-Los jefes (wither y dragón del End) siguen con su IA de Minecraft. Son combates diseñados a mano y no ganan nada con este sistema.
+Los jefes (wither, dragón del End, warden y guardián anciano) irán en un mod propio, Ecotone: Bosses, después de terminar Wildlife, Nightfall y Folk. Hasta entonces siguen con su IA de Minecraft.
 
 ## 9. Combate
 
@@ -217,4 +216,4 @@ Tomadas el 4 de diciembre: más peligrosos que en Minecraft; sombra al amanecer 
 Tomadas también: el mod se llama Ecotone: Nightfall y Bestiary será el paquete (apartado 14); aparición como en Minecraft por ahora, con C o D más adelante (apartado 15).
 
 Abiertas:
-1. Nombre del mod de humanoides y dónde va el ghast feliz ([alcance.md](alcance.md)).
+1. Dónde va el ghast feliz (propuesta: Nightfall; ver [alcance.md](alcance.md)).

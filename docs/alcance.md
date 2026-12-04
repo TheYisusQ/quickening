@@ -9,8 +9,9 @@ Decidido por el autor el 4 de diciembre de 2026. Sustituye a lo que decían ante
 | **Ecotone API** | El motor. Lo necesitan todos los demás. | LGPL-3.0 |
 | **Ecotone: Wildlife** | Los animales de las tres dimensiones, incluidos los del Nether. También los que pueden ser agresivos pero son animales (oso polar, lobo, abeja, hoglin…). | GPL-3.0 |
 | **Ecotone: Nightfall** | Los enemigos de las tres dimensiones, más los gólems. | GPL-3.0 |
-| **Mod de humanoides** (nombre pendiente) | Los pueblos con sociedad: aldeanos y piglins. Los illagers podrían pasar aquí más adelante. | GPL-3.0 |
-| **Ecotone Bestiary** | Paquete que trae Wildlife, Nightfall, el mod de humanoides y futuros complementos en un solo archivo. | — |
+| **Ecotone: Folk** | Los pueblos con sociedad: aldeanos y piglins. Los illagers podrían pasar aquí más adelante. | GPL-3.0 |
+| **Ecotone: Bosses** (futuro) | Los jefes: wither, dragón del End, warden y guardián anciano. Se hará después de terminar Wildlife, Nightfall y Folk. | GPL-3.0 |
+| **Ecotone Bestiary** | Paquete que trae Wildlife, Nightfall, Folk, Bosses y futuros complementos en un solo archivo. | — |
 
 ### Bestiary como paquete
 
@@ -22,29 +23,26 @@ La API se puede meter también dentro de Bestiary para que sea un solo archivo, 
 
 No tiene fauna propia (solo endermans, endermites y shulkers, que van a Nightfall). Wildlife deja preparado el End para **compatibilidad nativa** con mods grandes que añaden criaturas allí, sin hacer falta un addon aparte. Lo mismo vale para los mods grandes del Nether y del Overworld.
 
-## El mod de humanoides
+## Ecotone: Folk (humanoides)
 
 Decidido por el autor el 4 de diciembre. Para los pueblos que viven en sociedad: tienen hogar, trabajo, comercio y jerarquía.
 
 - **Aldeanos** y **vendedor ambulante**.
 - **Piglins** y **piglins brutos.** El bruto no parece social, pero es el guardián de los bastiones: forma parte de la sociedad piglin.
-- **Illagers** (saqueador, vindicador, invocador, ilusionista; y sus vex y devastadores): siguen en Nightfall, pero **pueden pasar aquí** si se les da una estructura social. Ahora se comportan casi como zombis organizados. Idea de estructura: un clan con jerarquía (el invocador manda, los vindicadores son guardias y los saqueadores, exploradores y cazadores), la mansión como sede, los puestos como bases avanzadas con prisioneros (el gólem enjaulado, los allays) y las patrullas como partidas de caza que vuelven a su base con lo que consiguen.
+- **Illagers** (saqueador, vindicador, invocador, ilusionista; y sus vex y devastadores): siguen en Nightfall, pero **pueden pasar a Folk** si se les da una estructura social. Ahora se comportan casi como zombis organizados. Idea de estructura: un clan con jerarquía (el invocador manda, los vindicadores son guardias y los saqueadores, exploradores y cazadores), la mansión como sede, los puestos como bases avanzadas con prisioneros (el gólem enjaulado, los allays) y las patrullas como partidas de caza que vuelven a su base con lo que consiguen.
 
-### Nombres propuestos
+Nombre elegido por el autor el 4 de diciembre: **Ecotone: Folk** ("gente, pueblo").
 
-| Nombre | Comentario |
-| --- | --- |
-| **Ecotone: Folk** (recomendado) | Corto, significa "gente, pueblo". Vale para aldeanos, piglins e illagers. |
-| **Ecotone: Societies** | Muy claro, pero largo. |
-| **Ecotone: Kindred** | Evoca familia y clan. Menos obvio. |
-| **Ecotone: Townsfolk** | Encaja con los aldeanos, peor con piglins e illagers. |
+## Ecotone: Bosses (futuro)
+
+Decidido por el autor el 4 de diciembre. Los jefes tendrán su propio mod porque serán bastante complejos: wither, dragón del End, warden y guardián anciano. Queda para después de terminar Wildlife, Nightfall y Folk. Hasta entonces siguen con la IA de Minecraft.
 
 ## Reparto de mobs
 
-Criterio: **Wildlife**, los animales. **Nightfall**, los enemigos y lo fantástico que no es un pueblo (gólems). **Mod de humanoides**, los pueblos con sociedad.
+Criterio: **Wildlife**, los animales. **Nightfall**, los enemigos y lo fantástico que no es un pueblo (gólems). **Folk**, los pueblos con sociedad. **Bosses**, los jefes.
 
 **Nightfall**
-- Overworld: zombi, husk, ahogado, aldeano zombi, esqueleto, stray, bogged, parched, creeper, araña, araña de cueva, enderman, bruja, slime, phantom, pececillo de plata, guardián, guardián anciano, breeze, creaking, warden, caballo zombi, caballo esqueleto, camello husk, nautilo zombi.
+- Overworld: zombi, husk, ahogado, aldeano zombi, esqueleto, stray, bogged, parched, creeper, araña, araña de cueva, enderman, bruja, slime, phantom, pececillo de plata, guardián, breeze, creaking, caballo zombi, caballo esqueleto, camello husk, nautilo zombi.
 - Illagers, por ahora: saqueador, vindicador, invocador, vex, devastador, ilusionista.
 - Gólems: de hierro (protector), de nieve y de cobre.
 - Nether: piglin zombificado, zoglin, ghast, blaze, esqueleto wither, cubo de magma.
@@ -53,12 +51,13 @@ Criterio: **Wildlife**, los animales. **Nightfall**, los enemigos y lo fantásti
 **Wildlife** (además de los 37 animales que ya tiene)
 - Nether: strider y hoglin.
 
-**Mod de humanoides**
+**Folk**
 - Aldeano, vendedor ambulante, piglin y piglin bruto.
 
 **Pendiente**
 - **Ghast feliz:** es una criatura fantástica y de la familia del ghast, pero no es enemiga (se monta y se cría). Propuesta: **Nightfall**, junto al ghast, ya que Nightfall también lleva lo fantástico que no es un pueblo (como los gólems).
 
-**Fuera de todos:** los jefes (wither y dragón del End) siguen con la IA de Minecraft.
+**Bosses** (futuro)
+- Wither, dragón del End, warden y guardián anciano. Hasta entonces, con la IA de Minecraft.
 
 Antes de programar cada mob se confirma la lista con el registro de entidades de Minecraft 26.3, por si alguna versión reciente añadió o quitó alguno.
