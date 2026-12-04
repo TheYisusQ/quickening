@@ -31,7 +31,7 @@ Decidido por el autor el 4 de diciembre. Para los pueblos que viven en sociedad:
 - **Piglins** y **piglins brutos.** El bruto no parece social, pero es el guardián de los bastiones: forma parte de la sociedad piglin.
 - **Illagers** (saqueador, vindicador, invocador, ilusionista; y sus vex y devastadores): siguen en Nightfall, pero **pueden pasar a Folk** si se les da una estructura social. Ahora se comportan casi como zombis organizados. Idea de estructura: un clan con jerarquía (el invocador manda, los vindicadores son guardias y los saqueadores, exploradores y cazadores), la mansión como sede, los puestos como bases avanzadas con prisioneros (el gólem enjaulado, los allays) y las patrullas como partidas de caza que vuelven a su base con lo que consiguen.
 
-Nombre elegido por el autor el 4 de diciembre: **Ecotone: Folk** ("gente, pueblo").
+Nombre elegido por el autor el 4 de diciembre: **Ecotone: Folk** ("gente, pueblo"). Diseño en [folk.md](folk.md).
 
 ## Ecotone: Bosses (futuro)
 

@@ -31,4 +31,4 @@ Cada especie se define en JSON mediante datapacks: dieta, vida social, horario, 
 2. Cinco animales: lobo, oveja, conejo, vaca y zorro.
 3. Animación de esos cinco.
 4. Resto de animales.
-5. Mobs hostiles y compatibilidad con otros mods. Plan de los hostiles: [hostiles.md](hostiles.md). Visión y giros para todos los mobs: [vision-y-giros.md](vision-y-giros.md). Rework de los animales: [rework-animales.md](rework-animales.md). Rutas nuevas: [rutas.md](rutas.md). Qué va en cada mod: [alcance.md](alcance.md).
+5. Mobs hostiles y compatibilidad con otros mods. Plan de los hostiles: [hostiles.md](hostiles.md). Visión y giros para todos los mobs: [vision-y-giros.md](vision-y-giros.md). Rework de los animales: [rework-animales.md](rework-animales.md). Rutas nuevas: [rutas.md](rutas.md). Qué va en cada mod: [alcance.md](alcance.md). Pueblos con sociedad: [folk.md](folk.md).
