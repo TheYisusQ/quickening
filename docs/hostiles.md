@@ -16,6 +16,7 @@ Tres reglas guían todo el plan:
 
 Los sentidos ya existen (vista, oído, olfato, ruidos y luces con contraste). Para los hostiles se añaden o amplían:
 
+- **Ver no es reconocer.** Con poca luz o desde lejos el mob solo distingue una silueta (humanoide, cuadrúpedo, araña…) y necesita acercarse, mirar un rato o usar el olfato o el oído para saber qué es. Detalle en [vision-y-giros.md](vision-y-giros.md).
 - **Visibilidad del objetivo (sigilo).** Lo fácil que es ver a alguien depende de la luz donde está, de si se mueve o va agachado, de la invisibilidad (la armadura cuenta, como en Minecraft) y de llevar la cabeza de esa especie puesta. Un jugador agachado en la oscuridad puede pasar cerca de un zombi sin que lo note; con una antorcha en la mano, no.
 - **Ruidos** (ya está): romper y poner bloques, puertas, cofres, peleas, explosiones y pasos. Lo usan todos los hostiles, cada uno con su alcance.
 - **Luces** (ya está): les atraen las que destacan sobre la luz de alrededor. Solo a los que cazan de noche (no muertos, arañas).
@@ -50,6 +51,27 @@ Los sentidos ya existen (vista, oído, olfato, ruidos y luces con contraste). Pa
 - **Los animales que cazan hostiles** mantienen lo de Minecraft: lobos contra esqueletos, gatos y ocelotes que espantan creepers y phantoms, ajolotes contra ahogados y guardianes, y el gólem de hierro como protector.
 - **Límite para el ecosistema:** de noche hay muchos hostiles. Para que no vacíen el mundo de animales, una presa sacia mucho el ansia de un no muerto (tras matar se queda aletargado un rato) y los animales salvajes aprenden a evitar las zonas donde los atacan (marca de olor de peligro). Se acepta que una zona se quede sin una especie, como ya se decidió para los animales.
 
+## 5 bis. Los humanos: jugador, aldeano, bruja e illagers
+
+El autor (4 de diciembre): para un zombi no debería haber diferencia entre un jugador, una bruja o un saqueador, porque todos son humanos. En Minecraft los zombis ignoran a brujas e illagers sin ninguna razón visible. Alternativas:
+
+**A. Todos los humanos son presa, sin preferencias.** Zombis contra jugadores, aldeanos, brujas e illagers por igual. Es lo más coherente, pero cambia mucho el juego: una patrulla de saqueadores se pasaría la noche peleando contra zombis y los asaltos serían un caos.
+
+**B. Justificarlo con magia.** Los illagers hicieron un pacto con la magia oscura (los invocadores invocan vex y colmillos) y la bruja trabaja con pociones: los no muertos los notan "como de los suyos" y no los atacan. Mantiene el juego como está, pero sigue siendo una excepción por especie, que es justo lo que el sistema unificado quiere evitar.
+
+**C. Todos son presa, pero eligen según la oportunidad (recomendada).** No hay lista de quién sí y quién no: el no muerto ataca a cualquier humano que perciba y elige al más fácil y cercano. Lo que cambia el resultado es cómo se defiende cada uno, no una regla:
+- **La bruja** tiene la mejor defensa posible: en Minecraft, la poción de curación instantánea **daña a los no muertos**. Una bruja que lanza curación a un zombi lo destroza, así que los zombis aprenden (rencor al revés, miedo) a no acercarse a las brujas. Las brujas solo mueren si están solas ante una horda.
+- **Los illagers** van armados y en grupo. Una patrulla mata zombis sin problema, y los no muertos prefieren presas que no devuelvan el golpe (el instinto de oportunidad). Un saqueador solo y de noche sí es presa.
+- **El aldeano** huye y se encierra, pero no se defiende: es la presa favorita, como en Minecraft.
+- **El jugador** es una presa más. No es especial: lo eligen si es el más fácil o el más cercano.
+- El esqueleto funciona igual: dispara a cualquier humano que vea, pero un grupo armado le devuelve el fuego.
+
+Así no hay excepción por especie, el mundo es más vivo (de noche se oyen peleas lejanas entre patrullas y zombis) y el jugador puede aprovecharlo (llevar una horda hacia un puesto de saqueadores). Riesgo: los illagers pierden vida antes de llegar a un asalto. Se puede compensar con que las patrullas eviten las hordas (seres vivos con instinto de seguridad) y con que dentro de un asalto activo los illagers no se distraigan.
+
+**D. Igual que C, con la parte mágica como extra.** Si se quiere un toque de fantasía, las brujas podrían llevar un amuleto o un olor (feromona propia) que espanta a los no muertos. Es opcional: C ya funciona sin magia.
+
+Esto se une a la visión realista ([vision-y-giros.md](vision-y-giros.md)): en la oscuridad un zombi no sabe si esa figura es un jugador, un saqueador u otro zombi hasta que se acerca o la huele. Al no haber diferencia entre humanos, solo tiene que distinguir "vivo" de "no muerto", y eso lo hace sobre todo el olfato.
+
 ## 6. Grupos
 
 - **Hordas** (ya está): sin líder, se forman por el gemido. Acuden zombis, husks, ahogados y aldeanos zombi.
@@ -75,6 +97,7 @@ Orden ya acordado. Cada una con lo que la diferencia; lo común (percepción, an
 Ansia, ruidos, luces, gemido y horda, rompe puertas en Difícil, rodea el agua, huye del gólem si va solo.
 
 ### Etapa 2: zombi, ahogado y esqueleto
+Antes, si se aprueban: giros progresivos para todos los mobs y visión en dos pasos (detectar y reconocer). Ver [vision-y-giros.md](vision-y-giros.md).
 - **Zombi:** igual que el husk, pero se quema al sol y busca sombra. Persigue a aldeanos con prioridad y los convierte. Los bebés son más rápidos y más impulsivos (personalidad).
 - **Aldeano zombi:** como el zombi; curarlo sigue igual.
 - **Ahogado:** caza desde el agua; de noche o con lluvia sale a la orilla. Con tridente ataca desde lejos y mantiene distancia. Oye a los jugadores que nadan o reman en barca encima.
@@ -157,3 +180,5 @@ Ver el resumen en el hilo del proyecto. Cuando el autor las decida, se pasan a `
 3. ¿Las arañas cazan animales y tejen telarañas?
 4. ¿Hostiles dentro de Ecotone: Wildlife o en un mod aparte?
 5. ¿Ecotone cambia la aparición (spawn) de los hostiles o se deja como en Minecraft?
+6. Humanos: ¿alternativa A, B, C o D del apartado 5 bis?
+7. ¿Visión realista y giros progresivos ([vision-y-giros.md](vision-y-giros.md)) entran en la etapa 2?

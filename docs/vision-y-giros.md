@@ -1,0 +1,103 @@
+# Visión realista y giros progresivos
+
+Evaluación de dos ideas del autor (4 de diciembre de 2026) que afectan a **todos** los mobs, no solo a los hostiles. Solo diseño: no hay nada implementado.
+
+## 1. Visión realista: ver algo no es saber qué es
+
+### Cómo funciona hoy
+
+Si un mob tiene línea de visión con una entidad dentro de su alcance y su campo de visión, la percibe y **sabe exactamente qué es**. Un zombi a 15 bloques en plena oscuridad sabe que esa figura es un jugador y no otro zombi. Eso es lo que no encaja.
+
+### La idea
+
+Separar la vista en dos pasos, sin cámara ni análisis de modelos:
+
+1. **Detectar:** "hay algo ahí". Depende de la distancia, la luz donde está, si se mueve y su tamaño.
+2. **Reconocer:** "es un jugador". Hace falta mirar un rato con buena luz y de cerca, o tener otra pista.
+
+En vez de analizar el modelo, cada tipo de entidad tiene una **silueta**: una categoría de forma sencilla. Por ejemplo: *humanoide* (jugador, zombi, esqueleto, aldeano, illagers, bruja, piglin), *cuadrúpedo grande* (vaca, caballo), *cuadrúpedo pequeño* (oveja, cerdo, lobo), *bicho pequeño* (conejo, gallina), *araña*, *volador*, *bloque* (shulker, slime quieto). Se saca del tamaño de la caja de colisión y se puede corregir con etiquetas.
+
+Con poca luz o desde lejos, el mob solo sabe la silueta. Si dos cosas comparten silueta, no puede distinguirlas por la vista. Para reconocer necesita:
+
+- **Más luz o menos distancia.** El reconocimiento se va llenando mientras mira (como la barra de alerta de un juego de sigilo) y se vacía si deja de mirar.
+- **Detalles que destacan:** una antorcha en la mano, armadura brillante o un objeto encantado se ven desde lejos y delatan.
+- **Otros sentidos:** el olor (los vivos huelen a vivo, los no muertos no), el sonido (un zombi gime, un jugador hace ruido al romper bloques) o el comportamiento (algo que corre hacia ti o te dispara).
+
+### Visión nocturna por especie
+
+Cada especie tiene un valor de visión con poca luz. Arañas, gatos, ocelotes, zorros, lobos, búhos de otros mods y el phantom ven bien de noche. Los humanos, aldeanos y animales de granja, mal. Los no muertos, regular, y compensan con el olfato. Así es más fácil esconderse de un aldeano que de una araña.
+
+### Qué cambia en el juego
+
+- Un jugador quieto y sin antorcha en una cueva oscura puede quedar a pocos bloques de un zombi y que este no lo distinga de otro zombi, salvo que lo huela (el viento y las feromonas cuentan) o lo oiga.
+- Si el mob duda, no ataca ni huye: **se acerca a mirar** o se queda alerta. Es más natural que el "te veo, te ataco" de ahora.
+- Los animales también dudan: de noche, una vaca ve una figura humanoide y no sabe si es un zombi o el granjero; se queda alerta en vez de huir al instante.
+- La cabeza de un mob puesta ya engaña en Minecraft; aquí encaja de forma natural (cambia tu silueta reconocida a corta distancia).
+
+### Coste
+
+Bajo. Solo se calcula para lo que el mob **ya percibe** (pocos objetivos), con datos que ya se leen: luz, distancia y línea de visión. La silueta se calcula una vez por tipo de entidad. El reconocimiento es un número por recuerdo que sube o baja cuando el mob piensa. No hace falta trazar rayos de más.
+
+### Riesgos
+
+- **Demasiado fácil para el jugador** si todo depende de la vista. Por eso el olfato y el oído importan: un zombi te huele a 4 o 5 bloques aunque no te vea bien.
+- **Confusión del jugador** si un mob "no le ve" sin explicación. Hace falta que se note que duda: se para, gira la cabeza y se acerca despacio. Así el jugador entiende lo que pasa.
+- **Ajuste fino** de los números por especie. Se haría primero con los hostiles de la etapa 2 y luego con los animales.
+
+### Veredicto
+
+Encaja con el sistema actual, cuesta poco y hace la noche y las cuevas mucho más interesantes. Recomiendo hacerlo en la etapa 2 (zombi, ahogado y esqueleto), dentro de la API (para todos los mobs), y ajustar los animales después.
+
+## 2. Giros progresivos
+
+### Cómo funciona hoy
+
+Ecotone decide **adónde** ir, pero el movimiento lo hace la navegación de Minecraft: busca la ruta (A\*) y su control de movimiento orienta al mob casi al instante (hasta 90° por tick, es decir, 180° en una décima de segundo). Por eso un caballo al galope se da la vuelta de golpe. Solo el murciélago y el calamar se mueven con código propio.
+
+### La idea
+
+Que cada mob tenga **inercia al girar**:
+
+- **Velocidad de giro por especie** (grados por segundo). Conejo muy rápido, gallina y zorro rápidos, lobo y oveja normal, vaca lenta, caballo y camello lentos, sniffer muy lento.
+- **Cuanto más rápido va, más le cuesta girar.** Al esprintar, el giro se reduce mucho: el caballo traza una curva amplia en vez de pivotar.
+- **Parado, girar lleva su tiempo.** Una vaca que quiere ir hacia atrás se gira primero sobre sí misma, a su ritmo, y después arranca.
+- **En movimiento, el cambio es progresivo:** traza una curva. Si el giro es muy cerrado, frena antes, gira y vuelve a acelerar, como un animal de verdad.
+- **Aceleración y frenado:** tampoco arranca ni se para en seco (los pesados menos aún).
+- **Excepciones naturales:** el conejo da saltos y puede cambiar de dirección casi en el aire; los gatos y zorros al saltar sobre la presa también giran rápido. Los mobs en el agua o volando giran según su propio valor.
+
+### ¿Hay que rehacer el pathfinding?
+
+**No entero.** El pathfinding tiene dos partes:
+
+1. **Buscar la ruta** (qué bloques recorrer): la de Minecraft sirve. Ya sabe de puertas, agua, vallas y saltos, y está muy optimizada.
+2. **Seguir la ruta** (cómo mover el cuerpo de un punto al siguiente): **esta es la que hay que rehacer**. Se sustituye el control de movimiento de Minecraft por uno de Ecotone con giro limitado, aceleración y frenado.
+
+Problemas que hay que resolver al seguir la ruta con giros lentos, y cómo:
+
+- **Esquinas cerradas en pasillos estrechos:** con un radio de giro grande se pasaría de largo. Solución: mirar unos puntos por delante en la ruta, frenar antes de una curva cerrada y, en espacios estrechos, girar casi parado.
+- **Atascos:** si un mob no avanza durante un rato, se le permite girar más rápido o recalcular la ruta.
+- **Combate:** atacar no puede verse torpe. Al golpear o morder, el mob gira hacia el objetivo más rápido, pero con un límite. Esto hace el juego más justo: esquivar a un lado a un zombi que carga funciona de verdad.
+- **Cabeza y cuerpo:** la cabeza puede girar rápido (mirar) aunque el cuerpo gire lento. Eso ya ayuda a que se vea natural.
+
+Más adelante quizá haga falta un buscador de rutas propio para cosas que el de Minecraft no sabe hacer (trepar paredes las arañas, rutas en manada, preferir caminos por sombra), pero no para los giros.
+
+### Coste
+
+Pequeño. El cálculo del giro es una suma por tick para cada mob que se mueve, igual que el control de Minecraft. La búsqueda de rutas, que es lo caro, no cambia.
+
+### Datos en el JSON de cada especie
+
+```json
+"locomotion": {
+  "turn_rate": 180,
+  "turn_rate_sprint": 60,
+  "acceleration": 0.5,
+  "pivot_when_stopped": true
+}
+```
+
+Valores en grados por segundo y fracción de la velocidad máxima ganada por segundo. Si una especie no los pone, se usan unos valores según su tamaño.
+
+### Veredicto
+
+Recomendado, para **todos** los mobs (animales y hostiles). Es un cambio de la API (un control de movimiento nuevo) que no toca las decisiones. Conviene hacerlo **antes** de la etapa 2 de hostiles, porque el combate depende de cómo giran.
