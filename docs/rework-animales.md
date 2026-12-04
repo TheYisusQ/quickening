@@ -1,0 +1,89 @@
+# Rework de los animales (Ecotone: Wildlife)
+
+Plan, sin código todavía. Es el paso 2 del orden de trabajo ([hostiles.md](hostiles.md), apartado 13): primero el motor hace las rutas nuevas, los giros progresivos y la visión en dos pasos ([rutas.md](rutas.md), [vision-y-giros.md](vision-y-giros.md)); después se rehacen los animales para aprovecharlo. El reparto de mobs está en [alcance.md](alcance.md).
+
+## 1. De dónde partimos (0.16.0)
+
+- **37 animales** con el cerebro de Ecotone (la IA de Minecraft apagada por completo), más el husk, que sale de Wildlife hacia Nightfall después de este rework.
+- Las especies se escriben en JSON y se generan con `ecotone-wildlife/tools/generar_especies.py` (plantillas: herbívoro, depredador, pez, instinto según la presión de depredadores).
+- Comportamientos propios en `behavior/`: pastar, ramonear, forrajear, territorio, llamadas, abejas, posarse, ocio y los gestos de cada especie (`Specials`).
+- El movimiento lo sigue haciendo la navegación de Minecraft (A\*, de centro a centro de bloque, giros casi instantáneos). Solo el murciélago y el calamar tienen movimiento propio.
+- La vista sabe al instante qué es cada cosa que ve.
+
+El rework **no rehace las decisiones** (necesidades, utilidad, manadas, instintos): eso funciona. Rehace **cómo se mueven y cómo perciben**, y los comportamientos que dependen de ello.
+
+## 2. Animales que entran
+
+| Animal | Notas |
+| --- | --- |
+| **Strider** | Anda sobre la lava; fuera de ella tiene frío, tirita y va lento, así que vuelve a la lava. Se agrupa en la lava. Le atraen los hongos deformados. Huye poco (casi nadie le caza en la lava). Necesita que las rutas sepan **andar sobre lava** (sección 5). |
+| **Hoglin** | Herbívoro grande y agresivo del bosque carmesí. Come hongos carmesí (pasta como la vaca, pero en nylium). Manada con el más fuerte delante. Embiste a quien entra en su sitio (reutiliza la embestida de la cabra). Huye de los hongos deformados, los portales y las anclas de reaparición, como en Minecraft. Los piglins (Folk) le cazan; se coordina con ese hilo. Fuera del Nether se convierte en zoglin, que es de Nightfall. |
+
+Antes de programar se confirma la lista completa con el registro de entidades de 26.3, por si hay algún animal nuevo. Los mobs ambiguos (los que podrían ir en varios mods) esperan a que el autor decida; no se tocan aquí hasta entonces.
+
+## 3. Movimiento por especie
+
+Cada especie recibe su bloque `locomotion` (nombres de [vision-y-giros.md](vision-y-giros.md), se confirman con el hilo del motor). Valores de partida, en grados por segundo:
+
+| Grupo | Ejemplos | Giro andando | Giro al correr | Notas |
+| --- | --- | --- | --- | --- |
+| Muy ágil | conejo, rana, renacuajo, gallina, loro | 600+ | 400 | El conejo y la rana cambian de dirección en el salto. |
+| Ágil | zorro, gato, ocelote, lobo, armadillo, ajolote | 360 | 180 | Gatos y zorros giran rápido al saltar sobre la presa. |
+| Normal | oveja, cerdo, cabra, panda, abeja, allay | 240 | 120 | |
+| Lento | vaca, champiñaca, llama, oso polar, tortuga, hoglin | 160 | 70 | |
+| Muy lento | caballo, burro, mula, camello, sniffer, strider | 120 | 45 | El caballo al galope traza curvas amplias. |
+| Agua y aire | peces, calamares, delfín, nautilo, murciélago | Según especie | | Pasan al nado y vuelo 3D del motor. |
+
+Andar hacia atrás, como decidió el autor: los cuadrúpedos reculan unos pocos bloques, despacio (25-35 %), solo para encarar un peligro. Los pequeños no lo necesitan.
+
+## 4. Comportamientos que cambian
+
+**Con las rutas y los giros nuevos**
+- **Huir de verdad:** la presa ágil esquiva en zigzag y el depredador lento se pasa de largo. Un conejo puede escapar de un lobo cambiando de dirección; un caballo no puede girar en seco y huye en línea. Esto hace la caza más justa y bonita sin tocar las decisiones.
+- **Retroceder encarando** (comportamiento nuevo): la vaca ante un lobo, la cabra antes de embestir, el lobo o el oso acorralados, el hoglin antes de cargar. Reculan mirando la amenaza en vez de darle la espalda.
+- **Rebaños:** se apartan un poco unos de otros en vez de amontonarse en un bloque; siguen al líder en fila suelta.
+- **Preferencias de ruta:** las presas evitan los claros si hay amenazas cerca; las ovejas y vacas prefieren pasar por hierba; el zorro y el gato acechan por la vegetación; el strider va por lava.
+- **Persecución:** el lobo, el zorro y el oso usan el área alrededor del objetivo para recalcular poco.
+- **Murciélago y calamar:** se quita su movimiento propio y pasan al vuelo y nado 3D del motor; lo mismo para peces, delfín, tortuga, ajolote, nautilo, abeja, loro y allay.
+
+**Con la visión en dos pasos**
+- **Dudar de noche:** una vaca ve una figura humanoide y no sabe si es un zombi o el granjero; se queda alerta, levanta la cabeza y, si se acerca, se aparta. El centinela del rebaño es quien primero decide.
+- **Visión nocturna por especie:** buena en gato, ocelote, zorro, lobo y murciélago; mala en los animales de granja. Esconderse de una oveja de noche es fácil; de un zorro, no.
+- **Acecho:** el zorro y el gato agachados se ven peor; la presa tarda en reconocerlos. La rana y el ajolote quietos pasan desapercibidos.
+- **Otros sentidos ganan peso:** el olfato (feromonas y viento) y el oído compensan la vista mala de noche.
+
+**Con los hostiles (coordinado con Nightfall)**
+- Añadir los hostiles como amenaza en el JSON de cada animal según su instinto (alta presión en las presas que viven donde hay monstruos).
+- Marca de olor de peligro: los animales evitan las zonas donde les atacaron.
+
+## 5. Qué necesita Wildlife del motor
+
+Para el hilo del motor, en este orden de importancia:
+
+1. Bloque `locomotion` en el JSON (giro andando y corriendo, aceleración, girar parado, velocidad de lado y hacia atrás, máximo de retroceso).
+2. Que un comportamiento pueda pedir **mirar hacia un sitio y moverse hacia otro** (para retroceder encarando).
+3. **Costes de ruta por especie** desde el JSON: por bloque o etiqueta (hierba, nylium, lava), cielo abierto, cercanía a amenazas conocidas.
+4. **Separación entre vecinos** activable por especie.
+5. **Saltos** como forma de moverse (conejo, rana) y **andar sobre lava** (strider).
+6. **Nado y vuelo 3D** para sustituir el código del murciélago y del calamar.
+7. Visión: valor de **visión nocturna** por especie, **silueta** por tipo de entidad, y una entrada para decisiones tipo "lo he visto pero no sé qué es" (para el comportamiento de alerta).
+
+## 6. Lo que se puede hacer ya, sin esperar al motor
+
+- Confirmar la lista de animales con el registro de 26.3.
+- **Strider y hoglin** con el sistema actual (con la navegación de Minecraft de momento; el strider ya sabe andar por lava con ella).
+- Preparar en el generador los valores de `locomotion` y visión nocturna de cada especie, para activarlos en cuanto el motor los lea (los nombres se acuerdan antes con el hilo del motor).
+- Revisar el instinto de cada especie con la lista de hostiles de Nightfall.
+- Preparar la prueba de rendimiento (unos 110 animales, como en la 0.9.1) para comparar antes y después.
+
+## 7. Etapas
+
+| Etapa | Qué | Depende de |
+| --- | --- | --- |
+| R1 | Strider, hoglin, datos de movimiento y visión en el JSON, hostiles como amenaza | Nada (los datos se activan después) |
+| R2 | Animales de tierra con rutas y giros nuevos: huidas, retroceder encarando, rebaños, preferencias | Rutas y giros del motor |
+| R3 | Visión en dos pasos: dudas de noche, acecho, centinelas | Visión del motor |
+| R4 | Nadadores y voladores | Nado y vuelo 3D del motor |
+| R5 | Medir rendimiento, ajustar y entregar; después, el husk pasa a Nightfall | Todo lo anterior |
+
+Cada etapa se entrega como .jar en `entregas/<versión>/` y se sube al repo.
