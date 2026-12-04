@@ -4,6 +4,7 @@ Registro de lo que se ha decidido, de lo más nuevo a lo más antiguo.
 
 | Fecha | Decisión |
 | --- | --- |
+| 2026-12-04 | Humanos como presa: los no muertos atacan a cualquier humano (jugador, aldeano, bruja, illagers) sin excepciones por especie y eligen por oportunidad (el más fácil y cercano). La diferencia la marcan las defensas: la bruja daña a los no muertos con curación y las patrullas devuelven el golpe, así que suelen evitarlas. Ver `hostiles.md` (5 bis). |
 | 2026-12-02 | Sistema unificado: si Ecotone controla un animal, la IA de Minecraft se apaga entera (órdenes, cerebro y vuelo del murciélago, mediante mixins). Lo básico (flotar, criar, tentación, crías, defensa, respirar) y los comportamientos propios de cada especie se hacen en Ecotone y se deciden por utilidad. Sustituye a la decisión de controlar el cerebro a través de su memoria. |
 | 2026-12-02 | Los animales con "cerebro" de Minecraft se controlan dejando el destino en su memoria de destino (WALK_TARGET), sin quitarles nada: conservan sus comportamientos propios. Los depredadores pueden cazar animales de granja (decidido dejarlo así). |
 | 2026-12-02 | Hambre realista: lo que llena una presa depende del tamaño de presa y cazador; con mucha hambre y sin comida el animal ahorra energía; el hambre resta velocidad y fuerza. Las reservas de comida (ardillas, hibernación) se dejan para un sistema futuro de estaciones o madrigueras, por separado. |

@@ -59,7 +59,7 @@ El autor (4 de diciembre): para un zombi no debería haber diferencia entre un j
 
 **B. Justificarlo con magia.** Los illagers hicieron un pacto con la magia oscura (los invocadores invocan vex y colmillos) y la bruja trabaja con pociones: los no muertos los notan "como de los suyos" y no los atacan. Mantiene el juego como está, pero sigue siendo una excepción por especie, que es justo lo que el sistema unificado quiere evitar.
 
-**C. Todos son presa, pero eligen según la oportunidad (recomendada).** No hay lista de quién sí y quién no: el no muerto ataca a cualquier humano que perciba y elige al más fácil y cercano. Lo que cambia el resultado es cómo se defiende cada uno, no una regla:
+**C. Todos son presa, pero eligen según la oportunidad (elegida por el autor el 4 de diciembre).** No hay lista de quién sí y quién no: el no muerto ataca a cualquier humano que perciba y elige al más fácil y cercano. Lo que cambia el resultado es cómo se defiende cada uno, no una regla:
 - **La bruja** tiene la mejor defensa posible: en Minecraft, la poción de curación instantánea **daña a los no muertos**. Una bruja que lanza curación a un zombi lo destroza, así que los zombis aprenden (rencor al revés, miedo) a no acercarse a las brujas. Las brujas solo mueren si están solas ante una horda.
 - **Los illagers** van armados y en grupo. Una patrulla mata zombis sin problema, y los no muertos prefieren presas que no devuelvan el golpe (el instinto de oportunidad). Un saqueador solo y de noche sí es presa.
 - **El aldeano** huye y se encierra, pero no se defiende: es la presa favorita, como en Minecraft.
@@ -180,5 +180,4 @@ Ver el resumen en el hilo del proyecto. Cuando el autor las decida, se pasan a `
 3. ¿Las arañas cazan animales y tejen telarañas?
 4. ¿Hostiles dentro de Ecotone: Wildlife o en un mod aparte?
 5. ¿Ecotone cambia la aparición (spawn) de los hostiles o se deja como en Minecraft?
-6. Humanos: ¿alternativa A, B, C o D del apartado 5 bis?
-7. ¿Visión realista y giros progresivos ([vision-y-giros.md](vision-y-giros.md)) entran en la etapa 2?
+6. ¿Visión realista y giros progresivos ([vision-y-giros.md](vision-y-giros.md)) entran en la etapa 2?
