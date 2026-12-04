@@ -5,17 +5,20 @@ import dev.ecotone.api.core.EcoId;
 import dev.ecotone.api.need.Needs;
 import dev.ecotone.api.perception.PerceptionMemory;
 import dev.ecotone.api.perception.StimulusKinds;
+import dev.ecotone.api.world.EcotoneWorld;
 import dev.ecotone.api.world.behavior.ActionBehavior;
 import dev.ecotone.api.world.behavior.Behaviors;
 import dev.ecotone.api.world.behavior.Movement;
 import dev.ecotone.wildlife.EcotoneWildlifeMod;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Strider;
+import net.minecraft.world.entity.monster.hoglin.Hoglin;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import org.jspecify.annotations.Nullable;
@@ -44,17 +47,39 @@ public final class Nether {
     public static final EcoId LAVA = EcoId.of(EcotoneWildlifeMod.MOD_ID, "lava");
     /** Dato de la entidad para las decisiones: 1 si el strider tiene frio. */
     public static final String COLD_KEY = EcotoneWildlifeMod.MOD_ID + ":cold";
+    /** Dato de la entidad para las decisiones: 1 si el hoglin tiene cerca algo que le da miedo (hongo deformado...). */
+    public static final String REPELLED_KEY = EcotoneWildlifeMod.MOD_ID + ":repelled";
+    private static final double REPELLENT_RANGE = 8.0;
 
     public static void registerAll() {
         Behaviors.register(WARM_UP, new WarmUp());
         Behaviors.register(HOGLIN_CHARGE, new HoglinCharge());
     }
 
-    /** Apunta en los datos del strider si tiene frio, para que su JSON lo use ({@code "data"}). */
+    /**
+     * Apunta en los datos del strider si tiene frio y en los del hoglin si recuerda cerca un bloque que
+     * le da miedo, para que sus JSON lo usen ({@code "data"}): con miedo, el hoglin no carga y huye.
+     */
     public static void onTick(EntityTickEvent.Post event) {
-        if (event.getEntity() instanceof Strider strider && !strider.level().isClientSide() && strider.tickCount % 10 == 0) {
+        if (event.getEntity().level().isClientSide() || event.getEntity().tickCount % 10 != 0) return;
+        if (event.getEntity() instanceof Strider strider) {
             strider.getPersistentData().putFloat(COLD_KEY, strider.isSuffocating() ? 1f : 0f);
+        } else if (event.getEntity() instanceof Hoglin hoglin) {
+            hoglin.getPersistentData().putFloat(REPELLED_KEY, nearRepellent(hoglin) ? 1f : 0f);
         }
+    }
+
+    private static boolean nearRepellent(Mob mob) {
+        EcoBrain brain = EcotoneWorld.brainOf(mob).orElse(null);
+        if (brain == null) return false;
+        long now = mob.level().getGameTime();
+        boolean[] found = {false};
+        brain.memory().forEach(now, m -> {
+            if (found[0] || !m.kind().equals(StimulusKinds.THREAT)) return;
+            if (mob.position().distanceToSqr(m.x(), m.y(), m.z()) > REPELLENT_RANGE * REPELLENT_RANGE) return;
+            if (mob.level().getBlockState(BlockPos.containing(m.x(), m.y(), m.z())).is(BlockTags.HOGLIN_REPELLENTS)) found[0] = true;
+        });
+        return found[0];
     }
 
     /** Volver a la lava: a la que recuerda o, si no, a la mas cercana que encuentre. */
@@ -63,7 +88,7 @@ public final class Nether {
 
         @Override
         public Status tick(Mob mob, EcoBrain brain, long now, float seconds) {
-            if (isOnLava(mob)) return Status.SUCCESS;
+            if (isWarm(mob)) return Status.SUCCESS;
             if (!Movement.isDone(mob)) return Status.RUNNING;
             BlockPos lava = remembered(mob, brain, now);
             if (lava == null) lava = nearest(mob);
@@ -76,6 +101,14 @@ public final class Nether {
             return Status.RUNNING;
         }
 
+        /**
+         * Ya esta caliente: el strider cuando Minecraft deja de darle frio (no basta con llegar a la
+         * orilla, tiene que meterse); otro mob, encima de la lava.
+         */
+        private static boolean isWarm(Mob mob) {
+            return mob instanceof Strider strider ? !strider.isSuffocating() : isOnLava(mob);
+        }
+
         private static boolean isOnLava(Mob mob) {
             Level level = mob.level();
             BlockPos feet = mob.blockPosition();
@@ -86,10 +119,22 @@ public final class Nether {
             Optional<PerceptionMemory.Memory> m = brain.memory().strongest(LAVA, now);
             if (m.isEmpty()) return null;
             BlockPos pos = BlockPos.containing(m.get().x(), m.get().y(), m.get().z());
-            return mob.level().getFluidState(pos).is(FluidTags.LAVA) ? pos : null;
+            return isInterior(mob.level(), pos) ? pos : null;
         }
 
-        /** La lava con aire encima mas cercana, buscando en espiral por capas. */
+        /**
+         * Lava con aire encima y lava a los cuatro lados: un sitio donde meterse de verdad (si va a la
+         * orilla, se queda con las patas en tierra y sigue con frio).
+         */
+        private static boolean isInterior(Level level, BlockPos pos) {
+            if (!level.getFluidState(pos).is(FluidTags.LAVA) || !level.getBlockState(pos.above()).isAir()) return false;
+            for (var dir : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                if (!level.getFluidState(pos.relative(dir)).is(FluidTags.LAVA)) return false;
+            }
+            return true;
+        }
+
+        /** La lava (de dentro, no la orilla) con aire encima mas cercana. */
         private static @Nullable BlockPos nearest(Mob mob) {
             Level level = mob.level();
             BlockPos origin = mob.blockPosition();
@@ -100,8 +145,7 @@ public final class Nether {
                 for (int dx = -SEARCH_RADIUS; dx <= SEARCH_RADIUS; dx++) {
                     for (int dz = -SEARCH_RADIUS; dz <= SEARCH_RADIUS; dz++) {
                         c.set(origin.getX() + dx, origin.getY() + dy, origin.getZ() + dz);
-                        if (!level.getFluidState(c).is(FluidTags.LAVA)) continue;
-                        if (!level.getBlockState(c.above()).isAir()) continue;
+                        if (!isInterior(level, c)) continue;
                         double d = c.distSqr(origin);
                         if (d < bestD) {
                             bestD = d;
@@ -128,7 +172,11 @@ public final class Nether {
             LivingEntity target = Specials.foe(mob, brain, now);
             if (target == null) target = Specials.strongest(mob, brain, StimulusKinds.PLAYER, now);
             if (target == null) return Status.FAILURE;
-            if (mob.distanceToSqr(target) > GIVE_UP * GIVE_UP) return Status.SUCCESS;
+            if (mob.distanceToSqr(target) > GIVE_UP * GIVE_UP) {
+                // Se fue lejos: lo da por perdido (si no, el recuerdo de donde estaba le haria volver a cargar).
+                brain.memory().forgetSource(target.getId());
+                return Status.SUCCESS;
+            }
             brain.needs().add(Needs.FATIGUE, seconds / 60f);
             if (brain.needs().get(Needs.FATIGUE) > 0.9f) return Status.SUCCESS;
             Movement.face(mob, target);

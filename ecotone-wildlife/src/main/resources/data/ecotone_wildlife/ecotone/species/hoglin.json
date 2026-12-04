@@ -417,6 +417,14 @@
             "need": "ecotone:fatigue"
           },
           "curve": "inverse"
+        },
+        {
+          "name": "sin hongos deformados cerca",
+          "input": {
+            "type": "data",
+            "key": "ecotone_wildlife:repelled"
+          },
+          "curve": "inverse"
         }
       ]
     },

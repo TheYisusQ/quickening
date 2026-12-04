@@ -1,5 +1,18 @@
 # Cambios de Ecotone
 
+## 0.18.0 (4 de diciembre de 2026)
+
+Hacen falta los tres .jar de esta versión. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.
+
+**Ecotone: Wildlife**
+- **Cada animal se mueve a su manera:** todas las especies traen sus valores de giro y aceleración (`locomotion`). El conejo, la gallina y la lepisma cambian de dirección al momento; zorros, gatos y lobos son ágiles y reculan unos pasos encarando un peligro; vacas, caballos, camellos y el sniffer giran despacio y se paran a girar.
+- **Ven según la especie:** gatos, ocelotes y zorros ven bien de noche; gallinas, loros y abejas casi nada.
+- **Prefieren sus caminos:** las ovejas, vacas y caballos van por la hierba, el cerdo por el barro, el camello por la arena y la champiñaca por el micelio; los conejos y gallinas van a cubierto y lejos de lo que temen.
+- **Alerta ante una figura que no reconocen:** de noche o de lejos, una vaca u oveja que ve "algo" pero no sabe qué es deja lo que hace, levanta la cabeza y lo mira; si se le acerca, recula encarándolo. Si lo reconoce como peligro, huye; si no pasa nada, vuelve a lo suyo. Los lobos, zorros y gatos, en cambio, se acercan despacio a mirar.
+- **Strider (nuevo):** fuera de la lava tiene frío, va lento y vuelve a ella, adentrándose (no se queda en la orilla).
+- **Hoglin (nuevo):** pasta en el nylium, va en manada y carga contra quien se le acerca (a unos 7 bloques) o le ataca. Le dan miedo los hongos deformados, los portales y las anclas de reaparición: con uno cerca no carga y huye. Si el jugador se aleja mucho, lo deja estar.
+- **Lepisma (nueva):** tranquila y sola, se mete en la piedra de al lado. Si la golpean, da la alarma: salen las escondidas en la piedra de alrededor y van en enjambre a por el atacante. Sola y sin alarma, huye.
+
 ## 0.17.2 (4 de diciembre de 2026)
 
 Hacen falta los tres .jar de esta versión. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.

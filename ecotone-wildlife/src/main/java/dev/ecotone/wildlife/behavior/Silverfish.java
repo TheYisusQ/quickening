@@ -64,6 +64,8 @@ public final class Silverfish {
                     c.set(origin.getX() + dx, origin.getY() + dy, origin.getZ() + dz);
                     BlockState state = level.getBlockState(c);
                     if (!(state.getBlock() instanceof InfestedBlock infested)) continue;
+                    // La alarma llega a las de dentro: salen ya enfadadas.
+                    PheromoneWorld.deposit(level, c, Pheromones.ALARM, 4f);
                     if (grief) {
                         // Romperlo hace salir a la lepisma de dentro.
                         level.destroyBlock(c, true, mob);

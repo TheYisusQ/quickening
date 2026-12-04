@@ -264,7 +264,9 @@ def add_specials(name, obj):
         acts.append(special("hoglin_charge", 2.6,
                             C("le atacan o alguien cerca", any_of({"type": "hurt_recently"}, prox("player", 8)), poly(0.5)),
                             C("agresivo", trait("aggression"), lin(0.6, 0.4)),
-                            C("con fuerzas", need("fatigue"), "inverse"), inertia=0.7))
+                            C("con fuerzas", need("fatigue"), "inverse"),
+                            C("sin hongos deformados cerca", {"type": "data", "key": "ecotone_wildlife:repelled"}, "inverse"),
+                            inertia=0.7))
     if name == "silverfish":
         acts.append(special("swarm", 3.5, C("ataque o alarma", any_of({"type": "hurt_recently"},
                             {"type": "pheromone", "pheromone": "ecotone:alarm"}), logi(10, 0.3)),
