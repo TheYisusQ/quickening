@@ -103,9 +103,9 @@ public final class Navigator {
                 && configOn(EcotoneConfig.INSTANCE.ecotonePaths::get);
     }
 
-    /** Como se mueve el cuerpo de este mob: lo de su especie y, lo que falte, los valores comunes. */
+    /** Como se mueve el cuerpo de este mob: lo que ponga su especie y, lo que falte, sin limitar. */
     public static Locomotion locomotionOf(Mob mob) {
-        return EcotoneSpecies.get(mob.getType()).map(b -> b.locomotion().orElse(Locomotion.DEFAULT)).orElse(Locomotion.DEFAULT);
+        return EcotoneSpecies.get(mob.getType()).map(b -> b.locomotion().orElse(Locomotion.UNLIMITED)).orElse(Locomotion.UNLIMITED);
     }
 
     private static State state(Mob mob) {
@@ -413,7 +413,7 @@ public final class Navigator {
             }
         }
         // Llegar despacio al final.
-        if (last && !st.direct) wanted = Math.min(wanted, (float) (0.35 + dist / 2.0));
+        if (last && !st.direct && lo.acceleration() < 10f) wanted = Math.min(wanted, (float) (0.35 + dist / 2.0));
         if (wanted > st.throttle) st.throttle = Math.min(wanted, st.throttle + accel);
         else st.throttle = Math.max(wanted, st.throttle - accel * 2f);
 

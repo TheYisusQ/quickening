@@ -13,7 +13,7 @@ import dev.ecotone.api.species.SpeciesProfile;
  * @param classifier como clasifica a las demas entidades
  * @param blocks     que bloques le interesan (agua, comida...)
  * @param senses     sentidos extra: {@link #NOISE}, {@link #LIGHT}
- * @param locomotion como gira y se mueve (lo que falte sale de los valores comunes)
+ * @param locomotion como gira y se mueve (lo que falte queda sin limitar)
  * @param pathCosts  preferencias de camino
  * @param vision     vision nocturna y silueta propia
  */

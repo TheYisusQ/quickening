@@ -107,7 +107,7 @@ En el JSON de la especie:
 }
 ```
 
-`backward_max_distance` limita cuánto puede recular seguido (0 = sin límite; en cuadrúpedos, unos pocos bloques). Si una especie no los pone, se usan unos valores comunes (0: ni de lado ni de espaldas). Los pone cada mod (decidido por el autor el 4 de diciembre).
+`backward_max_distance` limita cuánto puede recular seguido (0 = sin límite; en cuadrúpedos, unos pocos bloques). Los pone cada mod; si una especie no los pone, no anda de lado ni de espaldas (decidido por el autor el 4 de diciembre).
 
 Animación: las piernas tienen que acompañar (paso lateral y paso atrás), así que hace falta añadirlo a las animaciones de Blockbench de cada forma de cuerpo.
 
@@ -126,7 +126,7 @@ Pequeño. El cálculo del giro es una suma por tick para cada mob que se mueve, 
 }
 ```
 
-Valores en grados por segundo y fracción de la velocidad máxima ganada por segundo. Si una especie no los pone, se usan unos valores comunes para todas; el motor no distingue especies ni formas (decidido por el autor el 4 de diciembre).
+Valores en grados por segundo y fracción de la velocidad máxima ganada por segundo. El motor no impone valores: los pone cada mod, y lo que una especie no ponga queda sin limitar, como en Minecraft (decidido por el autor el 4 de diciembre).
 
 ### Veredicto
 

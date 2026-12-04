@@ -4,7 +4,8 @@ package dev.ecotone.api.path;
  * Como se mueve el cuerpo de una especie: lo rapido que gira, lo que tarda en arrancar y si puede
  * andar de lado o de espaldas. Es el bloque {@code "locomotion"} del JSON de la especie.
  *
- * <p>Cualquier valor negativo quiere decir "no puesto": se usa el comun ({@link #DEFAULT}).
+ * <p>Cualquier valor negativo quiere decir "no puesto": ese aspecto queda sin limitar
+ * ({@link #UNLIMITED}), como en Minecraft. Los valores los decide cada mod para sus especies.
  *
  * @param turnRate            grados por segundo que gira andando
  * @param turnRateSprint      grados por segundo que gira corriendo a toda velocidad
@@ -20,14 +21,15 @@ package dev.ecotone.api.path;
 public record Locomotion(float turnRate, float turnRateSprint, float acceleration, int pivotWhenStopped,
                          float strafeSpeed, float backwardSpeed, float backwardMaxDistance, float separation) {
 
-    /** Sin nada puesto: todo sale de {@link #DEFAULT}. */
+    /** Sin nada puesto: todo sin limitar ({@link #UNLIMITED}). */
     public static final Locomotion UNSET = new Locomotion(-1, -1, -1, -1, -1, -1, -1, -1);
 
     /**
-     * Valores comunes para todas las especies que no ponen los suyos. El motor no distingue
-     * especies: cada mod decide los de sus criaturas en el JSON.
+     * Lo que se usa para lo que una especie no pone: sin ningun limite, como en Minecraft (gira
+     * hasta 90 grados por tick, arranca y frena al momento, no anda de lado ni recula y no se aparta
+     * de nadie). El motor no decide estos valores: los pone cada mod para sus criaturas.
      */
-    public static final Locomotion DEFAULT = new Locomotion(360, 180, 2f, 0, 0f, 0f, 0f, 0.4f);
+    public static final Locomotion UNLIMITED = new Locomotion(1800, 1800, 20f, 0, 0f, 0f, 0f, 0f);
 
     /** Estos valores, con los que falten sacados de {@code base}. */
     public Locomotion orElse(Locomotion base) {
