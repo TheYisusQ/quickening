@@ -98,7 +98,7 @@ Ansia, ruidos, luces, gemido y horda, rompe puertas en Difícil, rodea el agua, 
 
 ### Etapa 2: zombi, ahogado y esqueleto
 - **Zombi:** igual que el husk, pero se quema al sol y busca sombra. Persigue a aldeanos con prioridad y los convierte. Los bebés son más rápidos y más impulsivos (personalidad).
-- **Aldeano zombi:** como el zombi; curarlo sigue igual.
+- **Aldeano zombi** (pasa a Folk, ver alcance.md): como el zombi; curarlo sigue igual.
 - **Ahogado:** caza desde el agua; de noche o con lluvia sale a la orilla. Con tridente ataca desde lejos y mantiene distancia. Oye a los jugadores que nadan o reman en barca encima.
 - **Esqueleto (y stray, bogged y parched si existen en 26.3):** combate a distancia de verdad: mantiene una distancia cómoda, se mueve de lado, busca altura y algo detrás de lo que cubrirse, retrocede si te acercas y se aleja de los lobos. Si no tiene línea de tiro, se recoloca antes de disparar. El stray y el bogged cambian el tipo de flecha.
 
@@ -112,7 +112,7 @@ Ansia, ruidos, luces, gemido y horda, rompe puertas en Difícil, rodea el agua, 
 - **Bruja:** vive cerca de su cabaña. Mantiene distancia, elige pociones según la situación (curarse, velocidad, lanzar daño o lentitud) y se retira malherida. Con un asalto, cura a los illagers.
 - **Slime y cubo de magma:** sencillos: saltan hacia la presa, hambre real; los pequeños siguen a los grandes. El cubo de magma salta más alto y no le afecta la lava.
 - **Phantom:** caza en picado desde el aire, en grupo pequeño, y huye de los gatos.
-- **Pececillo de plata:** se esconde en la piedra; si uno es atacado, avisa con una llamada y salen los de alrededor (`Signals`, ya existe).
+- **Pececillo de plata** (pasa a Wildlife, ver alcance.md): se esconde en la piedra; si uno es atacado, avisa con una llamada y salen los de alrededor (`Signals`, ya existe).
 
 ### Etapa 5: illagers
 Pasan a Ecotone: Folk (decidido el 4 de diciembre; ver [folk.md](folk.md)). Lo de aquí queda como referencia para su diseño allí.

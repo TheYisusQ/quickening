@@ -47,7 +47,7 @@ Criterio: **Wildlife**, los animales. **Nightfall**, los enemigos y lo fantásti
 - Nether: piglin zombificado, zoglin, ghast, ghast feliz, blaze, esqueleto wither, cubo de magma.
 - End: enderman, endermite, shulker.
 
-**Wildlife** (además de los 37 animales que ya tiene)
+**Wildlife** (además de los animales que ya tiene, salvo el allay, que pasa a Nightfall)
 - Nether: strider y hoglin.
 - Pececillo de plata (lepisma).
 - Se confirma que siguen aquí el gato y las llamas, también las del vendedor ambulante (ya estaban entre los 37).
