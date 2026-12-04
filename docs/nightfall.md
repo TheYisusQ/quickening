@@ -33,9 +33,9 @@ Siguen las etapas de hostiles.md (apartado 8), solo con los mobs cuyo reparto es
 
 | Etapa | Mobs | Piezas nuevas de la API que necesita (hostiles.md, apartado 11) |
 | --- | --- | --- |
-| 2 | Zombi, aldeano zombi, ahogado, esqueleto, stray, bogged, parched | `seek_shade`, `search`, `ecotone:melee`, `ecotone:ranged`, nadar (ahogado), entradas de entorno |
+| 2 | Zombi, ahogado, esqueleto, stray, bogged, parched | `seek_shade`, `search`, `ecotone:melee`, `ecotone:ranged`, nadar (ahogado), entradas de entorno |
 | 3 | Creeper, araña, araña de cueva | `looked_at`, `target_visibility`, `charged_ability`, trepar, emboscada, feromona "sangre" |
-| 4 | Pececillo de plata, cubo de magma | saltar (cubo de magma) |
+| 4 | Cubo de magma | saltar |
 | 5 | (Los illagers pasan a Ecotone: Folk; ver folk.md) | |
 | 6 | Guardián | nadar, `charged_ability` |
 | 7 | Nether y End: piglin zombificado, zoglin, ghast, blaze, esqueleto wither, endermite, shulker | volar, rencor de grupo |
@@ -43,7 +43,7 @@ Siguen las etapas de hostiles.md (apartado 8), solo con los mobs cuyo reparto es
 
 Monturas de no muertos (caballo zombi, caballo esqueleto, camello husk, nautilo zombi) van con su jinete en la etapa que le toque.
 
-**Pendientes de reparto**, no se planifican hasta que el autor decida en qué mod van: enderman, bruja, slime, phantom, breeze, creaking y los que salgan en la lista de mobs ambiguos.
+**Reparto cerrado el 4 de diciembre** (ver alcance.md): enderman, bruja, allay, endermite, phantom, shulker, zoglin, creaking y breeze van a Nightfall y falta colocarlos en las etapas; el aldeano zombi pasa a Folk y el pececillo de plata a Wildlife. Slime: confirmar.
 
 Antes de cada etapa se comprueba la lista con el registro de entidades de Minecraft 26.3.
 

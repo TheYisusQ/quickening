@@ -101,7 +101,7 @@ Opcional: un **almacén visible** (un cofre o un barril de la aldea) donde se ve
 - **Lleva su mercancía de verdad:** vende lo que ha comprado por el camino además de su lista de Minecraft (plantas, bloques raros de otros biomas).
 - **Seguridad:** de noche bebe la poción de invisibilidad como ahora, pero solo si percibe peligro. Busca la aldea más cercana para pasar la noche.
 - **Reputación propia:** recuerda a los jugadores con los que comerció y a los que le atacaron. No usa los rumores de una aldea concreta, pero puede contar lo que ha visto (lleva rumores de una aldea a otra).
-- **Sus llamas:** su papel depende de dónde vayan (pendiente, ver apartado 12).
+- **Sus llamas:** son de Wildlife; el vendedor las guía como caravana sin tocar su IA.
 
 Su aparición sigue siendo la de Minecraft.
 
@@ -147,8 +147,8 @@ Se convierten en piglins zombificados como en Minecraft. Mientras tanto, temen e
 
 Pasan a Folk desde Nightfall (decidido el 4 de diciembre). Son una sociedad enemiga del jugador y de los aldeanos, no una horda: tienen casa, jerarquía y objetivos.
 
-- **La comunidad es el clan.** Sede en la mansión; los puestos de saqueadores son bases avanzadas. Existencias: botín, comida y prisioneros (el gólem enjaulado y los allays, según su reparto).
-- **Jerarquía:** el invocador manda; los vindicadores son guardias; los saqueadores exploran y cazan; el ilusionista apoya; el devastador es la bestia de guerra del clan.
+- **La comunidad es el clan.** Sede en la mansión; los puestos de saqueadores son bases avanzadas. Existencias: botín, comida y prisioneros (el gólem enjaulado y los allays, que son de Nightfall).
+- **Jerarquía:** el invocador manda; los vindicadores son guardias; los saqueadores exploran y cazan; el ilusionista apoya; el vex lo invoca el invocador; el devastador es la bestia de guerra del clan.
 - **Patrullas:** partidas de caza con capitán (el del estandarte) que salen de un puesto, roban o cazan y vuelven con lo que consiguen. Si muere el capitán, el grupo duda y puede dispersarse.
 - **Asaltos:** siguen siendo los de Minecraft (oleadas, campana, Héroe de la aldea), pero cada illager decide con Ecotone dentro del asalto, como se describe en [hostiles.md](hostiles.md) (apartados 6 y 8).
 - **Seres vivos:** se retiran malheridos y se reagrupan; contra no muertos se defienden en grupo (hostiles.md, apartado 5 bis).
@@ -205,16 +205,14 @@ La mayoría de estas piezas sirven también a los illagers si pasan a Folk.
 - **Rumores:** solo se pasan al socializar, no cada tick.
 - **Objetivo:** una aldea grande (30 aldeanos) cerca del jugador no debería costar más que en Minecraft, que ya tiene un cerebro caro para los aldeanos. Se mide como en la 0.9.1.
 
-## 12. Mobs relacionados con reparto pendiente
+## 12. Mobs relacionados de otros mods
 
-No se asume dónde van. Se listan porque afectan a Folk:
+Reparto decidido por el autor el 4 de diciembre:
 
-- **Bruja:** vive sola en su cabaña. Sin sociedad, encajaría en Nightfall; si se le da relación con los illagers (curarlos en asaltos), podría seguirlos.
-- **Aldeano zombi:** es un aldeano convertido. Su IA de enemigo podría estar en Nightfall y su curación en Folk, o todo en uno.
-- **Gato:** aparece en las aldeas y espanta creepers y phantoms. Es un animal (Wildlife), pero su relación con la aldea toca Folk.
-- **Llamas del vendedor:** son llamas (Wildlife), pero forman parte de la caravana del vendedor.
-- **Allay:** criatura fantástica, prisionera en los puestos de saqueadores y que reparte objetos al jugador.
-- **Vex:** lo invoca el invocador, que ahora está en Folk.
+- **Aldeano zombi: Folk.** Es un aldeano convertido. Folk lleva su IA entera (como no muerto: ansia, horda, sombra al amanecer, igual que el zombi de Nightfall) y su curación. Recuerda vagamente su aldea y su oficio: al curarlo vuelve a su comunidad con descuento, como en Minecraft.
+- **Vex: Folk,** con los illagers. Lo invoca el invocador y obedece al clan.
+- **Bruja y allay: Nightfall.** El allay sigue pudiendo ser prisionero en los puestos del clan; Folk solo lo trata como "prisionero", sin tocar su IA.
+- **Gato y llamas: Wildlife.** Folk solo se relaciona con ellos desde fuera: el gato vive en la aldea y el vendedor guía sus llamas, como el pastor con las ovejas (apartado 10, pieza 8).
 
 ## 13. Decisiones
 
@@ -227,9 +225,9 @@ Tomadas por el autor el 4 de diciembre:
 5. **Costumbres por bioma:** sí, también en el rework completo de las aldeas.
 6. **Comercio entre aldeas** a través del vendedor ambulante: sí.
 
-Abierta:
+Y también:
 
-7. **Reparto de los mobs del apartado 12.** El autor lo decide en el chat general del proyecto.
+7. **Reparto de los mobs del apartado 12:** decidido (ver apartado 12).
 
 ## 14. Orden de trabajo propuesto
 

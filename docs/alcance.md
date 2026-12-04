@@ -42,17 +42,20 @@ Decidido por el autor el 4 de diciembre. Los jefes tendrán su propio mod porque
 Criterio: **Wildlife**, los animales. **Nightfall**, los enemigos y lo fantástico que no es un pueblo (gólems). **Folk**, los pueblos con sociedad. **Bosses**, los jefes.
 
 **Nightfall**
-- Overworld: zombi, husk, ahogado, aldeano zombi, esqueleto, stray, bogged, parched, creeper, araña, araña de cueva, enderman, bruja, slime, phantom, pececillo de plata, guardián, breeze, creaking, caballo zombi, caballo esqueleto, camello husk, nautilo zombi.
+- Overworld: zombi, husk, ahogado, esqueleto, stray, bogged, parched, creeper, araña, araña de cueva, enderman, bruja, slime, phantom, guardián, breeze, creaking, caballo zombi, caballo esqueleto, camello husk, nautilo zombi, allay.
 - Gólems: de hierro (protector), de nieve y de cobre.
 - Nether: piglin zombificado, zoglin, ghast, ghast feliz, blaze, esqueleto wither, cubo de magma.
 - End: enderman, endermite, shulker.
 
 **Wildlife** (además de los 37 animales que ya tiene)
 - Nether: strider y hoglin.
+- Pececillo de plata (lepisma).
+- Se confirma que siguen aquí el gato y las llamas, también las del vendedor ambulante (ya estaban entre los 37).
 
 **Folk**
 - Aldeano, vendedor ambulante, piglin y piglin bruto.
-- Illagers: saqueador, vindicador, invocador, devastador e ilusionista.
+- Illagers: saqueador, vindicador, invocador, devastador, ilusionista y vex.
+- Aldeano zombi.
 
 **Ghast feliz:** en **Nightfall**, junto al ghast (decidido por el autor el 4 de diciembre). Es una criatura fantástica de la familia del ghast, aunque no sea enemiga.
 
