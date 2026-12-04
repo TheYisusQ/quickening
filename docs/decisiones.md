@@ -4,6 +4,7 @@ Registro de lo que se ha decidido, de lo más nuevo a lo más antiguo.
 
 | Fecha | Decisión |
 | --- | --- |
+| 2026-12-04 | Mirar y moverse van separados: los humanoides andan de lado (~70 %) y de espaldas (~50 %); los cuadrúpedos solo reculan unos bloques despacio encarando un peligro; las arañas se mueven en cualquier dirección. Ver `vision-y-giros.md`. |
 | 2026-12-04 | Orden de trabajo: primero rutas nuevas, giros progresivos y visión en dos pasos para todos los mobs; después rework de los animales; después un mod nuevo de hostiles (el husk sale de Wildlife y se rehace allí); después el resto de hostiles. |
 | 2026-12-04 | Se rehace el pathfinding: rutas en cualquier ángulo (Theta\*) y movimiento continuo, no de centro a centro de bloque. Se reutiliza la clasificación de bloques de Minecraft. Ver `rutas.md`. |
 | 2026-12-04 | Los hostiles van en un mod aparte de Wildlife (GPL-3.0). Nombre pendiente. |

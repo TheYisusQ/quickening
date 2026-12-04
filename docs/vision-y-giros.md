@@ -83,6 +83,32 @@ Problemas que hay que resolver al seguir la ruta con giros lentos, y cómo:
 
 Más adelante quizá haga falta un buscador de rutas propio para cosas que el de Minecraft no sabe hacer (trepar paredes las arañas, rutas en manada, preferir caminos por sombra), pero no para los giros.
 
+### Andar de lado y hacia atrás
+
+El autor (4 de diciembre): el cuerpo no siempre tiene que mirar hacia donde va. Los humanoides deben poder andar de lado y de espaldas, más despacio que de frente. Así queda separado **hacia dónde mira el cuerpo** de **hacia dónde se mueve**:
+
+- **Humanoides** (zombis, esqueletos, aldeanos, illagers, piglins, brujas): de lado a un 70 % de su velocidad y de espaldas a un 50 %, aproximadamente. Sin esprintar en esas direcciones. Ejemplos: el esqueleto se mueve de lado mientras apunta, el aldeano retrocede sin dar la espalda a un zombi, el vindicador rodea al jugador encarándolo, un zombi esquiva hacia un lado.
+- **Cuadrúpedos:** en la realidad apenas andan de lado y retroceden poco y despacio (un caballo da unos pasos atrás, un gato o un lobo reculan encarando a una amenaza). Se permite **retroceder unos pocos bloques, lento** (un 25-35 %), para encarar un peligro sin darle la espalda (vaca ante un lobo, cabra antes de embestir, lobo acorralado). Para todo lo demás giran y van de frente.
+- **Arañas:** al tener ocho patas se mueven bien en cualquier dirección (de lado casi a velocidad completa). Encaja con su estilo de emboscada.
+- **Pequeños** (conejo, gallina): no lo necesitan: giran tan rápido que da igual.
+- **Voladores y nadadores:** según la especie (el phantom no, el ghast y el blaze sí flotan en cualquier dirección).
+
+Quién decide usarlo: el comportamiento. "Huir" da la espalda y corre; "retroceder encarando" mira a la amenaza y recula; "disparar" mira al objetivo y se mueve de lado. El seguimiento de ruta ([rutas.md](rutas.md)) acepta una dirección para mirar distinta de la de avance y ajusta la velocidad según el ángulo entre las dos.
+
+En el JSON de la especie:
+
+```json
+"locomotion": {
+  "strafe_speed": 0.7,
+  "backward_speed": 0.5,
+  "backward_max_distance": 0
+}
+```
+
+`backward_max_distance` limita cuánto puede recular seguido (0 = sin límite; en cuadrúpedos, unos pocos bloques). Si una especie no los pone, se usan los valores de su forma (humanoide, cuadrúpedo, araña…).
+
+Animación: las piernas tienen que acompañar (paso lateral y paso atrás), así que hace falta añadirlo a las animaciones de Blockbench de cada forma de cuerpo.
+
 ### Coste
 
 Pequeño. El cálculo del giro es una suma por tick para cada mob que se mueve, igual que el control de Minecraft. La búsqueda de rutas, que es lo caro, no cambia.
