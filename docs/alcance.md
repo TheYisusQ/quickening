@@ -45,7 +45,7 @@ Criterio: **Wildlife**, los animales. **Nightfall**, los enemigos y lo fantásti
 - Overworld: zombi, husk, ahogado, aldeano zombi, esqueleto, stray, bogged, parched, creeper, araña, araña de cueva, enderman, bruja, slime, phantom, pececillo de plata, guardián, breeze, creaking, caballo zombi, caballo esqueleto, camello husk, nautilo zombi.
 - Illagers, por ahora: saqueador, vindicador, invocador, vex, devastador, ilusionista.
 - Gólems: de hierro (protector), de nieve y de cobre.
-- Nether: piglin zombificado, zoglin, ghast, blaze, esqueleto wither, cubo de magma.
+- Nether: piglin zombificado, zoglin, ghast, ghast feliz, blaze, esqueleto wither, cubo de magma.
 - End: enderman, endermite, shulker.
 
 **Wildlife** (además de los 37 animales que ya tiene)
@@ -54,8 +54,7 @@ Criterio: **Wildlife**, los animales. **Nightfall**, los enemigos y lo fantásti
 **Folk**
 - Aldeano, vendedor ambulante, piglin y piglin bruto.
 
-**Pendiente**
-- **Ghast feliz:** es una criatura fantástica y de la familia del ghast, pero no es enemiga (se monta y se cría). Propuesta: **Nightfall**, junto al ghast, ya que Nightfall también lleva lo fantástico que no es un pueblo (como los gólems).
+**Ghast feliz:** en **Nightfall**, junto al ghast (decidido por el autor el 4 de diciembre). Es una criatura fantástica de la familia del ghast, aunque no sea enemiga.
 
 **Bosses** (futuro)
 - Wither, dragón del End, warden y guardián anciano. Hasta entonces, con la IA de Minecraft.

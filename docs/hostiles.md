@@ -215,5 +215,4 @@ Tomadas el 4 de diciembre: más peligrosos que en Minecraft; sombra al amanecer 
 
 Tomadas también: el mod se llama Ecotone: Nightfall y Bestiary será el paquete (apartado 14); aparición como en Minecraft por ahora, con C o D más adelante (apartado 15).
 
-Abiertas:
-1. Dónde va el ghast feliz (propuesta: Nightfall; ver [alcance.md](alcance.md)).
+El ghast feliz va en Nightfall. No queda nada abierto en este plan.

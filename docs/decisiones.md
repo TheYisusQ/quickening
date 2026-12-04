@@ -4,6 +4,7 @@ Registro de lo que se ha decidido, de lo más nuevo a lo más antiguo.
 
 | Fecha | Decisión |
 | --- | --- |
+| 2026-12-04 | El ghast feliz va en Ecotone: Nightfall, junto al ghast. |
 | 2026-12-04 | El mod de humanoides se llama Ecotone: Folk. Los jefes (wither, dragón del End, warden y guardián anciano) irán en Ecotone: Bosses, a futuro, cuando estén terminados Wildlife, Nightfall y Folk. |
 | 2026-12-04 | Tercer mod de contenido, para humanoides con sociedad: aldeanos, vendedor ambulante, piglins y piglins brutos (nombre pendiente). Illagers en Nightfall por ahora, con opción de pasar a ese mod si se les da estructura social. Piglin zombificado y gólems en Nightfall. Strider y hoglin en Wildlife. Ghast feliz pendiente. La trampilla abierta como hueco se puede activar o desactivar en la configuración. Ver `alcance.md`. |
 | 2026-12-04 | Rutas: una trampilla abierta en el suelo es un hueco, no suelo. Al perseguir, solo se recalcula si el objetivo sale de un área pequeña alrededor del destino. Se acepta que las rutas nuevas cuesten más que las de Minecraft, con un techo (el doble como mucho). |
