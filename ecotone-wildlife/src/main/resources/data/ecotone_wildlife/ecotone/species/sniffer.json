@@ -433,5 +433,18 @@
       ]
     }
   ],
-  "default_relations": false
+  "default_relations": false,
+  "locomotion": {
+    "turn_rate": 80,
+    "turn_rate_sprint": 30,
+    "acceleration": 0.6,
+    "pivot_when_stopped": true,
+    "strafe_speed": 0,
+    "backward_speed": 0.2,
+    "backward_max_distance": 1,
+    "separation": 0.6
+  },
+  "vision": {
+    "night_vision": 0.3
+  }
 }

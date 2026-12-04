@@ -10,6 +10,9 @@ import dev.ecotone.wildlife.behavior.Bees;
 import dev.ecotone.wildlife.behavior.Calls;
 import dev.ecotone.wildlife.behavior.Hostiles;
 import dev.ecotone.wildlife.behavior.Leisure;
+import dev.ecotone.wildlife.behavior.Nether;
+import dev.ecotone.wildlife.behavior.Silverfish;
+import dev.ecotone.wildlife.behavior.Wary;
 import dev.ecotone.wildlife.behavior.Territory;
 import dev.ecotone.wildlife.behavior.Specials;
 import net.neoforged.bus.api.IEventBus;
@@ -44,6 +47,11 @@ public final class EcotoneWildlifeMod {
         Hostiles.registerAll();
         NeoForge.EVENT_BUS.addListener(Hostiles::onJoin);
         Behaviors.register(Forage.ID, new Forage());
+        Wary.registerAll();
+        Nether.registerAll();
+        NeoForge.EVENT_BUS.addListener(Nether::onTick);
+        Silverfish.registerAll();
+        NeoForge.EVENT_BUS.addListener(Silverfish::onDamage);
         Behaviors.register(Browse.ID, new Browse());
         // La domesticacion se configura por animal en Ecotone API (ver TamingRules y EcotoneConfig).
         // Las especies (oveja, lobo...) estan en data/ecotone_wildlife/ecotone/species/*.json
