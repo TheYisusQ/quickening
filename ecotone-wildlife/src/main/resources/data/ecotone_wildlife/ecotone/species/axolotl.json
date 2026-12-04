@@ -422,6 +422,16 @@
       ]
     }
   ],
+  "locomotion": {
+    "turn_rate": 300,
+    "turn_rate_sprint": 160,
+    "acceleration": 2.5,
+    "pivot_when_stopped": false,
+    "strafe_speed": 0,
+    "backward_speed": 0.3,
+    "backward_max_distance": 2,
+    "separation": 0.4
+  },
   "vision": {
     "night_vision": 0.6
   }
