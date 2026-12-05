@@ -1,5 +1,15 @@
 # Cambios de Ecotone
 
+## 0.20.0 (5 de diciembre de 2026)
+
+Hacen falta los tres .jar de esta versión. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.
+
+**Ecotone: Wildlife**
+- **Acecho agachado:** el zorro, el gato y el ocelote se agachan antes de que su presa pueda oírlos y se acercan despacio. Agachados no se les oye y se les ve peor: un conejo ve a un zorro de pie a unos 17 bloques y a uno agachado a unos 10. Si la presa los mira alerta, se quedan quietos. Al saltar o al dejar de cazar se ponen de pie.
+- **Centinelas que avisan:** de noche, si la oveja o la vaca que vigila ve una figura que no reconoce, la mira y avisa a las demás, que se ponen alerta sin huir. Si se acerca y la reconocen como peligro (un lobo, por ejemplo), reculan todas.
+- **La vaca ya no duda:** ante un lobo a 12-16 bloques recula sin ponerse a pasear a ratos.
+- Si la presa muere o desaparece, el cazador deja de buscarla en vez de quedarse parado.
+
 ## 0.19.0 (4 de diciembre de 2026)
 
 Hacen falta los tres .jar de esta versión. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.

@@ -105,11 +105,19 @@ Ajustes tras probarlo:
 
 ## 7 ter. Estado de R3 (5 de diciembre)
 
-Programado, pendiente de compilar y probar:
-- **Acecho:** el zorro, el gato y el ocelote se agachan al acercarse a menos de 12 bloques (la vista del motor ve peor a quien va agachado). Si la presa está alerta y mira hacia ellos, se quedan quietos hasta que deja de mirar.
-- **Centinelas:** si el que vigila ve una figura que no reconoce, avisa a su rebaño (una vez por figura) para que se pongan alerta sin huir, y la sigue mirando. Si la reconoce como amenaza, da la alarma como antes.
-- **Arreglo de R2:** la vaca ya no duda entre recular y pasear hacia los 12 bloques: recular dura hasta perder la amenaza de vista.
-- Las dudas de noche (alerta ante figuras) ya entraron en R1.
+Probado en servidor y entregado en la 0.20.0:
+- **Acecho:** el zorro, el gato y el ocelote se agachan antes de que la presa pueda oírlos (a su oído más dos bloques, como poco a 12: 20 bloques ante un conejo, 14 ante una gallina) y no se levantan hasta que se aleja tres bloques más. Agachados pisan con cuidado (no se les oye) y la vista del motor los ve peor. Si la presa está alerta y mira hacia ellos, se quedan quietos. Al saltar, morder o dejar de acechar se ponen de pie.
+- **Centinelas:** si el que vigila ve una figura que no reconoce, la mira y avisa a su rebaño (una vez por figura, a 24 bloques) para que se pongan alerta sin huir. Si la reconoce como amenaza, da la alarma como antes.
+- **Arreglo de R2:** en `retreat`, el "cerca" llega hasta el alcance de vista de la especie: la vaca ya no duda entre recular y pasear hacia los 12 bloques.
+
+Arreglos y ajustes tras probarlo:
+- Minecraft volvía a poner de pie a los cazadores en cada tick (el zorro si no tiene objetivo; el gato y el ocelote según un control de movimiento que Ecotone no usa) y el motor no piensa en todos los ticks: no se agachaban nunca. Ahora se repite al final de cada tick.
+- Se agachaban a 12 bloques, pero el conejo los oye a 18: ya los había oído llegar. De ahí el alcance según el oído de la presa.
+- Al morir la presa, el cazador se quedaba parado recordándola; ahora la olvida y sigue con lo suyo.
+- Medido (conejo quieto, zorro acercándose): de pie lo detecta a 17 bloques de día y de noche (por el oído); agachado, a 10 de día (lo ve, sin reconocerlo, y se pone alerta) y a 9 de noche (por el olfato). Con el conejo alerta mirándolo, el zorro se para.
+- Centinela de noche con el jugador quieto a 11 bloques: lo mira y el resto del rebaño pasa a alerta sin huir (las ovejas a más de 16 bloques siguen pastando). Las ovejas no temen al jugador: al reconocerlo vuelven a pastar. Con un lobo: alerta a 13 bloques; a 5 lo reconocen y todo el rebaño recula.
+- La vaca ante un lobo a 12-16 bloques recula los 30 segundos seguidos, sin pasear.
+- En campo abierto el acecho rara vez acaba en caza: la presa, en cuanto reconoce al cazador, mantiene la distancia. Es lo esperado.
 
 ## 8. Etapas
 
@@ -117,7 +125,7 @@ Programado, pendiente de compilar y probar:
 | --- | --- | --- |
 | R1 | Strider, hoglin, lepisma, datos de movimiento y visión en el JSON, hostiles como amenaza | Nada (los datos se activan después) |
 | R2 | Animales de tierra con rutas y giros nuevos: huidas, retroceder encarando, rebaños, preferencias | Rutas y giros del motor |
-| R3 | Visión en dos pasos: dudas de noche, acecho, centinelas | Visión del motor |
+| R3 | Visión en dos pasos: dudas de noche, acecho, centinelas (probada, 0.20.0) | Visión del motor |
 | R4 | Nadadores y voladores | Nado y vuelo 3D del motor |
 | R5 | Medir rendimiento, ajustar y entregar; después, el husk y el allay pasan a Nightfall | Todo lo anterior |
 

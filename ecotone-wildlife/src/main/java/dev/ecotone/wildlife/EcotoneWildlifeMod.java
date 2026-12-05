@@ -37,6 +37,7 @@ public final class EcotoneWildlifeMod {
         Behaviors.register(Graze.GENTLE_ID, new Graze(true, false));
         Behaviors.register(Roost.ID, new Roost());
         Specials.registerAll();
+        NeoForge.EVENT_BUS.addListener(Specials.Stalk::holdCrouch);
         Bees.registerAll();
         NeoForge.EVENT_BUS.addListener(Bees::onDamage);
         Calls.registerAll();

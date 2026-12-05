@@ -327,11 +327,17 @@ public final class Specials {
         @Override
         public Status tick(Mob mob, EcoBrain brain, long now, float seconds) {
             LivingEntity prey = strongest(mob, brain, StimulusKinds.PREY, now);
-            if (prey == null) return Status.FAILURE;
+            if (prey == null) {
+                // La presa ya no esta (muerta o lejos): se olvida, para no quedarse parado esperandola.
+                brain.memory().strongest(StimulusKinds.PREY, now)
+                        .ifPresent(m -> brain.memory().forget(StimulusKinds.PREY, m.sourceKey()));
+                return Status.FAILURE;
+            }
             mob.getLookControl().setLookAt(prey, 30f, 30f);
             double d2 = mob.distanceToSqr(prey);
             Fox fox = mob instanceof Fox f ? f : null;
             if (mob.isWithinMeleeAttackRange(prey)) {
+                crouch(mob, false);
                 if (now >= brain.actionTimer() && mob.level() instanceof ServerLevel server) {
                     mob.swingForAttack(InteractionHand.MAIN_HAND);
                     mob.doHurtTarget(server, prey);
@@ -341,13 +347,14 @@ public final class Specials {
                 // Salto: hacia arriba y hacia la presa.
                 Vec3 dir = prey.position().subtract(mob.position()).normalize();
                 mob.setDeltaMovement(dir.x * 0.8, 0.6, dir.z * 0.8);
-                if (fox != null) {
-                    fox.setIsCrouching(false);
-                    fox.setIsPouncing(true);
-                }
+                crouch(mob, false);
+                if (fox != null) fox.setIsPouncing(true);
                 brain.setActionTimer(now + 20);
             } else {
-                boolean close = d2 < 12 * 12;
+                double near = crouchRange(prey);
+                // Ya agachado no se levanta hasta que la presa se aleja un poco mas (sin parpadeos).
+                double keep = CROUCHED.contains(mob) ? near + 3.0 : near;
+                boolean close = d2 < keep * keep;
                 crouch(mob, close);
                 // Agachado se ve peor (la vista del motor lo tiene en cuenta). Si la presa esta alerta
                 // mirando, se queda quieto: lo que no se mueve tambien se ve peor.
@@ -361,15 +368,49 @@ public final class Specials {
             return Status.RUNNING;
         }
 
+        /**
+         * Los que van agachados. Minecraft los vuelve a poner de pie en cada tick (el zorro si no
+         * tiene objetivo; el gato y el ocelote segun su control de movimiento, que Ecotone no usa), y
+         * el motor no piensa en todos los ticks: {@link #holdCrouch} lo repite al final de cada tick.
+         */
+        private static final java.util.Set<Mob> CROUCHED =
+                java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+
         /** Agacharse: el zorro con su postura propia; el gato y el ocelote con la de agachado. */
         private static void crouch(Mob mob, boolean down) {
+            if (down) CROUCHED.add(mob);
+            else CROUCHED.remove(mob);
+            applyCrouch(mob, down);
+        }
+
+        private static void applyCrouch(Mob mob, boolean down) {
+            // Agachado pisa con cuidado: no se le oye (el gato y el ocelote ya lo hacen por su postura).
+            if (mob.isShiftKeyDown() != down) mob.setShiftKeyDown(down);
             if (mob instanceof Fox fox) {
-                fox.setIsCrouching(down);
-            } else if (down && mob.getPose() == Pose.STANDING) {
+                if (fox.isCrouching() != down) fox.setIsCrouching(down);
+            } else if (down && mob.getPose() != Pose.CROUCHING) {
                 mob.setPose(Pose.CROUCHING);
             } else if (!down && mob.getPose() == Pose.CROUCHING) {
                 mob.setPose(Pose.STANDING);
             }
+        }
+
+        /** Al final de cada tick de entidad: los que acechan siguen agachados. */
+        public static void holdCrouch(net.neoforged.neoforge.event.tick.EntityTickEvent.Post event) {
+            if (event.getEntity() instanceof Mob mob && !mob.level().isClientSide() && CROUCHED.contains(mob)) {
+                if (!mob.isAlive()) CROUCHED.remove(mob);
+                else applyCrouch(mob, true);
+            }
+        }
+
+        /**
+         * Desde donde va agachado: antes de que la presa pueda oirlo (su oido mas dos bloques), y
+         * como poco a 12 bloques. Si se agachara mas cerca, la presa ya lo habria oido llegar.
+         */
+        private static double crouchRange(LivingEntity prey) {
+            double hearing = dev.ecotone.api.world.EcotoneWorld.brainOf(prey)
+                    .map(b -> (double) b.species().perception().hearingRange()).orElse(0.0);
+            return Math.min(24.0, Math.max(12.0, hearing + 2.0));
         }
 
         /** Si la presa esta alerta (vigilando o con una figura a la vista) y mira hacia el cazador. */
@@ -384,12 +425,8 @@ public final class Specials {
 
         @Override
         public void stop(Mob mob, EcoBrain brain) {
-            if (mob instanceof Fox fox) {
-                fox.setIsCrouching(false);
-                fox.setIsPouncing(false);
-            } else {
-                crouch(mob, false);
-            }
+            crouch(mob, false);
+            if (mob instanceof Fox fox) fox.setIsPouncing(false);
             Movement.stop(mob);
         }
     }
