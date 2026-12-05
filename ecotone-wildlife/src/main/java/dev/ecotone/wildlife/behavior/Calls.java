@@ -75,6 +75,8 @@ public final class Calls {
      * vigilar descansa un rato y otro toma el relevo.
      */
     public static final class Watch implements ActionBehavior {
+        /** La ultima figura sin reconocer de la que avisó cada centinela. */
+        private static final java.util.Map<Mob, Integer> WARNED = new java.util.WeakHashMap<>();
         private static final long DURATION = 240;
         private static final double ALARM_RANGE = 24;
 
@@ -94,7 +96,19 @@ public final class Calls {
                 Signals.alarm(mob, threat, ALARM_RANGE);
                 return Status.SUCCESS;
             }
-            if (mob.getRandom().nextInt(2) == 0) {
+            // Una figura que no reconoce: no da la alarma, pero avisa al rebano para que se pongan
+            // alerta (una vez por figura) y la sigue mirando.
+            Optional<PerceptionMemory.Memory> figure = brain.memory().strongest(StimulusKinds.UNKNOWN, now);
+            if (figure.isPresent() && figure.get().sense() == Sense.SIGHT) {
+                PerceptionMemory.Memory f = figure.get();
+                mob.getLookControl().setLookAt(f.x(), f.y() + 1.0, f.z());
+                Entity what = mob.level().getEntity((int) f.sourceKey());
+                Integer last = WARNED.get(mob);
+                if (what != null && (last == null || last != what.getId())) {
+                    WARNED.put(mob, what.getId());
+                    Signals.share(mob, StimulusKinds.UNKNOWN, what, ALARM_RANGE, m -> m.getType() == mob.getType());
+                }
+            } else if (mob.getRandom().nextInt(2) == 0) {
                 double a = mob.getRandom().nextDouble() * Math.PI * 2;
                 mob.getLookControl().setLookAt(mob.getX() + Math.cos(a) * 8, mob.getEyeY() + 0.5, mob.getZ() + Math.sin(a) * 8);
             }

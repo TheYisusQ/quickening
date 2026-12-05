@@ -228,7 +228,7 @@
           "input": {
             "type": "proximity",
             "kind": "ecotone:threat",
-            "range": 12
+            "range": 20
           },
           "curve": {
             "type": "polynomial",

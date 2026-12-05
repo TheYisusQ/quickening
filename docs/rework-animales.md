@@ -103,6 +103,14 @@ Ajustes tras probarlo:
 - La cabra recula en línea recta antes de embestir.
 - Medido: con el zigzag el lobo falla 7 de 24 bocados al conejo (antes 0); con la gallina, apenas cambia (la arena de pruebas la acorrala pronto). Un rebaño de 7 ovejas queda en un óvalo de unos 9 × 4 bloques (sin `trail_leader` se dispersaban por 28 × 20).
 
+## 7 ter. Estado de R3 (5 de diciembre)
+
+Programado, pendiente de compilar y probar:
+- **Acecho:** el zorro, el gato y el ocelote se agachan al acercarse a menos de 12 bloques (la vista del motor ve peor a quien va agachado). Si la presa está alerta y mira hacia ellos, se quedan quietos hasta que deja de mirar.
+- **Centinelas:** si el que vigila ve una figura que no reconoce, avisa a su rebaño (una vez por figura) para que se pongan alerta sin huir, y la sigue mirando. Si la reconoce como amenaza, da la alarma como antes.
+- **Arreglo de R2:** la vaca ya no duda entre recular y pasear hacia los 12 bloques: recular dura hasta perder la amenaza de vista.
+- Las dudas de noche (alerta ante figuras) ya entraron en R1.
+
 ## 8. Etapas
 
 | Etapa | Qué | Depende de |

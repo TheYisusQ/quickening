@@ -732,6 +732,12 @@ def escape_style(name, obj):
         for a in obj["actions"]:
             if a["id"] == "ecotone:flee":
                 a["id"] = new_id
+                if new_id == W + "retreat":
+                    # Recular sigue hasta perderla de vista: el "cerca" llega hasta su vista, para que no
+                    # dude entre recular y pasear en el borde (R2).
+                    for c in a["considerations"]:
+                        if c["input"].get("type") == "proximity":
+                            c["input"]["range"] = obj["perception"]["sight"]
     if name in TRAIL:
         obj["actions"].append(special("trail_leader", 0.7,
             C("lejos del lider", {"type": "leader_far", "range": 12}, poly(0.7)),

@@ -348,11 +348,38 @@ public final class Specials {
                 brain.setActionTimer(now + 20);
             } else {
                 boolean close = d2 < 12 * 12;
-                if (fox != null) fox.setIsCrouching(close);
-                Movement.follow(mob, prey, close ? 0.6 : 1.2);
+                crouch(mob, close);
+                // Agachado se ve peor (la vista del motor lo tiene en cuenta). Si la presa esta alerta
+                // mirando, se queda quieto: lo que no se mueve tambien se ve peor.
+                if (close && preyIsWatching(prey, mob)) {
+                    Movement.stop(mob);
+                } else {
+                    Movement.follow(mob, prey, close ? 0.6 : 1.2);
+                }
             }
             brain.needs().add(Needs.FATIGUE, seconds / 90f);
             return Status.RUNNING;
+        }
+
+        /** Agacharse: el zorro con su postura propia; el gato y el ocelote con la de agachado. */
+        private static void crouch(Mob mob, boolean down) {
+            if (mob instanceof Fox fox) {
+                fox.setIsCrouching(down);
+            } else if (down && mob.getPose() == Pose.STANDING) {
+                mob.setPose(Pose.CROUCHING);
+            } else if (!down && mob.getPose() == Pose.CROUCHING) {
+                mob.setPose(Pose.STANDING);
+            }
+        }
+
+        /** Si la presa esta alerta (vigilando o con una figura a la vista) y mira hacia el cazador. */
+        private static boolean preyIsWatching(LivingEntity prey, Mob hunter) {
+            boolean alert = dev.ecotone.api.world.EcotoneWorld.brainOf(prey)
+                    .map(b -> Wary.ID.equals(b.currentActionId()) || Calls.WATCH.equals(b.currentActionId()))
+                    .orElse(false);
+            if (!alert) return false;
+            Vec3 toHunter = hunter.position().subtract(prey.position()).normalize();
+            return prey.getViewVector(1f).dot(toHunter) > 0.7;
         }
 
         @Override
@@ -360,6 +387,8 @@ public final class Specials {
             if (mob instanceof Fox fox) {
                 fox.setIsCrouching(false);
                 fox.setIsPouncing(false);
+            } else {
+                crouch(mob, false);
             }
             Movement.stop(mob);
         }
