@@ -14,7 +14,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
-import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.LightLayer;
@@ -38,30 +37,22 @@ public final class Cover {
         Behaviors.register(WANDER_COVER, new WanderCover(10, 1.0, 6));
     }
 
-    /** Pasear eligiendo, de {@code samples} sitios al azar, el de menor coste para su especie. */
+    /**
+     * Pasear eligiendo, de {@code samples} sitios al azar, el de menor coste para su especie. Los
+     * sitios los da el motor (desde la 0.23.0 tambien bajo el agua para los nadadores 3D, y la
+     * llegada depende del radio de giro), asi que ya no hacen falta rodeos propios.
+     */
     public record WanderCover(int radius, double speed, int samples) implements ActionBehavior {
-        private static final double MIN_DIST = 3.0;
-        private static final long GIVE_UP_TICKS = 200;
-
         @Override
         public Status tick(Mob mob, EcoBrain brain, long gameTime, float seconds) {
             brain.needs().add(Needs.FATIGUE, seconds / 400f);
-            if (!Movement.isDone(mob)) {
-                // Si tarda demasiado (un nadador rapido puede quedarse dando vueltas alrededor de un
-                // punto sin llegar a tocarlo), lo deja y elige otro sitio.
-                if (gameTime < brain.actionTimer()) return Status.RUNNING;
-                Movement.stop(mob);
-            }
+            if (!Movement.isDone(mob)) return Status.RUNNING;
             PathCosts costs = EcotoneSpecies.get(mob.getType()).map(SpeciesBinding::pathCosts).orElse(PathCosts.NONE);
             Vec3 best = null;
             double bestCost = Double.MAX_VALUE;
             for (int i = 0; i < (costs.isEmpty() ? 1 : samples); i++) {
-                // En el agua, la mitad de las veces un sitio cualquiera del agua: a los anfibios
-                // (ajolote) Minecraft solo les da sitios en la superficie y se quedaban arriba.
-                Vec3 t = mob.isInWater() && (i & 1) == 1 ? randomInMedium(mob, radius) : Movement.randomTarget(mob, radius);
-                if (t == null) t = randomInMedium(mob, radius);
-                // Muy cerca no: los que nadan rapido dan vueltas alrededor de un punto tan proximo.
-                if (t == null || t.distanceToSqr(mob.position()) < MIN_DIST * MIN_DIST) continue;
+                Vec3 t = Movement.randomTarget(mob, radius);
+                if (t == null) continue;
                 // Un poco de azar para que no vaya siempre al mismo rincon.
                 double c = cost(mob, costs, t) + mob.getRandom().nextDouble() * 0.05;
                 if (c < bestCost) {
@@ -71,29 +62,8 @@ public final class Cover {
             }
             if (best == null) return Status.FAILURE;
             Movement.moveTo(mob, best.x, best.y, best.z, speed);
-            brain.setActionTimer(gameTime + GIVE_UP_TICKS);
             return Status.RUNNING;
         }
-    }
-
-    /**
-     * Un sitio al azar en su mismo medio (agua si esta en el agua, aire si no). Para los que la
-     * busqueda de Minecraft no sabe mover (el calamar no tiene navegacion de nadador y se quedaba
-     * quieto sin pasear).
-     */
-    static Vec3 randomInMedium(Mob mob, int radius) {
-        boolean water = mob.isInWater();
-        var random = mob.getRandom();
-        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        for (int i = 0; i < 10; i++) {
-            pos.set(mob.getBlockX() + random.nextInt(radius * 2 + 1) - radius,
-                    mob.getBlockY() + random.nextInt(9) - 4,
-                    mob.getBlockZ() + random.nextInt(radius * 2 + 1) - radius);
-            if (pos.getY() <= mob.level().getMinY() || !mob.level().hasChunkAt(pos)) continue;
-            boolean ok = water ? mob.level().getFluidState(pos).is(FluidTags.WATER) : mob.level().isEmptyBlock(pos);
-            if (ok) return Vec3.atCenterOf(pos);
-        }
-        return null;
     }
 
     /**

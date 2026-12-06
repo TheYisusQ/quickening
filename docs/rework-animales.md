@@ -143,6 +143,12 @@ Arreglos y ajustes tras probarlo:
 
 El autor probó el juego y vio que los lobos corrían todo el rato. Ahora los depredadores (lobo, zorro, gato, ocelote y oso polar) ahorran energía: pasean al paso (`prowl`, 0,6), recorren el territorio al trote suave (`roam`, 0,75), siguen al líder andando y solo aprietan si se quedan a más de 24 bloques (`pack_follow`), y marcan o entierran comida sin prisa. El lobo y el oso cazan acercándose al paso y solo corren en los últimos 12 bloques (`chase`). Huir y defenderse siguen a la carrera.
 
+## 7 sexies. Estado de R5 (6 de diciembre)
+
+- Quitados los rodeos de `wander_cover` (sitios en cualquier parte del agua, distancia mínima y rendirse a los 10 s): el motor 0.23.0 ya da sitios bajo el agua y ajusta la llegada al radio de giro.
+- Medición de rendimiento con unos 110 animales de muchas especies (tierra, agua y aire), como la prueba de la 0.9.1.
+- **Husk y allay:** no se quitan de Wildlife hasta que Nightfall los tenga, para que nunca pasen una temporada con la IA de Minecraft. El husk se muda en la fase 1 de Nightfall (docs/nightfall.md), que quitará `husk.json`, la parte del husk de `Hostiles.java` y su entrada en la etiqueta `horde` en la misma versión en que lo añada. El allay se muda en la etapa 8 de Nightfall, de la misma forma.
+
 ## 8. Etapas
 
 | Etapa | Qué | Depende de |
