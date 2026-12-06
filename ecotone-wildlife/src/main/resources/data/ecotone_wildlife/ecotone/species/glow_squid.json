@@ -73,7 +73,7 @@
       ]
     },
     {
-      "id": "ecotone:flee",
+      "id": "ecotone_wildlife:flee_dart",
       "weight": 3.0,
       "inertia": 0.4,
       "considerations": [
@@ -216,5 +216,9 @@
   },
   "vision": {
     "night_vision": 0.7
+  },
+  "path_costs": {
+    "open_sky": 1,
+    "threats": 6
   }
 }

@@ -213,5 +213,9 @@
   },
   "vision": {
     "night_vision": 0.8
+  },
+  "path_costs": {
+    "open_sky": 0.5,
+    "threats": 6
   }
 }

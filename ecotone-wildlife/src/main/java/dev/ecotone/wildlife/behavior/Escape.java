@@ -7,6 +7,7 @@ import dev.ecotone.api.perception.PerceptionMemory;
 import dev.ecotone.api.perception.StimulusKinds;
 import dev.ecotone.api.personality.Trait;
 import dev.ecotone.api.world.PackLogic;
+import dev.ecotone.api.world.Signals;
 import dev.ecotone.api.world.behavior.ActionBehavior;
 import dev.ecotone.api.world.behavior.Behaviors;
 import dev.ecotone.api.world.behavior.Movement;
@@ -41,11 +42,13 @@ public final class Escape {
     public static final EcoId FLEE_ZIGZAG = EcoId.of(EcotoneWildlifeMod.MOD_ID, "flee_zigzag");
     public static final EcoId RETREAT = EcoId.of(EcotoneWildlifeMod.MOD_ID, "retreat");
     public static final EcoId TRAIL_LEADER = EcoId.of(EcotoneWildlifeMod.MOD_ID, "trail_leader");
+    public static final EcoId FLEE_DART = EcoId.of(EcotoneWildlifeMod.MOD_ID, "flee_dart");
 
     public static void registerAll() {
         Behaviors.register(FLEE_ZIGZAG, new Zigzag());
         Behaviors.register(RETREAT, new Retreat());
         Behaviors.register(TRAIL_LEADER, new TrailLeader());
+        Behaviors.register(FLEE_DART, new Dart());
     }
 
     /** Velocidad de huida: cuanto mas cansado, mas despacio (como la huida del motor). */
@@ -293,6 +296,50 @@ public final class Escape {
             double fx = -Math.sin(yaw), fz = Math.cos(yaw);
             double sx = -fz, sz = fx;
             return new Vec3(leader.getX() - fx * back + sx * side, leader.getY(), leader.getZ() - fz * back + sz * side);
+        }
+    }
+
+    /**
+     * Huida a quiebros en 3D (peces, renacuajos, calamares): sale disparado lejos del peligro con un
+     * quiebro a un lado y algo arriba o abajo, y cambia de rumbo cada poco. Al empezar avisa a su
+     * banco (los peces cercanos de su especie se enteran y huyen a la vez: el banco "estalla").
+     */
+    public static final class Dart implements ActionBehavior {
+        private static final long MIN_TICKS = 10, MAX_TICKS = 20;
+        private static final double SCHOOL_RANGE = 8;
+
+        @Override
+        public void start(Mob mob, EcoBrain brain) {
+            long now = mob.level().getGameTime();
+            threat(brain, now).ifPresent(t -> Signals.alarm(mob, mob.level().getEntity((int) t.sourceKey()), SCHOOL_RANGE));
+        }
+
+        @Override
+        public Status tick(Mob mob, EcoBrain brain, long now, float seconds) {
+            Optional<PerceptionMemory.Memory> t = threat(brain, now);
+            if (t.isEmpty()) return Status.SUCCESS;
+            brain.needs().add(Needs.FATIGUE, seconds / 60f);
+            Vec3 from = new Vec3(t.get().x(), t.get().y(), t.get().z());
+            double safe = brain.species().perception().sightRange();
+            if (mob.distanceToSqr(from) > safe * safe) return Status.SUCCESS;
+            if (now < brain.actionTimer() && !Movement.isDone(mob)) return Status.RUNNING;
+
+            Vec3 away = mob.position().subtract(from);
+            if (away.lengthSqr() < 1.0E-4) away = new Vec3(1, 0, 0);
+            away = away.normalize();
+            var random = mob.getRandom();
+            double side = 30 + random.nextInt(31);
+            double pitch = (random.nextDouble() - 0.5) * 0.6;
+            double first = random.nextBoolean() ? 1 : -1;
+            for (double sign : new double[] {first, -first, 0}) {
+                // Primero un lado, luego el otro y por ultimo recto.
+                Vec3 h = rotate(new Vec3(away.x, 0, away.z).normalize(), side * sign);
+                Vec3 dir = new Vec3(h.x, away.y * 0.5 + pitch, h.z).normalize();
+                Vec3 target = mob.position().add(dir.scale(7));
+                if (Movement.moveTo(mob, target.x, target.y, target.z, fleeSpeed(brain) * 1.2)) break;
+            }
+            brain.setActionTimer(now + MIN_TICKS + random.nextInt((int) (MAX_TICKS - MIN_TICKS + 1)));
+            return Status.RUNNING;
         }
     }
 }

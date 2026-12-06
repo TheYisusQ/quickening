@@ -72,7 +72,7 @@
       ]
     },
     {
-      "id": "ecotone:flee",
+      "id": "ecotone_wildlife:flee_dart",
       "weight": 3.5,
       "inertia": 0.4,
       "considerations": [
@@ -238,5 +238,15 @@
   },
   "vision": {
     "night_vision": 0.4
+  },
+  "path_costs": {
+    "blocks": {
+      "minecraft:kelp": 0,
+      "minecraft:kelp_plant": 0,
+      "minecraft:seagrass": 0,
+      "minecraft:tall_seagrass": 0
+    },
+    "default": 0.2,
+    "threats": 8
   }
 }

@@ -666,6 +666,8 @@ NIGHT_VISION = {
 
 # --- Preferencias de camino (solo los de tierra) ---
 GRASS = {"blocks": {"minecraft:grass_block": 0}, "default": 0.3, "threats": 6}
+WEEDS = {"blocks": {"minecraft:kelp": 0, "minecraft:kelp_plant": 0, "minecraft:seagrass": 0,
+                    "minecraft:tall_seagrass": 0}, "default": 0.2, "threats": 8}
 PATH_COSTS = {
     "sheep": GRASS, "cow": GRASS, "horse": GRASS, "donkey": GRASS, "mule": GRASS, "goat": GRASS,
     "llama": GRASS, "trader_llama": GRASS,
@@ -680,6 +682,13 @@ PATH_COSTS = {
     "ocelot": {"open_sky": 0.4, "threats": 5}, "wolf": {"threats": 4},
     "hoglin": {"blocks": {"#minecraft:nylium": 0}, "default": 0.5, "threats": 6},
     "silverfish": {"blocks": {"#minecraft:base_stone_overworld": 0}, "default": 0.3, "open_sky": 1},
+    # Agua y aire en 3D (motor 0.21.0): "blocks" es el bloque por el que pasa el cuerpo.
+    # Los peces pequenos van entre las algas (a cubierto) y lejos de lo que temen.
+    "cod": WEEDS, "salmon": WEEDS, "tropical_fish": WEEDS, "tadpole": WEEDS,
+    "squid": {"threats": 8}, "glow_squid": {"open_sky": 1, "threats": 6},  # el brillante, en lo hondo
+    "axolotl": {"open_sky": 0.5, "threats": 4},  # cuevas frondosas
+    "bat": {"open_sky": 0.5, "threats": 6},       # prefiere cuevas y techos
+    "parrot": {"threats": 6},
 }
 
 # --- Ante una figura que ve pero no reconoce (de noche, de lejos) ---
@@ -721,13 +730,18 @@ def add_movement(name, obj):
 # Presas agiles: huyen en zigzag. Cuadrupedos que no viven de correr: reculan encarando la amenaza y
 # solo corren si se acerca mucho. Caballos, burros, mulas y los que nadan o vuelan: huida normal.
 ZIGZAG = {"rabbit", "chicken", "frog", "silverfish"}
+# Peces y calamares: huida a quiebros en 3D, avisando al banco (R4).
+DART = {"cod", "salmon", "tropical_fish", "tadpole", "squid", "glow_squid"}
 RETREAT = {"cow", "mooshroom", "sheep", "pig", "goat", "llama", "trader_llama", "panda", "hoglin", "polar_bear",
            "wolf", "fox", "cat", "ocelot", "camel", "sniffer", "turtle"}
 # Rebanos que siguen al lider en fila suelta.
-TRAIL = {"sheep", "cow", "mooshroom", "horse", "donkey", "mule", "llama", "trader_llama", "goat", "camel", "hoglin"}
+TRAIL = {"sheep", "cow", "mooshroom", "horse", "donkey", "mule", "llama", "trader_llama", "goat", "camel", "hoglin",
+         # Bancos de peces y bandadas en 3D (R4).
+         "cod", "salmon", "tropical_fish", "squid", "parrot", "dolphin"}
 
 def escape_style(name, obj):
-    new_id = W + "flee_zigzag" if name in ZIGZAG else W + "retreat" if name in RETREAT else None
+    new_id = (W + "flee_zigzag" if name in ZIGZAG else W + "flee_dart" if name in DART
+              else W + "retreat" if name in RETREAT else None)
     if new_id:
         for a in obj["actions"]:
             if a["id"] == "ecotone:flee":

@@ -119,6 +119,15 @@ Arreglos y ajustes tras probarlo:
 - La vaca ante un lobo a 12-16 bloques recula los 30 segundos seguidos, sin pasear.
 - En campo abierto el acecho rara vez acaba en caza: la presa, en cuanto reconoce al cazador, mantiene la distancia. Es lo esperado.
 
+## 7 quater. Estado de R4 (6 de diciembre)
+
+Con el nado y vuelo en 3D del motor (0.21.0). Programado, pendiente de compilar y probar:
+- **Huida a quiebros en 3D** (`ecotone_wildlife:flee_dart`): bacalao, salmón, pez tropical, renacuajo y calamares salen disparados con quiebros a los lados y arriba o abajo. Al empezar avisan a su banco a 8 bloques, que huye a la vez.
+- **Bancos y bandadas:** bacalao, salmón, pez tropical, calamar, loro y delfín siguen al líder en su hueco (`trail_leader`, ya en 3D).
+- **Preferencias de camino en 3D:** los peces pequeños nadan entre algas y hierba marina; el calamar brillante prefiere lo hondo; murciélago y ajolote prefieren ir a cubierto.
+- El murciélago y el calamar ya no tienen movimiento propio (lo quitó el motor); colgarse, la tinta, el salto del delfín y acompañar barcos siguen igual y se comprueban en la prueba.
+- Fuera, como en el motor: la tortuga (sigue con la navegación de Minecraft).
+
 ## 8. Etapas
 
 | Etapa | Qué | Depende de |
