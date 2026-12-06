@@ -1,5 +1,14 @@
 # Cambios de Ecotone
 
+## 0.25.0 (6 de diciembre de 2026)
+
+Hacen falta los tres .jar de esta versión. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.
+
+**Ecotone: Wildlife**
+- **Los lobos ya no corren todo el rato:** pasean, recorren su territorio, marcan y siguen a la manada al paso. Solo corren en el último tramo de una caza (a menos de 12 bloques de la presa), al huir o al defenderse. Si un lobo se queda muy atrás (más de 24 bloques), aprieta el paso para alcanzar a los demás.
+- Lo mismo para el zorro, el gato, el ocelote y el oso polar: pasean y recorren al paso. El oso polar caza como el lobo, acercándose andando y corriendo al final.
+- Medido con una manada de 5 lobos durante 5 minutos: antes iban al trote o corriendo el 71 % del tiempo que se movían; ahora van al paso el 92 %. Siguen cazando bien (16 presas en 5 minutos, antes 9) y la manada sigue junta.
+
 ## 0.24.0 (6 de diciembre de 2026)
 
 Hacen falta los tres .jar de esta versión. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.
