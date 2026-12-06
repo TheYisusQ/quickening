@@ -43,7 +43,7 @@
       ]
     },
     {
-      "id": "ecotone:wander",
+      "id": "ecotone_wildlife:wander_cover",
       "weight": 0.4,
       "considerations": [
         {

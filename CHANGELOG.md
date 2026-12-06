@@ -1,5 +1,17 @@
 # Cambios de Ecotone
 
+## 0.22.0 (6 de diciembre de 2026)
+
+Hacen falta los tres .jar de esta versión. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.
+
+**Ecotone: Wildlife**
+- **Huida a quiebros bajo el agua:** el bacalao, el salmón, el pez tropical, el renacuajo y los calamares salen disparados dando quiebros a los lados y hacia arriba o abajo. El que ve el peligro avisa a su banco y huyen todos a la vez.
+- **Bancos y bandadas:** los bacalaos, salmones, peces tropicales, calamares, delfines y loros siguen a su líder en fila suelta, también arriba y abajo.
+- **Peces entre las algas:** los peces pequeños pasean y se esconden entre las algas y la hierba marina. El calamar brillante se queda en lo hondo, y el murciélago y el ajolote buscan sitios a cubierto.
+- **El calamar vuelve a moverse solo:** antes se quedaba quieto hasta que le atacaban. Al atacarlo suelta tinta y sale disparado lejos.
+- El ajolote ya no se queda flotando en la superficie ni dando vueltas en un sitio.
+- El allay ya no vuelve a recoger al momento lo que te acaba de traer.
+
 ## 0.21.0 (5 de diciembre de 2026)
 
 Hacen falta los tres .jar de esta versión. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.

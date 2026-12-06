@@ -13,6 +13,7 @@ import dev.ecotone.api.world.behavior.Behaviors;
 import dev.ecotone.api.world.behavior.Movement;
 import dev.ecotone.wildlife.EcotoneWildlifeMod;
 import net.minecraft.core.BlockPos;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
@@ -331,15 +332,32 @@ public final class Escape {
             double side = 30 + random.nextInt(31);
             double pitch = (random.nextDouble() - 0.5) * 0.6;
             double first = random.nextBoolean() ? 1 : -1;
+            boolean inWater = mob.isInWater();
+            boolean moved = false;
             for (double sign : new double[] {first, -first, 0}) {
                 // Primero un lado, luego el otro y por ultimo recto.
                 Vec3 h = rotate(new Vec3(away.x, 0, away.z).normalize(), side * sign);
                 Vec3 dir = new Vec3(h.x, away.y * 0.5 + pitch, h.z).normalize();
                 Vec3 target = mob.position().add(dir.scale(7));
-                if (Movement.moveTo(mob, target.x, target.y, target.z, fleeSpeed(brain) * 1.2)) break;
+                // Si el quiebro le mete en el fondo o le saca del agua (o del aire), lo hace al reves en
+                // vertical: si no, pegado al fondo o a la superficie apenas se mueve.
+                if (!sameMedium(mob, target, inWater)) {
+                    target = mob.position().add(new Vec3(dir.x, -dir.y, dir.z).scale(7));
+                    if (!sameMedium(mob, target, inWater)) target = mob.position().add(new Vec3(dir.x, 0, dir.z).scale(7));
+                }
+                if (Movement.moveTo(mob, target.x, target.y, target.z, fleeSpeed(brain) * 1.2)) {
+                    moved = true;
+                    break;
+                }
             }
-            brain.setActionTimer(now + MIN_TICKS + random.nextInt((int) (MAX_TICKS - MIN_TICKS + 1)));
+            // Sin salida: lo vuelve a intentar enseguida en vez de esperar al siguiente quiebro.
+            brain.setActionTimer(moved ? now + MIN_TICKS + random.nextInt((int) (MAX_TICKS - MIN_TICKS + 1)) : now + 5);
             return Status.RUNNING;
+        }
+
+        private static boolean sameMedium(Mob mob, Vec3 at, boolean water) {
+            BlockPos pos = BlockPos.containing(at);
+            return water ? mob.level().getFluidState(pos).is(FluidTags.WATER) : mob.level().isEmptyBlock(pos);
         }
     }
 }

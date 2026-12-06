@@ -121,12 +121,23 @@ Arreglos y ajustes tras probarlo:
 
 ## 7 quater. Estado de R4 (6 de diciembre)
 
-Con el nado y vuelo en 3D del motor (0.21.0). Programado, pendiente de compilar y probar:
-- **Huida a quiebros en 3D** (`ecotone_wildlife:flee_dart`): bacalao, salmón, pez tropical, renacuajo y calamares salen disparados con quiebros a los lados y arriba o abajo. Al empezar avisan a su banco a 8 bloques, que huye a la vez.
+Con el nado y vuelo en 3D del motor (0.21.0). Probado en servidor y entregado en la 0.22.0:
+- **Huida a quiebros en 3D** (`ecotone_wildlife:flee_dart`): bacalao, salmón, pez tropical, renacuajo y calamares salen disparados con quiebros a los lados y arriba o abajo, cada 0,5-1 s. Al empezar avisan a su banco a 8 bloques, que huye a la vez.
 - **Bancos y bandadas:** bacalao, salmón, pez tropical, calamar, loro y delfín siguen al líder en su hueco (`trail_leader`, ya en 3D).
 - **Preferencias de camino en 3D:** los peces pequeños nadan entre algas y hierba marina; el calamar brillante prefiere lo hondo; murciélago y ajolote prefieren ir a cubierto.
-- El murciélago y el calamar ya no tienen movimiento propio (lo quitó el motor); colgarse, la tinta, el salto del delfín y acompañar barcos siguen igual y se comprueban en la prueba.
+- **Pasear a cubierto** (`ecotone_wildlife:wander_cover`, nuevo): de seis sitios al azar elige el que más le gusta según sus `path_costs` (el bloque donde acaba y la luz del cielo que le llega, que bajo el agua baja con la profundidad). Lo usan bacalao, salmón, pez tropical, renacuajo, calamar, calamar brillante, ajolote y murciélago.
+- El murciélago y el calamar ya no tienen movimiento propio (lo quitó el motor); colgarse, la tinta, el salto del delfín y acompañar barcos siguen y funcionan con el movimiento nuevo.
 - Fuera, como en el motor: la tortuga (sigue con la navegación de Minecraft).
+
+Arreglos y ajustes tras probarlo:
+- Las preferencias de camino solo cambiaban **por dónde** iban, no **adónde**: el paseo del motor elige sitios sin mirarlas y los bacalaos pasaban solo un 11 % del tiempo entre las algas (que eran el 41 % del tanque). Con `wander_cover`, un 95 % (todo el tiempo una vez llegan).
+- **El calamar no paseaba:** el paseo del motor no le encuentra sitio (Minecraft no le da destinos de nadador) y se quedaba quieto hasta que le atacaban. `wander_cover` busca, si hace falta, un sitio cualquiera del agua.
+- **Ajolote:** Minecraft solo le da sitios en la superficie y se quedaba arriba; ahora la mitad de los sitios que mira son de cualquier parte del agua. Además, nadando rápido podía quedarse dando vueltas alrededor de un punto muy cercano sin tocarlo (decenas de segundos): ya no elige sitios a menos de 3 bloques y, si en 10 s no ha llegado, cambia de destino.
+- **Quiebros contra el fondo o la superficie:** si el quiebro le metía en el suelo o le sacaba del agua, se quedaba pegado; ahora lo hace al revés en vertical (o recto), y si no hay salida lo vuelve a intentar al momento.
+- **Tinta:** buscaba otro sitio en cada pensamiento (tirones) y, como Minecraft no le encuentra sitio al calamar, a veces no se movía; ahora suelta un solo chorro recto lejos del atacante: 7 bloques en 1 s.
+- **Allay:** volvía a recoger al instante el objeto que acababa de soltar al jugador; ahora el objeto tarda 2 s en poderse recoger.
+- Medido: un banco de 8 bacalaos ante el jugador acercándose: 4 empiezan a huir en el mismo medio segundo y el resto en 2 s; se reparten por arriba y abajo sin quedarse en el fondo, y a los 40 s están otra vez juntos (en 7 × 9 bloques). Los peces tropicales que están a más de 10 bloques del peligro no huyen aunque el banco se avise (es el alcance de "cerca"). Calamar brillante: de media a 1,4 bloques del fondo (el calamar normal, a media agua). Delfines: acompañan la barca a los dos lados, 7 saltos en 16 s, y con poco aire salen a respirar. Murciélagos: colgados del techo de día, volando de noche, y al amanecer se vuelven a colgar. Loros: la bandada se queda en unos 10 × 10 bloques. Abeja: poliniza, entra en la colmena y deja miel. Allay: recoge diamantes (no la piedra) y se los lleva al jugador. Ajolote: caza 3 peces en unos 35 s, sale del agua y vuelve. Rutas: como mucho 1,9 ms por segundo en total, sin atascos.
+- Pendiente para el motor (Ecotone API, sin tocar aquí): `Movement.randomTarget` no da sitios al calamar ni al ajolote bajo el agua, y un nadador rápido puede orbitar un punto final sin llegar (el radio de llegada, 0,5, es menor que su radio de giro).
 
 ## 8. Etapas
 
@@ -135,7 +146,7 @@ Con el nado y vuelo en 3D del motor (0.21.0). Programado, pendiente de compilar 
 | R1 | Strider, hoglin, lepisma, datos de movimiento y visión en el JSON, hostiles como amenaza | Nada (los datos se activan después) |
 | R2 | Animales de tierra con rutas y giros nuevos: huidas, retroceder encarando, rebaños, preferencias | Rutas y giros del motor |
 | R3 | Visión en dos pasos: dudas de noche, acecho, centinelas (probada, 0.20.0) | Visión del motor |
-| R4 | Nadadores y voladores | Nado y vuelo 3D del motor |
+| R4 | Nadadores y voladores (probada, 0.22.0) | Nado y vuelo 3D del motor |
 | R5 | Medir rendimiento, ajustar y entregar; después, el husk y el allay pasan a Nightfall | Todo lo anterior |
 
 Cada etapa se entrega como .jar en `entregas/<versión>/` y se sube al repo.

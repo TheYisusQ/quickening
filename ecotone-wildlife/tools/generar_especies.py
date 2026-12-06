@@ -739,6 +739,10 @@ TRAIL = {"sheep", "cow", "mooshroom", "horse", "donkey", "mule", "llama", "trade
          # Bancos de peces y bandadas en 3D (R4).
          "cod", "salmon", "tropical_fish", "squid", "parrot", "dolphin"}
 
+# Pasean a cubierto: de varios sitios al azar eligen el que mas les gusta segun path_costs (R4).
+# El calamar tambien: el paseo del motor no le encuentra sitio y se quedaba quieto.
+COVER = {"cod", "salmon", "tropical_fish", "tadpole", "squid", "glow_squid", "axolotl", "bat"}
+
 def escape_style(name, obj):
     new_id = (W + "flee_zigzag" if name in ZIGZAG else W + "flee_dart" if name in DART
               else W + "retreat" if name in RETREAT else None)
@@ -752,6 +756,10 @@ def escape_style(name, obj):
                     for c in a["considerations"]:
                         if c["input"].get("type") == "proximity":
                             c["input"]["range"] = obj["perception"]["sight"]
+    if name in COVER:
+        for a in obj["actions"]:
+            if a["id"] == "ecotone:wander":
+                a["id"] = W + "wander_cover"
     if name in TRAIL:
         obj["actions"].append(special("trail_leader", 0.7,
             C("lejos del lider", {"type": "leader_far", "range": 12}, poly(0.7)),

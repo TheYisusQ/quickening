@@ -8,6 +8,7 @@ import dev.ecotone.wildlife.behavior.Graze;
 import dev.ecotone.wildlife.behavior.Roost;
 import dev.ecotone.wildlife.behavior.Bees;
 import dev.ecotone.wildlife.behavior.Calls;
+import dev.ecotone.wildlife.behavior.Cover;
 import dev.ecotone.wildlife.behavior.Escape;
 import dev.ecotone.wildlife.behavior.Hostiles;
 import dev.ecotone.wildlife.behavior.Leisure;
@@ -51,6 +52,7 @@ public final class EcotoneWildlifeMod {
         Behaviors.register(Forage.ID, new Forage());
         Wary.registerAll();
         Escape.registerAll();
+        Cover.registerAll();
         Nether.registerAll();
         NeoForge.EVENT_BUS.addListener(Nether::onTick);
         Silverfish.registerAll();

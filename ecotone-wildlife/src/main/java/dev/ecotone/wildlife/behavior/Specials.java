@@ -309,12 +309,22 @@ public final class Specials {
         public Status tick(Mob mob, EcoBrain brain, long now, float seconds) {
             LivingEntity attacker = BasicBehaviors.recentAttacker(mob);
             if (attacker == null) return Status.SUCCESS;
-            if (brain.actionTimer() == 0L) {
+            boolean first = brain.actionTimer() == 0L;
+            if (first) {
                 if (mob instanceof Squid squid) squid.spawnInk();
                 brain.setActionTimer(now + 40);
             }
-            Vec3 away = Movement.awayFrom(mob, 10, attacker.position());
-            if (away != null) Movement.moveTo(mob, away.x, away.y, away.z, 3.0);
+            // Un solo chorro lejos del atacante (antes buscaba otro sitio en cada pensamiento y daba
+            // tirones). Si Minecraft no encuentra sitio (al calamar le pasa), recto hacia el otro lado.
+            if (first || Movement.isDone(mob)) {
+                Vec3 away = Movement.awayFrom(mob, 10, attacker.position());
+                if (away == null) {
+                    Vec3 dir = mob.position().subtract(attacker.position());
+                    dir = dir.lengthSqr() < 1.0E-4 ? new Vec3(1, 0, 0) : dir.normalize();
+                    away = mob.position().add(dir.scale(8));
+                }
+                Movement.moveTo(mob, away.x, away.y, away.z, 3.0);
+            }
             return now >= brain.actionTimer() ? Status.SUCCESS : Status.RUNNING;
         }
     }
@@ -643,6 +653,8 @@ public final class Specials {
             if (!carried.isEmpty()) {
                 ItemEntity dropped = new ItemEntity(server, allay.getX(), allay.getY(), allay.getZ(), carried);
                 dropped.setDeltaMovement(owner.position().subtract(allay.position()).normalize().scale(0.3));
+                // Que no lo vuelva a recoger al instante (le gusta ese objeto): da tiempo al jugador.
+                dropped.setPickUpDelay(40);
                 server.addFreshEntity(dropped);
                 allay.playSound(SoundEvents.ALLAY_THROW, 1f, 1f);
             }
