@@ -79,6 +79,7 @@ Cómo funciona la vista:
 
 - Los animales de tierra que controla Ecotone usan las rutas nuevas: Theta\* (tramos rectos en cualquier ángulo), seguidas con el giro, la aceleración y la separación de su especie, y frenando antes de las curvas cerradas.
 - Al perseguir, solo se recalcula la ruta si el objetivo sale de un área alrededor del destino (más grande cuanto más lejos); a menos de 10 bloques y con camino recto libre va directo.
+- Saltos (0.24.0): solo salta al llegar al borde de un escalón más alto de lo que sube andando (`step_height` de Minecraft), si se puede subir de un salto (hasta 1,2 bloques: una valla no) y si cabe encima. Se mira la altura real del suelo, así que losas y escaleras se suben andando. Rozar una pared no hace saltar.
 - Si se atasca, recalcula; si sigue atascado, usa la ruta de Minecraft unos segundos y luego vuelve a la suya.
 - Una trampilla abierta en el suelo es un hueco (opción `open_trapdoors_are_holes`, activada por defecto). Las rutas nuevas se pueden apagar con `ecotone_paths` en `config/ecotone_api-synced.toml`.
 - Quedan con la navegación de Minecraft, de momento: los que se mueven a saltos (conejo, slimes), la araña (trepa), el strider (lava), la tortuga y el creaking. Saltos, lava y trepar son los pasos siguientes.

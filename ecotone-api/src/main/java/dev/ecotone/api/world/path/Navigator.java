@@ -30,6 +30,7 @@ import net.minecraft.world.entity.animal.panda.Panda;
 import net.minecraft.world.entity.monster.Strider;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.ai.navigation.WallClimberNavigation;
+import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -77,6 +78,7 @@ public final class Navigator {
         double backDistance;
         Vec3 separation = Vec3.ZERO;
         long separationTick = -1000;
+        long lastJump = -1000;
         Locomotion loco;
         PathAgent agent;
         Mode mode;
@@ -479,17 +481,50 @@ public final class Navigator {
 
         applyInput(mob, st, strafing ? move : facing, strafing, dirFactor);
 
-        // Saltar a un bloque mas alto.
-        if ((mob.onGround() || mob.isInWater()) && target.y - mob.getY() > mob.maxUpStep() + 0.05
-                && dist < mob.getBbWidth() * 0.5 + 1.1) {
-            mob.getJumpControl().jump();
-        } else if (mob.onGround() && mob.horizontalCollision && st.throttle > 0.3f && target.y >= mob.getY() - 0.5
-                && !last) {
-            mob.getJumpControl().jump();
+        // Saltar a un bloque mas alto. Se mira la altura real del suelo (una losa o una escalera se
+        // suben andando) y el escalon que tiene justo delante: solo salta al llegar al borde, si el
+        // escalon es mas alto de lo que sube andando, si se puede subir de un salto (una valla no) y
+        // si cabe encima. Rozar una pared o una esquina no es motivo para saltar.
+        double targetFloor = WalkNodeEvaluator.getFloorLevel(mob.level(), BlockPos.containing(target.x, target.y + 0.01, target.z));
+        double climb = targetFloor - mob.getY();
+        if (mob.isInWater() && !mob.onGround()) {
+            if (climb > mob.maxUpStep() + 0.05 && dist < mob.getBbWidth() * 0.5 + 1.1) mob.getJumpControl().jump();
+        } else if (mob.onGround() && st.throttle > 0.2f && now - st.lastJump >= 8) {
+            boolean routeGoesUp = climb > mob.maxUpStep() + 0.05 && dist < mob.getBbWidth() * 0.5 + 1.1;
+            boolean blocked = mob.horizontalCollision && !last && climb > -0.5;
+            if (routeGoesUp || blocked) {
+                double rise = ledgeAhead(mob, strafing ? move : facing);
+                if (rise > mob.maxUpStep() + 0.05) {
+                    mob.getJumpControl().jump();
+                    st.lastJump = now;
+                    PathStats.jump();
+                }
+            }
         }
 
         checkStuck(mob, st, now, wanted);
         return true;
+    }
+
+    /** Lo mas alto que se sube de un salto (el salto normal llega a unos 1,25 bloques). */
+    private static final double MAX_JUMP_RISE = 1.2;
+
+    /**
+     * Cuanto mas alto que los pies esta el suelo justo delante (en la direccion dada), si se puede
+     * subir de un salto y cabe el cuerpo encima; si no hay escalon, 0; si no se puede, -1.
+     */
+    private static double ledgeAhead(Mob mob, Vec3 dir) {
+        double reach = mob.getBbWidth() * 0.5 + 0.3;
+        double px = mob.getX() + dir.x * reach, pz = mob.getZ() + dir.z * reach;
+        BlockPos p = BlockPos.containing(px, mob.getY() + 0.01, pz);
+        var level = mob.level();
+        var shape = level.getBlockState(p).getCollisionShape(level, p);
+        if (shape.isEmpty()) return 0;
+        double rise = p.getY() + shape.max(net.minecraft.core.Direction.Axis.Y) - mob.getY();
+        if (rise > MAX_JUMP_RISE) return -1;
+        double step = Math.min(0.5, reach);
+        var box = mob.getBoundingBox().move(dir.x * step, rise + 0.01, dir.z * step);
+        return level.noCollision(mob, box) ? rise : -1;
     }
 
     private static void applyInput(Mob mob, State st, Vec3 dir, boolean strafing, float dirFactor) {

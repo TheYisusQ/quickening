@@ -1,5 +1,13 @@
 # Cambios de Ecotone
 
+## 0.24.0 (6 de diciembre de 2026)
+
+Hacen falta los tres .jar de esta versión. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.
+
+**Ecotone API**
+- **Menos saltos al subir bloques:** los animales ya no saltan para subir una losa o una escalera (las suben andando, como en Minecraft) ni al rozar una pared o una esquina. Solo saltan al llegar al borde de un escalón más alto de lo que suben andando, si se puede subir de un salto (una valla no) y si caben encima. En un pasillo con un escalón, 10 animales paseando un minuto pasaron de 50 saltos a 13.
+- `/ecotone paths` cuenta también los saltos.
+
 ## 0.23.0 (6 de diciembre de 2026)
 
 Hacen falta los tres .jar de esta versión. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.
