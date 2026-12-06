@@ -1,4 +1,4 @@
-# Movimiento, rutas y vista en el JSON de una especie (0.17.0)
+# Movimiento, rutas y vista en el JSON de una especie (0.17.0, 3D en 0.21.0)
 
 Referencia de lo que el motor lee desde la 0.17.0. Es lo que pedía Wildlife en [rework-animales.md](rework-animales.md), apartado 5. Todos los bloques son opcionales: el motor no decide estos valores (decisión del autor, 4 de diciembre): cada mod pone los de sus criaturas. Lo que no se pone queda sin limitar, como en Minecraft. Diseño en [rutas.md](rutas.md) y [vision-y-giros.md](vision-y-giros.md).
 
@@ -81,7 +81,29 @@ Cómo funciona la vista:
 - Al perseguir, solo se recalcula la ruta si el objetivo sale de un área alrededor del destino (más grande cuanto más lejos); a menos de 10 bloques y con camino recto libre va directo.
 - Si se atasca, recalcula; si sigue atascado, usa la ruta de Minecraft unos segundos y luego vuelve a la suya.
 - Una trampilla abierta en el suelo es un hueco (opción `open_trapdoors_are_holes`, activada por defecto). Las rutas nuevas se pueden apagar con `ecotone_paths` en `config/ecotone_api-synced.toml`.
-- Quedan con la navegación de Minecraft, de momento: los que se mueven a saltos (conejo, slimes), la araña (trepa), el strider (lava), el creaking y todos los que nadan o vuelan. Saltos, lava y nado/vuelo 3D son los pasos siguientes.
+- Quedan con la navegación de Minecraft, de momento: los que se mueven a saltos (conejo, slimes), la araña (trepa), el strider (lava), la tortuga y el creaking. Saltos, lava y trepar son los pasos siguientes.
 - `/ecotone paths` muestra lo que cuestan las rutas (y `/ecotone paths reset` pone los contadores a cero). `/ecotone inspect` enseña la ruta de un animal.
 
 Rendimiento medido (110 animales de 8 especies, con muros, vallas, agua y una trampilla): 3,3 ms por tick con las rutas de Ecotone frente a 2,7 ms con las de Minecraft. Las rutas cuestan unos 0,37 ms cada una y 0,7 ms por tick en total. Está dentro del límite (el doble como mucho).
+
+## Nadar y volar en 3D (0.21.0)
+
+Los que nadan y los que vuelan también usan rutas de Ecotone, en 3D: tramos rectos en cualquier dirección del espacio, rodeando o pasando por encima de lo que estorbe. Se usan los mismos campos del JSON que en tierra; no hay campos nuevos.
+
+| Cómo se mueve | Quién | Qué hace el motor |
+|---|---|---|
+| Vuelo (control de vuelo de Minecraft) | abeja, loro, allay y cualquier mob con ese control | rutas por el aire; sube y baja hacia el siguiente punto |
+| Murciélago | murciélago | rutas por el aire con su aleteo nervioso de siempre (sustituye a su vuelo propio) |
+| Peces | bacalao, salmón, pez tropical, pez globo, renacuajo | rutas por el agua, con el empuje de nado de Minecraft |
+| Nado suave | delfín, ajolote, nautilo, rana en el agua... | rutas por el agua; el cuerpo se inclina hacia donde va |
+| Calamar | calamar, calamar brillante | rutas por el agua a impulsos (sustituye a su empuje propio) |
+
+- **`locomotion`:** el giro (`turn_rate`, `turn_rate_sprint`) vale para el giro horizontal y para inclinarse hacia arriba o abajo. La aceleración, ir de lado o de espaldas encarando algo (`Movement.face`) y la separación funcionan igual que en tierra.
+- **`path_costs`:** funcionan en 3D. `blocks` mira el bloque por el que pasa el cuerpo: por ejemplo `"minecraft:seagrass": 2` para un pez que evite las algas. `open_sky` y `threats` igual que en tierra. Los sitios peligrosos de Minecraft (fuego, cactus, bayas...) cuestan lo que diga el mob, como en Minecraft.
+- **`vision`:** igual que en tierra.
+- Un nadador solo va por bloques con agua por los que se pueda pasar (agua, algas, hierba marina); un volador solo por bloques sin líquido ni colisión. Si el destino no es libre (una flor, el fondo), el motor busca el sitio libre más cercano (hasta 2 bloques); si no lo hay, `moveTo` devuelve `false`.
+- Un ajolote o una rana que sale del agua pasa a moverse como en tierra (si lo permite su control) o con la navegación de Minecraft; al volver al agua retoma el 3D.
+- Quedan fuera, de momento: la tortuga, el phantom, el ghast y el blaze (tienen su propio control de movimiento) y los que van montados.
+- Para probar: `/ecotone goto <entidades> <x y z>` manda ir a un punto y `/ecotone inspect` enseña la ruta.
+
+Rendimiento medido (23 animales nadando y volando en un tanque con una pared de lado a lado y junto a un muro): 1,8 ms por tick en total; las rutas cuestan unos 0,3 ms cada una y 3 ms por segundo en total. En agua o aire abiertos se comprueba antes si hay línea recta libre y no se busca nada. Cruzar una pared que corta todo el tanque es el caso caro (hasta unos 8 ms una sola búsqueda).

@@ -49,8 +49,18 @@ public final class Movement {
         return mob instanceof Squid || mob instanceof Bat;
     }
 
+    /**
+     * Punto al que vuela el murcielago (lo usa su propio vuelo de Minecraft). El motor lo pone en
+     * cada tramo de la ruta; null lo borra.
+     */
+    public static void setFlightTarget(Bat bat, @Nullable Vec3 target) {
+        if (target == null) TARGETS.remove(bat);
+        else TARGETS.put(bat, target);
+    }
+
     /** Ir a un punto. Devuelve false si se sabe que no hay camino. */
     public static boolean moveTo(Mob mob, double x, double y, double z, double speed) {
+        if (Navigator.handles(mob)) return Navigator.moveTo(mob, x, y, z, speed);
         if (hasNoPaths(mob)) {
             Vec3 target = new Vec3(x, y, z);
             TARGETS.put(mob, target);
@@ -67,10 +77,10 @@ public final class Movement {
 
     /** Ir detras de una entidad. */
     public static void follow(Mob mob, Entity target, double speed) {
-        if (hasNoPaths(mob)) {
-            moveTo(mob, target.getX(), target.getY(), target.getZ(), speed);
-        } else if (Navigator.handles(mob)) {
+        if (Navigator.handles(mob)) {
             Navigator.follow(mob, target, speed);
+        } else if (hasNoPaths(mob)) {
+            moveTo(mob, target.getX(), target.getY(), target.getZ(), speed);
         } else {
             mob.getNavigation().moveTo(target, speed);
         }
@@ -86,6 +96,7 @@ public final class Movement {
 
     /** Si ya no va a ninguna parte. */
     public static boolean isDone(Mob mob) {
+        if (Navigator.handles(mob)) return Navigator.isDone(mob);
         if (hasNoPaths(mob)) {
             Vec3 target = TARGETS.get(mob);
             if (target == null) return true;

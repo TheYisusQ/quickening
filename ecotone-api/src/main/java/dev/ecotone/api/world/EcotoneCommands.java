@@ -10,6 +10,8 @@ import dev.ecotone.api.personality.Trait;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.arguments.coordinates.Vec3Argument;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
@@ -46,6 +48,11 @@ public final class EcotoneCommands {
                                                         EntityArgument.getEntities(ctx, "targets"),
                                                         IdentifierArgument.getId(ctx, "need"),
                                                         FloatArgumentType.getFloat(ctx, "value")))))))
+                .then(Commands.literal("goto")
+                        .then(Commands.argument("targets", EntityArgument.entities())
+                                .then(Commands.argument("pos", Vec3Argument.vec3())
+                                        .executes(ctx -> goTo(ctx.getSource(), EntityArgument.getEntities(ctx, "targets"),
+                                                Vec3Argument.getVec3(ctx, "pos"))))))
                 .then(Commands.literal("paths")
                         .executes(ctx -> {
                             String text = dev.ecotone.api.world.path.PathStats.summary();
@@ -57,6 +64,20 @@ public final class EcotoneCommands {
                             ctx.getSource().sendSuccess(() -> Component.literal("Contadores de rutas a cero"), false);
                             return 1;
                         }))));
+    }
+
+    /** {@code /ecotone goto <entidades> <x y z>}: manda ir a un punto, para probar las rutas. */
+    private static int goTo(CommandSourceStack source, Collection<? extends Entity> targets, Vec3 pos) {
+        int n = 0;
+        for (Entity e : targets) {
+            if (e instanceof Mob mob) {
+                dev.ecotone.api.world.behavior.Movement.moveTo(mob, pos.x, pos.y, pos.z, 1.0);
+                n++;
+            }
+        }
+        int sent = n;
+        source.sendSuccess(() -> Component.literal("En camino: " + sent), false);
+        return n;
     }
 
     /** {@code /ecotone setneed <entidades> <necesidad> <0-1>}: fija una necesidad, para probar. */

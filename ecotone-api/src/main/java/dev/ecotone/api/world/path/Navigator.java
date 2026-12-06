@@ -11,11 +11,19 @@ import dev.ecotone.api.world.EcotoneControl;
 import dev.ecotone.api.world.EcotoneSpecies;
 import dev.ecotone.api.world.EcotoneWorld;
 import dev.ecotone.api.world.SpeciesBinding;
+import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.control.FlyingMoveControl;
 import net.minecraft.world.entity.ai.control.MoveControl;
+import net.minecraft.world.entity.ai.control.SmoothSwimmingMoveControl;
+import net.minecraft.world.entity.ambient.Bat;
+import net.minecraft.world.entity.animal.fish.AbstractFish;
+import net.minecraft.world.entity.animal.squid.Squid;
+import dev.ecotone.api.path.ThetaStar3D;
+import dev.ecotone.api.world.behavior.Movement;
 import net.minecraft.world.entity.animal.camel.Camel;
 import net.minecraft.world.entity.animal.fox.Fox;
 import net.minecraft.world.entity.animal.panda.Panda;
@@ -71,6 +79,7 @@ public final class Navigator {
         long separationTick = -1000;
         Locomotion loco;
         PathAgent agent;
+        Mode mode;
 
         boolean active() {
             return route != null || chase != null || direct;
@@ -87,18 +96,50 @@ public final class Navigator {
         }
     }
 
+    /** Como se mueve un mob por las rutas de Ecotone. */
+    public enum Mode {
+        /** Andando, con el control de movimiento normal. */
+        LAND,
+        /** Volando con el control de vuelo de Minecraft (abeja, loro, allay...). */
+        FLY,
+        /** El murcielago, con su aleteo nervioso. */
+        BAT,
+        /** Peces, con su control de nado. */
+        FISH,
+        /** Nado suave, dentro del agua (delfin, ajolote, nautilo, rana...). */
+        SWIM,
+        /** El calamar, que se empuja con un chorro. */
+        SQUID;
+
+        public boolean is3D() {
+            return this != LAND;
+        }
+    }
+
     /**
-     * Si este mob usa las rutas de Ecotone: los que andan por tierra con el control de movimiento
-     * normal. Quedan fuera (de momento) los que se mueven a saltos (conejo, slimes), las arañas que
-     * trepan, el strider sobre la lava y el creaking.
+     * Como se mueve este mob por las rutas de Ecotone, o null si sigue con las de Minecraft. Por
+     * tierra, los que andan con el control de movimiento normal; en 3D, los que nadan (dentro del
+     * agua) y los que vuelan. Quedan fuera (de momento) los que se mueven a saltos (conejo, slimes),
+     * las arañas que trepan, el strider sobre la lava, la tortuga y el creaking.
      */
-    public static boolean handles(Mob mob) {
-        return mob.getNavigation() instanceof GroundPathNavigation
+    public static @Nullable Mode modeOf(Mob mob) {
+        if (mob.isPassenger()) return null;
+        if (mob instanceof Squid) return mob.isInWater() ? Mode.SQUID : null;
+        if (mob instanceof Bat) return Mode.BAT;
+        if (mob.getMoveControl() instanceof FlyingMoveControl) return Mode.FLY;
+        if (mob instanceof AbstractFish) return mob.isInWater() ? Mode.FISH : null;
+        if (mob.getMoveControl() instanceof SmoothSwimmingMoveControl) return mob.isInWater() ? Mode.SWIM : null;
+        if (mob.getNavigation() instanceof GroundPathNavigation
                 && !(mob.getNavigation() instanceof WallClimberNavigation)
                 && !(mob instanceof Strider)
                 && (mob.getMoveControl().getClass() == MoveControl.class
-                    || mob instanceof Fox || mob instanceof Panda || mob instanceof Camel)
-                && !mob.isPassenger()
+                    || mob instanceof Fox || mob instanceof Panda || mob instanceof Camel)) return Mode.LAND;
+        return null;
+    }
+
+    /** Si este mob usa ahora las rutas de Ecotone ({@link #modeOf}). */
+    public static boolean handles(Mob mob) {
+        return modeOf(mob) != null
                 && EcotoneControl.isControlled(mob)
                 && configOn(EcotoneConfig.INSTANCE.ecotonePaths::get);
     }
@@ -110,6 +151,12 @@ public final class Navigator {
 
     private static State state(Mob mob) {
         State st = STATES.computeIfAbsent(mob, m -> new State());
+        Mode mode = modeOf(mob);
+        if (st.mode != mode) {
+            st.route = null;
+            st.direct = false;
+            st.mode = mode;
+        }
         st.loco = locomotionOf(mob);
         st.agent = PathAgent.of(mob.getBbWidth(), mob.getBbHeight(), true, Math.max(1, mob.getMaxFallDistance()));
         return st;
@@ -137,6 +184,7 @@ public final class Navigator {
         st.goal = goal;
         st.vanilla = false;
         st.stuck = 0;
+        if (mob instanceof Bat bat) bat.setResting(false);
         return plan(mob, st, 0.6);
     }
 
@@ -216,6 +264,7 @@ public final class Navigator {
     // ---- Buscar la ruta ----
 
     private static boolean plan(Mob mob, State st, double goalRadius) {
+        if (st.mode != null && st.mode.is3D()) return plan3D(mob, st, goalRadius);
         Vec3 goal = st.goal;
         if (goal == null) return false;
         st.lastPlan = mob.level().getGameTime();
@@ -273,6 +322,12 @@ public final class Navigator {
             return false;
         }
         long now = mob.level().getGameTime();
+        if (st.mode != modeOf(mob)) {
+            // Ha cambiado de medio (un ajolote que sale del agua): se empieza de nuevo.
+            STATES.remove(mob);
+            return false;
+        }
+        if (st.mode.is3D()) return tick3D(mob, st, now);
         if (st.vanilla) {
             // Tras un rato con la ruta de Minecraft, vuelve a probar con la suya.
             if (now - st.vanillaSince < 100 || !mob.getNavigation().isDone() && now - st.vanillaSince < 200) return false;
@@ -462,12 +517,20 @@ public final class Navigator {
     }
 
     private static void checkStuck(Mob mob, State st, long now, float wanted) {
-        if (st.stuckPos == null || now - st.stuckCheck >= 30) {
+        // El calamar avanza a impulsos, con pausas largas: se le mira con mas calma.
+        int window = st.mode == Mode.SQUID ? 80 : 30;
+        if (st.stuckPos == null || now - st.stuckCheck >= window) {
             Vec3 pos = mob.position();
-            if (st.stuckPos != null && wanted > 0.3f && horizontal(pos, st.stuckPos) < 0.3) {
+            double moved = st.mode != null && st.mode.is3D() ? pos.distanceTo(st.stuckPos == null ? pos : st.stuckPos)
+                    : st.stuckPos == null ? 0 : horizontal(pos, st.stuckPos);
+            if (st.stuckPos != null && wanted > 0.3f && moved < 0.3) {
                 st.stuck++;
                 if (st.stuck == 1 && st.goal != null && !st.direct) {
                     plan(mob, st, st.chase != null ? 1.0 : 0.6);
+                } else if (st.stuck >= 2 && st.mode != null && st.mode.is3D()) {
+                    // En el agua o el aire no hay ruta de Minecraft a la que pasar: se rinde.
+                    stop(mob);
+                    PathStats.fallback();
                 } else if (st.stuck >= 2) {
                     // Ultimo recurso: la ruta de Minecraft, bloque a bloque.
                     st.vanilla = true;
@@ -505,6 +568,308 @@ public final class Navigator {
         if (len < 1.0E-3) return Vec3.ZERO;
         double m = Math.min(1.0, len);
         return new Vec3(sx / len * m, 0, sz / len * m);
+    }
+
+    // ---- Nadar y volar (3D) ----
+
+    private static boolean plan3D(Mob mob, State st, double goalRadius) {
+        Vec3 goal = st.goal;
+        if (goal == null) return false;
+        st.lastPlan = mob.level().getGameTime();
+        PathAgent agent = st.agent;
+        WorldVolume volume = volume(mob, st);
+        int fp = agent.footprint();
+        int sx = Mth.floor(mob.getX() - fp * 0.5 + 0.5);
+        int sz = Mth.floor(mob.getZ() - fp * 0.5 + 0.5);
+        int sy = Mth.floor(mob.getY() + 0.01);
+        // Si la base del cuerpo no esta en un sitio libre (un pez asomando, una abeja en una flor),
+        // empieza en el bloque libre mas cercano.
+        if (volume.cost(sx, sy, sz) < 0f) {
+            int[][] tries = {{0, 1, 0}, {0, -1, 0}, {1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}};
+            for (int[] t : tries) {
+                if (volume.cost(sx + t[0], sy + t[1], sz + t[2]) >= 0f) {
+                    sx += t[0];
+                    sy += t[1];
+                    sz += t[2];
+                    break;
+                }
+            }
+        }
+        long t0 = System.nanoTime();
+        // Un destino que no esta en el agua (o en el aire) se acerca al sitio libre mas cercano; si
+        // no hay ninguno cerca, no hay manera de llegar.
+        int gcx = Mth.floor(goal.x), gcy = Mth.floor(goal.y), gcz = Mth.floor(goal.z);
+        if (volume.cost(gcx, gcy, gcz) < 0f) {
+            BlockPos free = nearestFree(volume, gcx, gcy, gcz, 2);
+            if (free == null) {
+                st.route = null;
+                return false;
+            }
+            goal = new Vec3(free.getX() + 0.5, free.getY(), free.getZ() + 0.5);
+            st.goal = goal;
+        }
+        // En agua o aire abiertos casi siempre se puede ir en linea recta: se mira antes de buscar.
+        double bx = agent.center(sx), bz = agent.center(sz);
+        if (ThetaStar3D.clearLine(volume, agent, bx, sy, bz, goal.x, goal.y, goal.z)) {
+            PathStats.record(0, System.nanoTime() - t0);
+            st.route = List.of(new PathPoint(bx, sy, bz, false), new PathPoint(goal.x, goal.y, goal.z, false));
+            st.index = 1;
+            return true;
+        }
+        int budget = Math.max(800, (int) (mob.getAttributeValue(Attributes.FOLLOW_RANGE) * 48));
+        ThetaStar.Result r = ThetaStar3D.find(volume, agent, sx, sy, sz, goal.x, goal.y, goal.z, budget, goalRadius);
+        PathStats.record(r.expanded(), System.nanoTime() - t0);
+        if (r.isEmpty()) {
+            st.route = null;
+            return r.reachesGoal();
+        }
+        List<PathPoint> pts = new ArrayList<>(r.points());
+        // El destino exacto puede no estar libre (una flor, la colmena): si la ruta acaba al lado, se
+        // termina yendo en linea recta hasta el.
+        PathPoint end = pts.get(pts.size() - 1);
+        double gap = Math.sqrt(Math.pow(end.x() - goal.x, 2) + Math.pow(end.y() - goal.y, 2) + Math.pow(end.z() - goal.z, 2));
+        if (gap > 0.2 && gap < 1.6) pts.add(new PathPoint(goal.x, goal.y, goal.z, false));
+        st.route = pts;
+        st.index = 1;
+        return true;
+    }
+
+    /** El bloque libre mas cercano a uno dado, hasta {@code radius} de distancia en cada eje. */
+    private static @Nullable BlockPos nearestFree(WorldVolume volume, int x, int y, int z, int radius) {
+        BlockPos best = null;
+        int bestD = Integer.MAX_VALUE;
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dy = -radius; dy <= radius; dy++) {
+                for (int dz = -radius; dz <= radius; dz++) {
+                    int d = dx * dx + dy * dy + dz * dz;
+                    if (d < bestD && volume.cost(x + dx, y + dy, z + dz) >= 0f) {
+                        bestD = d;
+                        best = new BlockPos(x + dx, y + dy, z + dz);
+                    }
+                }
+            }
+        }
+        return best;
+    }
+
+    private static WorldVolume volume(Mob mob, State st) {
+        SpeciesBinding binding = EcotoneSpecies.get(mob.getType()).orElse(null);
+        PathCosts costs = binding == null ? PathCosts.NONE : binding.pathCosts();
+        List<Vec3> threats = List.of();
+        if (costs.threats() > 0f) {
+            long now = mob.level().getGameTime();
+            List<Vec3> list = new ArrayList<>();
+            EcotoneWorld.brainOf(mob).ifPresent(brain -> brain.memory().forEach(now, m -> {
+                if (m.kind().equals(StimulusKinds.THREAT)) list.add(new Vec3(m.x(), m.y(), m.z()));
+            }));
+            threats = list;
+        }
+        boolean swim = st.mode == Mode.FISH || st.mode == Mode.SWIM || st.mode == Mode.SQUID;
+        return new WorldVolume(mob, swim, costs, threats);
+    }
+
+    private static boolean tick3D(Mob mob, State st, long now) {
+        Vec3 pos = mob.position();
+        Vec3 target = null;
+        boolean last = false;
+        double arrive = 0.5;
+        if (st.chase != null) {
+            Entity c = st.chase;
+            if (!c.isAlive() || c.level() != mob.level()) {
+                stop(mob);
+            } else {
+                double d = pos.distanceTo(c.position());
+                if (now - st.lastDirectCheck >= 5) {
+                    st.lastDirectCheck = now;
+                    st.direct = d < DIRECT_RANGE && ThetaStar3D.clearLine(volume(mob, st), st.agent,
+                            mob.getX(), mob.getY(), mob.getZ(), c.getX(), c.getY(), c.getZ());
+                }
+                if (st.direct) {
+                    st.route = null;
+                    target = c.position();
+                    last = true;
+                    arrive = (mob.getBbWidth() + c.getBbWidth()) * 0.5 + 0.2;
+                } else if ((st.route == null || st.goal == null || c.position().distanceTo(st.goal) > area(d))
+                        && now - st.lastPlan >= 10) {
+                    st.goal = c.position();
+                    plan3D(mob, st, 1.0);
+                }
+            }
+        }
+        List<PathPoint> route = st.route;
+        if (target == null && route != null) {
+            double look = Mth.clamp(0.8 + mob.getDeltaMovement().length() * 6.0, 1.0, 3.0);
+            while (st.index < route.size() - 1) {
+                PathPoint p = route.get(st.index);
+                double dp = Math.sqrt(Math.pow(p.x() - pos.x, 2) + Math.pow(p.y() - pos.y, 2) + Math.pow(p.z() - pos.z, 2));
+                PathPoint after = route.get(st.index + 1);
+                boolean cut = dp < look && (now + mob.getId()) % 2 == 0
+                        && ThetaStar3D.clearLine(volume(mob, st), st.agent, pos.x, pos.y, pos.z, after.x(), after.y(), after.z());
+                if (dp < 0.4 || cut) st.index++;
+                else break;
+            }
+            PathPoint p = route.get(Math.min(st.index, route.size() - 1));
+            target = new Vec3(p.x(), p.y(), p.z());
+            last = st.index >= route.size() - 1;
+        }
+
+        Locomotion lo = st.loco;
+        float accel = Math.max(0.05f, lo.acceleration()) / 20f;
+        if (target == null || (last && pos.distanceTo(target) < arrive)) {
+            if (target != null && !st.direct) {
+                st.route = null;
+                st.goal = st.chase == null ? null : st.goal;
+            }
+            st.throttle = Math.max(0f, st.throttle - accel * 2f);
+            idle3D(mob, st);
+            if (!st.active() && st.throttle <= 0.05f && now - st.faceTick > FACE_TICKS) STATES.remove(mob);
+            // Parado: lo deja al control de Minecraft (flotar, posarse, quedarse en el sitio).
+            return st.mode == Mode.SQUID || st.mode == Mode.BAT;
+        }
+
+        Vec3 dir = target.subtract(pos);
+        double dist = dir.length();
+        dir = dist < 1.0E-4 ? Vec3.ZERO : dir.scale(1.0 / dist);
+        if (lo.separation() > 0f && now - st.separationTick >= 4) {
+            st.separationTick = now;
+            st.separation = separation(mob);
+        }
+        if (lo.separation() > 0f && st.separation != Vec3.ZERO) dir = dir.add(st.separation.scale(lo.separation())).normalize();
+        double horiz = Math.sqrt(dir.x * dir.x + dir.z * dir.z);
+
+        // Giro: hacia donde mira el cuerpo (en horizontal y arriba/abajo), limitado por su especie.
+        Vec3 face = faceTarget(st, now);
+        boolean strafing = face != null && (lo.strafeSpeed() > 0f || lo.backwardSpeed() > 0f);
+        float desiredYaw = strafing ? yawTo(face.x - pos.x, face.z - pos.z)
+                : horiz > 0.05 ? yawTo(dir.x, dir.z) : mob.getYRot();
+        float sprint = (float) Mth.clamp((st.speed - 1.0) / 0.6, 0.0, 1.0) * st.throttle;
+        float rate = Mth.lerp(sprint, lo.turnRate(), lo.turnRateSprint());
+        if (st.direct && dist < 3.0) rate *= 1.5f;
+        float yaw = rotlerp(mob.getYRot(), desiredYaw, rate / 20f);
+        mob.setYRot(yaw);
+        float desiredPitch = (float) Mth.clamp(-Math.atan2(dir.y, Math.max(horiz, 1.0E-4)) * Mth.RAD_TO_DEG, -85.0, 85.0);
+        mob.setXRot(Mth.clamp(rotlerp(mob.getXRot(), desiredPitch, rate / 20f), -85f, 85f));
+
+        Vec3 facing = Vec3.directionFromRotation(0, yaw);
+        double angle = horiz > 0.05
+                ? Math.acos(Mth.clamp((facing.x * dir.x + facing.z * dir.z) / horiz, -1.0, 1.0)) : 0.0;
+        float wanted;
+        if (strafing) {
+            wanted = 1f;
+        } else if (lo.pivots() && angle > Math.toRadians(50)) {
+            wanted = 0f;
+        } else {
+            wanted = (float) Math.max(Math.cos(angle), lo.pivots() ? 0.0 : 0.25);
+        }
+        if (last && !st.direct && lo.acceleration() < 10f) wanted = Math.min(wanted, (float) (0.35 + dist / 2.0));
+        if (wanted > st.throttle) st.throttle = Math.min(wanted, st.throttle + accel);
+        else st.throttle = Math.max(wanted, st.throttle - accel * 2f);
+
+        apply3D(mob, st, dir, horiz, strafing, strafing ? lo.directionFactor(angle) : 1f, target);
+        checkStuck(mob, st, now, wanted);
+        return true;
+    }
+
+    /** Aplica el movimiento con la fisica de cada tipo de cuerpo. */
+    private static void apply3D(Mob mob, State st, Vec3 dir, double horiz, boolean strafing, float dirFactor, Vec3 target) {
+        float t = st.throttle;
+        // Subir y bajar no depende de hacia donde mire: se hace aunque este girando.
+        float vt = Math.max(t, 0.3f);
+        switch (st.mode) {
+            case FLY -> {
+                mob.setNoGravity(true);
+                boolean hasFlying = mob.getAttributes().hasAttribute(Attributes.FLYING_SPEED);
+                double base = mob.onGround() || !hasFlying ? mob.getAttributeValue(Attributes.MOVEMENT_SPEED)
+                        : mob.getAttributeValue(Attributes.FLYING_SPEED);
+                float s = (float) (st.speed * base);
+                mob.setSpeed(s);
+                horizontalInput(mob, s, strafing ? new Vec3(dir.x, 0, dir.z) : Vec3.directionFromRotation(0, mob.getYRot()).scale(horiz),
+                        t * (strafing ? dirFactor : 1f));
+                mob.setYya((float) (s * dir.y * vt));
+            }
+            case FISH -> {
+                float s = (float) (st.speed * mob.getAttributeValue(Attributes.MOVEMENT_SPEED));
+                mob.setSpeed(s * t);
+                mob.setZza((float) (s * t * Math.max(horiz, 0.3)));
+                Vec3 v = mob.getDeltaMovement();
+                double up = s * vt * dir.y * 0.1 + (mob.isUnderWater() ? 0.005 : 0.0);
+                mob.setDeltaMovement(v.x, v.y + up, v.z);
+                mob.yBodyRot = mob.getYRot();
+            }
+            case SWIM -> {
+                SmoothSwimmingMoveControl control = (SmoothSwimmingMoveControl) mob.getMoveControl();
+                float s = (float) (st.speed * mob.getAttributeValue(Attributes.MOVEMENT_SPEED));
+                mob.setSpeed(s * SwimFields.inWaterSpeed(control));
+                float pitch = mob.getXRot() * Mth.DEG_TO_RAD;
+                mob.setZza((float) (Math.cos(pitch) * s * t));
+                mob.setYya((float) (-Math.sin(pitch) * s * vt));
+                if (SwimFields.applyGravity(control)) mob.setDeltaMovement(mob.getDeltaMovement().add(0, 0.005, 0));
+                mob.yBodyRot = mob.getYRot();
+                mob.yHeadRot = mob.getYRot();
+            }
+            case SQUID -> ((Squid) mob).movementVector = dir.scale(0.2 * st.speed * Math.max(t, 0.3f));
+            case BAT -> Movement.setFlightTarget((Bat) mob, target);
+            case LAND -> { }
+        }
+    }
+
+    private static void horizontalInput(Mob mob, float speed, Vec3 dir, float k) {
+        double rad = mob.getYRot() * Mth.DEG_TO_RAD;
+        double sin = Math.sin(rad), cos = Math.cos(rad);
+        double dx = dir.x * k, dz = dir.z * k;
+        mob.setZza((float) (speed * (-dx * sin + dz * cos)));
+        mob.setXxa((float) (speed * (dx * cos + dz * sin)));
+    }
+
+    /** Parado en el agua o el aire. */
+    private static void idle3D(Mob mob, State st) {
+        switch (st.mode) {
+            case SQUID -> ((Squid) mob).movementVector = Vec3.ZERO;
+            case BAT -> Movement.setFlightTarget((Bat) mob, null);
+            default -> {
+                mob.setZza(0f);
+                mob.setYya(0f);
+                mob.setXxa(0f);
+            }
+        }
+    }
+
+    /** Lee dos datos privados del nado suave de Minecraft (la velocidad en el agua y si flota). */
+    private static final class SwimFields {
+        private static java.lang.reflect.Field speed, gravity;
+        private static boolean tried;
+
+        private static void init() {
+            if (tried) return;
+            tried = true;
+            try {
+                speed = SmoothSwimmingMoveControl.class.getDeclaredField("inWaterSpeedModifier");
+                speed.setAccessible(true);
+                gravity = SmoothSwimmingMoveControl.class.getDeclaredField("applyGravity");
+                gravity.setAccessible(true);
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                speed = null;
+                gravity = null;
+            }
+        }
+
+        static float inWaterSpeed(SmoothSwimmingMoveControl c) {
+            init();
+            try {
+                return speed == null ? 0.02f : speed.getFloat(c);
+            } catch (ReflectiveOperationException e) {
+                return 0.02f;
+            }
+        }
+
+        static boolean applyGravity(SmoothSwimmingMoveControl c) {
+            init();
+            try {
+                return gravity != null && gravity.getBoolean(c);
+            } catch (ReflectiveOperationException e) {
+                return false;
+            }
+        }
     }
 
     // ---- Utilidades ----

@@ -84,5 +84,5 @@ Los mobs que no controla Ecotone siguen con el pathfinding de Minecraft.
 1. Caché de pisables y Theta\* en el núcleo, con pruebas.
 2. Seguimiento con giros, aceleración y separación.
 3. Sustituir el movimiento de los mobs de tierra.
-4. Nadar y volar.
+4. Nadar y volar. **Hecho en 0.21.0** (`ThetaStar3D` y `Volume` en el núcleo, `WorldVolume` en Minecraft; ver `json-movimiento-vision.md`).
 5. Trepar (al llegar a las arañas).

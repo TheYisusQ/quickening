@@ -11,8 +11,10 @@ package dev.ecotone.api.path;
  * @param maxDrop   cuantos bloques se deja caer sin hacerse dano
  * @param jumpHeight cuanto puede subir de un salto, medido de suelo a suelo (1,125 en Minecraft:
  *                   un bloque desde el suelo, pero no un bloque desde media losa)
+ * @param bodyHeight altura real del cuerpo, para comprobar las lineas rectas en 3D
  */
-public record PathAgent(int footprint, double halfWidth, int height, int stepUp, int maxDrop, double jumpHeight) {
+public record PathAgent(int footprint, double halfWidth, int height, int stepUp, int maxDrop, double jumpHeight,
+                        double bodyHeight) {
 
     public PathAgent {
         if (footprint < 1) footprint = 1;
@@ -21,7 +23,7 @@ public record PathAgent(int footprint, double halfWidth, int height, int stepUp,
 
     /** Cuerpo a partir de las medidas de una entidad. */
     public static PathAgent of(double width, double height, boolean canJump, int maxDrop) {
-        return new PathAgent((int) Math.floor(width + 1.0), width / 2.0, (int) Math.ceil(height), canJump ? 1 : 0, maxDrop, 1.125);
+        return new PathAgent((int) Math.floor(width + 1.0), width / 2.0, (int) Math.ceil(height), canJump ? 1 : 0, maxDrop, 1.125, height);
     }
 
     /** Centro del cuerpo cuando tiene los pies en el bloque {@code x} (o {@code z}). */

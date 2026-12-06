@@ -1,5 +1,15 @@
 # Cambios de Ecotone
 
+## 0.21.0 (5 de diciembre de 2026)
+
+Hacen falta los tres .jar de esta versión. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.
+
+**Ecotone API**
+- **Nadar y volar con rutas propias, en 3D:** peces, delfines, calamares, ajolotes, abejas, loros, murciélagos y el allay ya no usan la navegación de Minecraft cuando los controla Ecotone. Van en línea recta por el agua o el aire siempre que pueden, y si algo estorba lo rodean o pasan por encima. Giran e inclinan el cuerpo según su especie, aceleran y frenan como en tierra, y pueden encarar algo mientras se mueven.
+- El murciélago y el calamar dejan de usar su movimiento propio: siguen las rutas con su aleteo y sus impulsos de siempre.
+- Comando de prueba `/ecotone goto <entidades> <x y z>`.
+- Para quien haga mods: los mismos campos del JSON (`locomotion`, `path_costs`, `vision`) valen en 3D. Detalles en `docs/json-movimiento-vision.md`.
+
 ## 0.20.0 (5 de diciembre de 2026)
 
 Hacen falta los tres .jar de esta versión. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.
