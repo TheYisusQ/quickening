@@ -139,6 +139,10 @@ Arreglos y ajustes tras probarlo:
 - Medido: un banco de 8 bacalaos ante el jugador acercándose: 4 empiezan a huir en el mismo medio segundo y el resto en 2 s; se reparten por arriba y abajo sin quedarse en el fondo, y a los 40 s están otra vez juntos (en 7 × 9 bloques). Los peces tropicales que están a más de 10 bloques del peligro no huyen aunque el banco se avise (es el alcance de "cerca"). Calamar brillante: de media a 1,4 bloques del fondo (el calamar normal, a media agua). Delfines: acompañan la barca a los dos lados, 7 saltos en 16 s, y con poco aire salen a respirar. Murciélagos: colgados del techo de día, volando de noche, y al amanecer se vuelven a colgar. Loros: la bandada se queda en unos 10 × 10 bloques. Abeja: poliniza, entra en la colmena y deja miel. Allay: recoge diamantes (no la piedra) y se los lleva al jugador. Ajolote: caza 3 peces en unos 35 s, sale del agua y vuelve. Rutas: como mucho 1,9 ms por segundo en total, sin atascos.
 - Arreglado en el motor en la 0.23.0: `Movement.randomTarget` ya da sitios bajo el agua al calamar y al ajolote, y el radio de llegada al final de la ruta depende del radio de giro (los nadadores rápidos ya no orbitan el punto).
 
+## 7 quinquies. Depredadores al paso (6 de diciembre)
+
+El autor probó el juego y vio que los lobos corrían todo el rato. Ahora los depredadores (lobo, zorro, gato, ocelote y oso polar) ahorran energía: pasean al paso (`prowl`, 0,6), recorren el territorio al trote suave (`roam`, 0,75), siguen al líder andando y solo aprietan si se quedan a más de 24 bloques (`pack_follow`), y marcan o entierran comida sin prisa. El lobo y el oso cazan acercándose al paso y solo corren en los últimos 12 bloques (`chase`). Huir y defenderse siguen a la carrera.
+
 ## 8. Etapas
 
 | Etapa | Qué | Depende de |

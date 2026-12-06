@@ -115,7 +115,8 @@ public final class Territory {
             if (brain.actionTimer() == 0L) {
                 Vec3 to = Movement.randomTarget(mob, 16);
                 if (to == null) return Status.FAILURE;
-                Movement.moveTo(mob, to.x, to.y, to.z, 0.9);
+                // Al paso: marcar la zona es una ronda tranquila, no una carrera.
+                Movement.moveTo(mob, to.x, to.y, to.z, 0.6);
                 brain.setActionTimer(now + 400);
                 return Status.RUNNING;
             }
@@ -145,7 +146,7 @@ public final class Territory {
             }
             Vec3 away = Movement.awayFrom(mob, 16, from);
             if (away == null) return Status.FAILURE;
-            Movement.moveTo(mob, away.x, away.y, away.z, 1.0);
+            Movement.moveTo(mob, away.x, away.y, away.z, 0.75);
             brain.setActionTimer(now + 300);
             return Status.RUNNING;
         }
@@ -163,7 +164,7 @@ public final class Territory {
                 Vec3 to = Movement.randomTarget(mob, 8);
                 if (to == null) return Status.FAILURE;
                 PLANS.put(mob.getId(), new Plan(BlockPos.containing(to), 0L));
-                Movement.moveTo(mob, to.x, to.y, to.z, 1.0);
+                Movement.moveTo(mob, to.x, to.y, to.z, 0.7);
                 brain.setActionTimer(now + 300);
                 return Status.RUNNING;
             }

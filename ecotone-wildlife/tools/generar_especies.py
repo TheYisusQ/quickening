@@ -743,6 +743,22 @@ TRAIL = {"sheep", "cow", "mooshroom", "horse", "donkey", "mule", "llama", "trade
 # El calamar tambien: el paseo del motor no le encuentra sitio y se quedaba quieto.
 COVER = {"cod", "salmon", "tropical_fish", "tadpole", "squid", "glow_squid", "axolotl", "bat"}
 
+# Depredadores que no malgastan energia (El autor, 6 de diciembre: los lobos corrian todo el rato):
+# pasean y recorren al paso, siguen a la manada andando y en la caza solo corren el ultimo tramo.
+PACED = {"wolf", "fox", "cat", "ocelot", "polar_bear"}
+PACED_HUNT = {"wolf", "polar_bear"}  # zorro, gato y ocelote ya acechan despacio
+
+def pace(name, obj):
+    if name not in PACED:
+        return obj
+    swap = {"ecotone:wander": W + "prowl", "ecotone:explore": W + "roam", "ecotone:follow_leader": W + "pack_follow"}
+    if name in PACED_HUNT:
+        swap["ecotone:hunt"] = W + "chase"
+    for a in obj["actions"]:
+        if a["id"] in swap:
+            a["id"] = swap[a["id"]]
+    return obj
+
 def escape_style(name, obj):
     new_id = (W + "flee_zigzag" if name in ZIGZAG else W + "flee_dart" if name in DART
               else W + "retreat" if name in RETREAT else None)
@@ -772,6 +788,7 @@ for name, obj in species.items():
     drop_drinking(obj)
     apply_instinct(name, obj)
     escape_style(name, obj)
+    pace(name, obj)
     unknown_reaction(name, obj)
     add_movement(name, obj)
     with open(d + name + '.json', 'w', encoding='utf-8', newline='\n') as f:

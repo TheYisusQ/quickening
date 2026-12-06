@@ -48,7 +48,7 @@
       ]
     },
     {
-      "id": "ecotone:wander",
+      "id": "ecotone_wildlife:prowl",
       "weight": 0.3,
       "considerations": [
         {
@@ -78,7 +78,7 @@
       ]
     },
     {
-      "id": "ecotone:explore",
+      "id": "ecotone_wildlife:roam",
       "weight": 0.8,
       "considerations": [
         {
