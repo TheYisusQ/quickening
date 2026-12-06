@@ -279,7 +279,12 @@ public final class Escape {
                     return Status.SUCCESS;
                 }
             }
-            if (Movement.isDone(mob) || now >= brain.actionTimer()) {
+            // Cada 30 ticks se rehace la ruta hacia el hueco (el lider se mueve). Antes, si ya
+            // habia llegado o el hueco no se puede alcanzar (dentro de una valla o del agua), la
+            // rehacia en cada tick: era de lo que mas costaba con muchos animales. Ahora como
+            // mucho una vez cada 5 ticks, y nada si ya esta cerca.
+            boolean early = Movement.isDone(mob) && d2 >= 3.0 * 3.0 && now >= brain.actionTimer() - (REPATH_TICKS - 5);
+            if (early || now >= brain.actionTimer()) {
                 double speed = d2 > 12.0 * 12.0 ? 1.2 : 1.0;
                 Movement.moveTo(mob, slot.x, slot.y, slot.z, speed);
                 brain.setActionTimer(now + REPATH_TICKS);

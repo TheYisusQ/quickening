@@ -53,6 +53,7 @@ public final class Leisure {
     private static final Map<Integer, BlockPos> TARGETS = new HashMap<>();
     /** Cerdos que ya estan dentro del barro (desde ahi empieza a contar el rato). */
     private static final java.util.Set<Integer> SETTLED = new java.util.HashSet<>();
+    private static final java.util.Set<Integer> WALKING = new java.util.HashSet<>();
 
     /**
      * Revolcarse: va al barro que conoce (o, si no, al agua), se mete y se queda un rato
@@ -79,8 +80,15 @@ public final class Leisure {
             if (!there) {
                 if (brain.actionTimer() == 0L) brain.setActionTimer(now + 400);
                 if (now > brain.actionTimer()) return Status.FAILURE;
-                Movement.moveTo(mob, target.getX() + 0.5, target.getY(), target.getZ() + 0.5, 1.0);
-                return Status.RUNNING;
+                // La ruta se pide una vez; si se acaba sin llegar (el sitio no se alcanza del todo,
+                // como el centro de una charca), vale con estar cerca o se deja. Antes se pedia en
+                // cada tick y con muchos cerdos era lo que mas costaba.
+                if (WALKING.add(mob.getId())) {
+                    Movement.moveTo(mob, target.getX() + 0.5, target.getY(), target.getZ() + 0.5, 1.0);
+                    return Status.RUNNING;
+                }
+                if (!Movement.isDone(mob)) return Status.RUNNING;
+                if (mob.position().distanceToSqr(Vec3.atBottomCenterOf(target)) > 3.0 * 3.0) return Status.FAILURE;
             }
             if (SETTLED.add(mob.getId())) {
                 Movement.stop(mob);
@@ -104,6 +112,7 @@ public final class Leisure {
         public void stop(Mob mob, EcoBrain brain) {
             TARGETS.remove(mob.getId());
             SETTLED.remove(mob.getId());
+            WALKING.remove(mob.getId());
             Movement.stop(mob);
         }
     }

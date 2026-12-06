@@ -143,10 +143,29 @@ Arreglos y ajustes tras probarlo:
 
 El autor probó el juego y vio que los lobos corrían todo el rato. Ahora los depredadores (lobo, zorro, gato, ocelote y oso polar) ahorran energía: pasean al paso (`prowl`, 0,6), recorren el territorio al trote suave (`roam`, 0,75), siguen al líder andando y solo aprietan si se quedan a más de 24 bloques (`pack_follow`), y marcan o entierran comida sin prisa. El lobo y el oso cazan acercándose al paso y solo corren en los últimos 12 bloques (`chase`). Huir y defenderse siguen a la carrera.
 
-## 7 sexies. Estado de R5 (6 de diciembre)
+## 7 sexies. Estado de R5 (6 de diciembre, probada en la 0.26.0)
 
 - Quitados los rodeos de `wander_cover` (sitios en cualquier parte del agua, distancia mínima y rendirse a los 10 s): el motor 0.23.0 ya da sitios bajo el agua y ajusta la llegada al radio de giro.
-- Medición de rendimiento con unos 110 animales de muchas especies (tierra, agua y aire), como la prueba de la 0.9.1.
+- Probado sin los rodeos (0.26.0): los bacalaos pasan el 85 % del tiempo entre las algas (100 % en la segunda mitad, cuando ya han llegado; antes 95 %); calamar y calamar brillante nunca se quedan quietos (0 de 105 tomas de 5 s, 4,3 bloques por toma de media; el brillante sigue en lo hondo); el ajolote no sube a la superficie (0 %) ni da vueltas a un punto (0 de 24 ventanas de 8 s).
+
+### Medición de rendimiento (R5, 0.26.0)
+
+**Prueba:** 110 animales en un cercado de 64 × 40 bloques con muros, vallas, una charca, un muro bajo y una colina de tres alturas, más un tanque de agua con algas, otro para los ajolotes y un corral del Nether con lava. Especies: 12 ovejas, 10 vacas, 10 cerdos, 12 gallinas, 8 conejos, 5 caballos, 5 cabras; 4 lobos y 4 zorros en su propio cercado (ven a las presas pero no llegan a ellas, para que no cambie el número de animales); 10 bacalaos, 4 calamares, 2 delfines, 4 ajolotes; 6 abejas con colmena y flores, 4 loros, 5 murciélagos; 3 striders y 2 hoglins. Un jugador falso en medio (los animales piensan según la distancia a él, como en el juego). 3 minutos de día y 3 de noche tras 30 s de arranque. Comparado con los mismos animales y la IA de Minecraft (las especies de Ecotone vaciadas en el mismo servidor). Se midió el tiempo de cada tick del servidor entero y el de cada animal.
+
+| Tanda | Ecotone media / p99 / máx. | Minecraft media / p99 / máx. | Media |
+| --- | --- | --- | --- |
+| 1, día | 3,55 / 9,2 / 28,0 ms | 3,27 / 7,9 / 25,9 ms | ×1,09 |
+| 1, noche | 3,67 / 9,7 / 37,7 ms | 2,83 / 5,5 / 15,6 ms | ×1,30 |
+| 2, día | 5,11 / 15,3 / 24,1 ms | 3,88 / 6,9 / 25,3 ms | ×1,32 |
+| 2, noche | 5,25 / 16,0 / 26,2 ms | 3,46 / 6,1 / 29,5 ms | ×1,52 |
+
+(La tanda 2 se hizo con el PC más cargado: todo subió, también Minecraft. Con la IA de Minecraft los zorros y lobos saltan las vallas y se comen unas 20 gallinas y conejos en el primer minuto, así que Minecraft trabajó con menos animales; la comparación favorece a Minecraft.)
+
+- **Media:** entre 1,1 y 1,5 veces Minecraft. Dentro del objetivo (el doble como mucho).
+- **Picos:** el máximo es parecido al de Minecraft (24-38 ms frente a 16-30 ms), siempre por debajo de los 50 ms de un tick, así que no se notan tirones. El percentil 99 es de 1,2 a 2,6 veces el de Minecraft: vienen de las rutas del motor, sobre todo de noche (rutas más largas: 316-335 bloques explorados y 1,2-1,8 ms cada una, frente a 124-126 bloques y 0,6-0,8 ms de día).
+- **Rutas:** de día unas 36 por segundo (21-29 ms por segundo en total, 1,1-1,5 ms por tick); de noche 21-23 por segundo (25-40 ms por segundo).
+- **Lo que más cuesta:** por especie, las más numerosas (ovejas, vacas, caballos, gallinas y cerdos, 0,3-0,45 ms por tick cada grupo). Por animal, el caballo (55-70 µs por tick) y, de noche, el ajolote (120 µs). Por acción: beber (`ecotone:drink`, 45-70 µs: muchas vacas en una charca pequeña) y cazar del ajolote (`ecotone:hunt`, 200 µs: ve presas en el tanque de al lado y no puede llegar). Las dos son del motor; avisado: rehacen la ruta muchas veces cuando el destino no se alcanza.
+- **Arreglado en Wildlife:** `trail_leader` (seguir al líder) rehacía la ruta en cada tick cuando ya había llegado o el hueco detrás del líder no se alcanza (dentro de una valla o del agua): de 115-125 µs a 43-53 µs por tick. `wallow` (revolcarse del cerdo) pedía la ruta en cada tick hacia el centro de la charca, que no se alcanza: era la acción más cara (178 µs por tick) y ya no aparece entre las que más cuestan.
 - **Husk y allay:** no se quitan de Wildlife hasta que Nightfall los tenga, para que nunca pasen una temporada con la IA de Minecraft. El husk se muda en la fase 1 de Nightfall (docs/nightfall.md), que quitará `husk.json`, la parte del husk de `Hostiles.java` y su entrada en la etiqueta `horde` en la misma versión en que lo añada. El allay se muda en la etapa 8 de Nightfall, de la misma forma.
 
 ## 8. Etapas
@@ -157,6 +176,6 @@ El autor probó el juego y vio que los lobos corrían todo el rato. Ahora los de
 | R2 | Animales de tierra con rutas y giros nuevos: huidas, retroceder encarando, rebaños, preferencias | Rutas y giros del motor |
 | R3 | Visión en dos pasos: dudas de noche, acecho, centinelas (probada, 0.20.0) | Visión del motor |
 | R4 | Nadadores y voladores (probada, 0.22.0) | Nado y vuelo 3D del motor |
-| R5 | Medir rendimiento, ajustar y entregar; después, el husk y el allay pasan a Nightfall | Todo lo anterior |
+| R5 | Medir rendimiento, ajustar y entregar (probada, 0.26.0); después, el husk y el allay pasan a Nightfall | Todo lo anterior |
 
 Cada etapa se entrega como .jar en `entregas/<versión>/` y se sube al repo.

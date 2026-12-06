@@ -1,5 +1,15 @@
 # Cambios de Ecotone
 
+## 0.26.0 (6 de diciembre de 2026)
+
+Hacen falta los tres .jar de esta versión. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.
+
+**Ecotone: Wildlife**
+- **Medido el rendimiento con 110 animales** de 22 especies (tierra, agua, aire y Nether) con muros, vallas, agua y una colina, de día y de noche: Ecotone gasta de media entre 1,1 y 1,5 veces lo que la IA de Minecraft con los mismos animales (3,5-5,3 ms por tick, de 50 disponibles). El tick más lento fue de 24-38 ms (con Minecraft, 16-30 ms): sin tirones.
+- **Seguir al líder cuesta menos:** las ovejas, vacas y caballos que siguen al líder ya no recalculan el camino en cada tick cuando ya han llegado o su sitio detrás del líder no se alcanza (de 120 a 50 µs por animal y tick).
+- **Revolcarse cuesta menos:** el cerdo ya no pide el camino en cada tick hacia el centro de la charca; si no llega del todo, se revuelca donde se quede cerca. Era lo que más costaba.
+- El paseo de los peces, calamares y ajolotes usa ya solo los sitios que da el motor (sin rodeos propios). Siguen igual: los bacalaos pasan el 85-100 % del tiempo entre las algas, los calamares no se quedan quietos y el ajolote no sube a la superficie ni da vueltas en un sitio.
+
 ## 0.25.0 (6 de diciembre de 2026)
 
 Hacen falta los tres .jar de esta versión. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.
