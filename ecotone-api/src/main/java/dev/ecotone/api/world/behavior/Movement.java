@@ -2,6 +2,7 @@ package dev.ecotone.api.world.behavior;
 
 import dev.ecotone.api.world.path.Navigator;
 import net.minecraft.core.BlockPos;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
@@ -136,6 +137,10 @@ public final class Movement {
 
     /** Un sitio al azar a unos {@code radius} bloques por donde el animal puede ir. */
     public static @Nullable Vec3 randomTarget(Mob mob, int radius) {
+        if (swimsNow(mob)) {
+            Vec3 water = randomWaterTarget(mob, radius, null);
+            if (water != null) return water;
+        }
         if (!(mob instanceof PathfinderMob pm)) return randomAirTarget(mob, radius);
         return switch (kindOf(pm)) {
             case SWIM -> BehaviorUtils.getRandomSwimmablePos(pm, radius, 4);
@@ -150,6 +155,10 @@ public final class Movement {
 
     /** Un sitio al azar alejado de {@code from}. */
     public static @Nullable Vec3 awayFrom(Mob mob, int radius, Vec3 from) {
+        if (swimsNow(mob)) {
+            Vec3 water = randomWaterTarget(mob, radius, from);
+            if (water != null) return water;
+        }
         if (!(mob instanceof PathfinderMob pm)) {
             Vec3 away = mob.position().subtract(from);
             Vec3 dir = away.lengthSqr() < 1.0E-4 ? new Vec3(1, 0, 0) : away.normalize();
@@ -159,6 +168,44 @@ public final class Movement {
             case LAND -> LandRandomPos.getPosAway(pm, radius, 7, from);
             case SWIM, FLY -> DefaultRandomPos.getPosAway(pm, radius, 7, from);
         };
+    }
+
+    /** Si ahora nada por las rutas 3D del motor (pez, delfin, ajolote o calamar dentro del agua). */
+    private static boolean swimsNow(Mob mob) {
+        Navigator.Mode mode = Navigator.modeOf(mob);
+        return mode != null && mode.swims();
+    }
+
+    /**
+     * Un sitio al azar bajo el agua donde quepa el cuerpo, a unos {@code radius} bloques en horizontal
+     * y hasta 4 arriba o abajo. Con {@code away}, alejandose de ese punto.
+     */
+    private static @Nullable Vec3 randomWaterTarget(Mob mob, int radius, @Nullable Vec3 away) {
+        var random = mob.getRandom();
+        int height = Math.max(1, Mth.ceil(mob.getBbHeight()));
+        BlockPos.MutableBlockPos cell = new BlockPos.MutableBlockPos();
+        for (int i = 0; i < 16; i++) {
+            int dx = random.nextInt(radius * 2 + 1) - radius;
+            int dz = random.nextInt(radius * 2 + 1) - radius;
+            int dy = random.nextInt(9) - 4;
+            if (away != null) {
+                double ax = mob.getX() - away.x, az = mob.getZ() - away.z;
+                if (dx * ax + dz * az < 0) {
+                    dx = -dx;
+                    dz = -dz;
+                }
+            }
+            int x = Mth.floor(mob.getX()) + dx, y = Mth.floor(mob.getY()) + dy, z = Mth.floor(mob.getZ()) + dz;
+            if (!mob.level().hasChunkAt(cell.set(x, y, z))) continue;
+            boolean fits = true;
+            for (int h = 0; h < height && fits; h++) {
+                var state = mob.level().getBlockState(cell.set(x, y + h, z));
+                fits = state.getFluidState().is(FluidTags.WATER)
+                        && state.isPathfindable(net.minecraft.world.level.pathfinder.PathComputationType.WATER);
+            }
+            if (fits) return new Vec3(x + 0.5, y, z + 0.5);
+        }
+        return null;
     }
 
     /** Un punto de aire al azar, para los que vuelan sin rutas. */

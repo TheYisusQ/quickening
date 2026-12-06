@@ -104,6 +104,8 @@ Los que nadan y los que vuelan también usan rutas de Ecotone, en 3D: tramos rec
 - Un nadador solo va por bloques con agua por los que se pueda pasar (agua, algas, hierba marina); un volador solo por bloques sin líquido ni colisión. Si el destino no es libre (una flor, el fondo), el motor busca el sitio libre más cercano (hasta 2 bloques); si no lo hay, `moveTo` devuelve `false`.
 - Un ajolote o una rana que sale del agua pasa a moverse como en tierra (si lo permite su control) o con la navegación de Minecraft; al volver al agua retoma el 3D.
 - Quedan fuera, de momento: la tortuga, el phantom, el ghast y el blaze (tienen su propio control de movimiento) y los que van montados.
+- `Movement.randomTarget` y `Movement.awayFrom` dan, a quien nada dentro del agua, sitios bajo el agua donde cabe su cuerpo (hasta 4 bloques arriba o abajo) (0.23.0).
+- Al final de la ruta se da por llegado dentro del radio de giro del animal (lo que avanza entre lo que gira; mínimo 0,5 y máximo 3 bloques), para que los rápidos que giran despacio no orbiten el punto (0.23.0).
 - Para probar: `/ecotone goto <entidades> <x y z>` manda ir a un punto y `/ecotone inspect` enseña la ruta.
 
 Rendimiento medido (23 animales nadando y volando en un tanque con una pared de lado a lado y junto a un muro): 1,8 ms por tick en total; las rutas cuestan unos 0,3 ms cada una y 3 ms por segundo en total. En agua o aire abiertos se comprueba antes si hay línea recta libre y no se busca nada. Cruzar una pared que corta todo el tanque es el caso caro (hasta unos 8 ms una sola búsqueda).

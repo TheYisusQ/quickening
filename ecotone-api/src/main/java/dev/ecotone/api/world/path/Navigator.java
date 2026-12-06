@@ -114,6 +114,11 @@ public final class Navigator {
         public boolean is3D() {
             return this != LAND;
         }
+
+        /** Si se mueve por el agua (peces, nado suave, calamar). */
+        public boolean swims() {
+            return this == FISH || this == SWIM || this == SQUID;
+        }
     }
 
     /**
@@ -715,6 +720,9 @@ public final class Navigator {
 
         Locomotion lo = st.loco;
         float accel = Math.max(0.05f, lo.acceleration()) / 20f;
+        // Al final de la ruta, quien va rapido y gira despacio no puede clavar el punto: daria vueltas
+        // alrededor. Llega cuando esta dentro de su radio de giro (velocidad / giro), hasta 3 bloques.
+        if (last && !st.direct) arrive = Math.max(arrive, Math.min(3.0, turnRadius(mob, st)));
         if (target == null || (last && pos.distanceTo(target) < arrive)) {
             if (target != null && !st.direct) {
                 st.route = null;
@@ -768,6 +776,15 @@ public final class Navigator {
         apply3D(mob, st, dir, horiz, strafing, strafing ? lo.directionFactor(angle) : 1f, target);
         checkStuck(mob, st, now, wanted);
         return true;
+    }
+
+    /** Radio de giro ahora mismo: lo que avanza por tick entre lo que gira por tick (en radianes). */
+    private static double turnRadius(Mob mob, State st) {
+        Locomotion lo = st.loco;
+        float sprint = (float) Mth.clamp((st.speed - 1.0) / 0.6, 0.0, 1.0) * st.throttle;
+        double rate = Mth.lerp(sprint, lo.turnRate(), lo.turnRateSprint()) * Mth.DEG_TO_RAD / 20.0;
+        if (rate <= 1.0E-4) return 3.0;
+        return mob.getDeltaMovement().length() / rate;
     }
 
     /** Aplica el movimiento con la fisica de cada tipo de cuerpo. */

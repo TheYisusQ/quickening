@@ -1,5 +1,13 @@
 # Cambios de Ecotone
 
+## 0.23.0 (6 de diciembre de 2026)
+
+Hacen falta los tres .jar de esta versión. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.
+
+**Ecotone API**
+- **Paseos bajo el agua para todos los nadadores:** el calamar, el calamar brillante y el ajolote ya encuentran sitios a los que ir bajo el agua al pasear o al huir (antes se quedaban casi quietos o buscaban sitios en tierra). Sirve para cualquier animal que nade con las rutas de Ecotone.
+- **Sin vueltas al final del camino:** un nadador o volador rápido que gira despacio ya no da vueltas alrededor del último punto: llega en cuanto está dentro de su radio de giro (hasta 3 bloques).
+
 ## 0.22.0 (6 de diciembre de 2026)
 
 Hacen falta los tres .jar de esta versión. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.
