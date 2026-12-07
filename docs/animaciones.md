@@ -180,6 +180,9 @@ API ahora mismo y así no chocamos. Se mueve a la API en A4.
   la cabeza. El párpado se abre solo: sube y se encoge cuando la pupila mira arriba, y se
   abre de más en alerta y en sobresalto. El parpadeo baja el párpado desde su borde de
   arriba, que no se mueve, partiendo de lo abierto que esté.
+- **Orejas (0.27.1):** en reposo salen hacia los lados (rotación del modelo en
+  `vaca.bbmodel`), con el rosa hacia delante. Los clips y la capa procedural se suman encima
+  de esa pose: en Z suben o bajan la punta y en Y la llevan hacia delante o atrás.
 - **El cuerpo es una sola pieza** y no puede curvarse de verdad al girar: se simula con la
   cabeza, la inclinación y los pasos.
 - **La boca y comer despacio se dejan para el futuro** (sección 9). `chew` es solo un

@@ -483,7 +483,8 @@ public final class CreatureAnimState {
     }
 
     private void ears(AnimSync sync, AnimProfile p, float dt, boolean sleeping) {
-        // Erguidas segun la alerta; caidas al dormir. Z positiva abre la derecha hacia fuera.
+        // Erguidas segun la alerta; caidas al dormir. Las orejas salen hacia los lados en reposo
+        // (rotacion del modelo); esto se suma encima: Z positiva sube la punta de la derecha.
         float perk = sleeping ? -0.15f : 0.12f * sync.alert();
         if (lod == LOD_FULL) {
             earRight = earR.update(perk, p.earStiffness, p.earDamping, dt);

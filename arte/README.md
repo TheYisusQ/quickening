@@ -11,15 +11,34 @@ Huesos con los nombres de Minecraft: `head` (con hocico y cuernos), `body` (gira
 imagen de comprobación.
 
 Piezas nuevas del autor (2026-12-07), cada una en su propio hueso hijo de `head`:
-`right_ear`/`left_ear` (pivote en la raíz, cara interior arriba y atrás),
+`right_ear`/`left_ear` (pivote en la raíz, en la esquina de atrás y abajo pegada a la cabeza;
+en reposo salen hacia los lados: rotación [-38.5, ∓66.7, ±20.9], es decir, unos 72° hacia
+fuera, 20° de caída y 15° de giro para que el rosa mire hacia delante y un poco abajo),
 `right_eyelid`/`left_eyelid` (pivote en el borde de arriba: escalar en Y cierra el ojo)
 y `right_pupil`/`left_pupil` (pivote en el centro). En la textura, las orejas pintadas
 de la cabeza son ahora pelo, la zona de los ojos es blanca, las orejas usan box UV en
 (0,40) y (8,40), con el rosa en la cara interior y pelo en la exterior, y el párpado y la pupila usan UV por cara en (16,40) y (18,40).
-`herramientas/vaca_ojos_orejas.py` hace estos cambios y `herramientas/vista_previa.py`
-dibuja una vista de comprobación.
+`herramientas/vaca_ojos_orejas.py` hace estos cambios y `herramientas/VistaPrevia.java`
+dibuja una vista de comprobación (solo necesita el JDK:
+`java arte/herramientas/VistaPrevia.java <modelo.bbmodel> <salida.png> 35 20`).
 
 **Licencia:** la textura `vaca.png` (y el modelo de partida) son de Mojang/Minecraft
 (`textures/entity/cow/cow_temperate.png`). Sirven como referencia en este repo privado,
 pero **no se pueden distribuir dentro del mod tal cual**: antes de publicar hay que hacer
 una textura propia o pedir la del juego en tiempo de ejecución.
+
+## Cría de vaca
+
+`blockbench/vaca_cria/vaca_cria.bbmodel` es el modelo de la cría de vaca de Minecraft 26.3
+(`BabyCowModel.createBodyLayer()`: en 26.3 la cría tiene su propio modelo, no es la adulta
+escalada) en el mismo formato que la adulta: **GeckoLib Animated Model** (`geckolib_model`,
+tipo *Entity*, formato 5.0, box UV, modid `ecotone_wildlife`), con el paso de Java a
+Blockbench X → −X, Y → 24 − Y y los huesos con los nombres de Minecraft: `head` (con
+cuernos y hocico), `body`, `right_front_leg`, `left_front_leg`, `right_hind_leg`,
+`left_hind_leg`. Sin animaciones. La textura `vaca_cria.png` es la de la cría templada
+(`textures/entity/cow/cow_temperate_baby.png`) y va también dentro del .bbmodel.
+`herramientas/vaca_cria_bbmodel.py` genera el .bbmodel desde la textura, y `vista_previa.png`
+es una imagen de comprobación hecha con `VistaPrevia.java`.
+
+**Licencia:** `vaca_cria.png` y el modelo de partida son de Mojang/Minecraft. Están aquí como
+referencia en este repo privado y **no se reparten** dentro del mod.

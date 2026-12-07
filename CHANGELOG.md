@@ -1,5 +1,12 @@
 # Cambios de Ecotone
 
+## 0.27.1 (6 de diciembre de 2026)
+
+Hacen falta los tres .jar de esta versión y GeckoLib 5.5.7 o superior. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.
+
+**Ecotone: Wildlife**
+- **Las orejas de la vaca salen hacia los lados**, como en una vaca de verdad, con el rosa de dentro mirando hacia delante y un poco hacia abajo. Antes iban pegadas a la cabeza y el rosa no se veía. Siguen moviéndose igual: se levantan en alerta, caen al dormir, se sacuden y apuntan hacia lo que la vaca vigila.
+
 ## 0.27.0 (6 de diciembre de 2026)
 
 Hacen falta los tres .jar de esta versión y **GeckoLib 5.5.7** o superior para NeoForge 26.3 (ahora es obligatorio para Wildlife). Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.
