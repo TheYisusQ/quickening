@@ -1,5 +1,14 @@
 # Cambios de Quickening (antes Ecotone)
 
+## 0.29.2 (7 de diciembre de 2026)
+
+Hacen falta los tres .jar de esta versión y GeckoLib 5.5.7 o superior. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior. Solo cambian datos del menú Mods; el comportamiento es el mismo.
+
+**Todos los mods**
+- Autor: TheYisusQ.
+- Enlace a las incidencias del repositorio.
+- El icono usa `iconFile` (NeoForge avisaba de que `logoFile` está obsoleto).
+
 ## 0.29.1 (7 de diciembre de 2026)
 
 Hacen falta los tres .jar de esta versión y GeckoLib 5.5.7 o superior. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior. Preparación para publicar en CurseForge; el comportamiento no cambia.
