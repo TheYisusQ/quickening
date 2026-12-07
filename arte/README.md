@@ -10,6 +10,15 @@ Huesos con los nombres de Minecraft: `head` (con hocico y cuernos), `body` (gira
 `left_hind_leg`, `right_front_leg`, `left_front_leg`. `vista_previa.png` es una
 imagen de comprobación.
 
+Piezas nuevas del autor (2026-12-07), cada una en su propio hueso hijo de `head`:
+`right_ear`/`left_ear` (pivote en la raíz, cara interior arriba y atrás),
+`right_eyelid`/`left_eyelid` (pivote en el borde de arriba: escalar en Y cierra el ojo)
+y `right_pupil`/`left_pupil` (pivote en el centro). En la textura, las orejas pintadas
+de la cabeza son ahora pelo, la zona de los ojos es blanca, las orejas usan box UV en
+(0,40) y (8,40), y el párpado y la pupila usan UV por cara en (16,40) y (18,40).
+`herramientas/vaca_ojos_orejas.py` hace estos cambios y `herramientas/vista_previa.py`
+dibuja una vista de comprobación.
+
 **Licencia:** la textura `vaca.png` (y el modelo de partida) son de Mojang/Minecraft
 (`textures/entity/cow/cow_temperate.png`). Sirven como referencia en este repo privado,
 pero **no se pueden distribuir dentro del mod tal cual**: antes de publicar hay que hacer
