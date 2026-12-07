@@ -75,6 +75,6 @@ public final class QuickeningWildlifeMod {
         dev.quickening.wildlife.anim.AnimTracker.register(modBus);
         // La domesticacion se configura por animal en Quickening API (ver TamingRules y QuickeningConfig).
         // Las especies (oveja, lobo...) estan en data/quickening_wildlife/quickening/species/*.json
-        LOGGER.info("Quickening: Wildlife cargado");
+        LOGGER.info("Quickening: Wildlife loaded");
     }
 }

@@ -19,6 +19,6 @@ public final class QuickeningNightfallMod {
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public QuickeningNightfallMod(IEventBus modBus, ModContainer container) {
-        LOGGER.info("Quickening: Nightfall cargado (sin mobs todavia)");
+        LOGGER.info("Quickening: Nightfall loaded (no mobs yet)");
     }
 }

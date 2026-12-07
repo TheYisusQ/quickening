@@ -1,5 +1,17 @@
 # Cambios de Quickening (antes Ecotone)
 
+## 0.29.1 (7 de diciembre de 2026)
+
+Hacen falta los tres .jar de esta versión y GeckoLib 5.5.7 o superior. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior. Preparación para publicar en CurseForge; el comportamiento no cambia.
+
+**Quickening API**
+- `/quickening setneed` y `/quickening goto` solo existen en desarrollo (`runClient`/`runServer`, con `-Dquickening.debug.commands=true`). En las versiones publicadas quedan `inspect` y `paths`, para operadores.
+- Los mensajes de los comandos y del registro están en inglés.
+
+**Todos los mods**
+- Descripción en inglés en el menú Mods del juego, icono propio (provisional) y enlace a su página de CurseForge.
+- Wildlife y Nightfall llevan `LICENSE-EXCEPTION.txt`: un permiso adicional de la GPL para combinarlos con Minecraft, NeoForge y otros mods.
+
 ## 0.29.0 (7 de diciembre de 2026)
 
 Hacen falta los tres .jar de esta versión y GeckoLib 5.5.7 o superior. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.

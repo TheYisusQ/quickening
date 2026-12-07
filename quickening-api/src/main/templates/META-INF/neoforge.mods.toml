@@ -4,10 +4,12 @@ license="${mod_license}"
 modId="${mod_id}"
 version="${mod_version}"
 displayName="${mod_name}"
+logoFile="quickening_api_logo.png"
+displayURL="https://www.curseforge.com/minecraft/mc-mods/quickening-api"
 authors="Quickening"
 description='''
-Motor de IA para criaturas: percepcion, necesidades, decision por utilidad y memoria.
-Por si solo no cambia el juego; lo usan otros mods como Quickening: Wildlife.
+Creature AI engine: perception, needs, utility-based decisions, memory, pathfinding and pheromones.
+On its own it does not change the game; content mods such as Quickening: Wildlife use it.
 '''
 
 [[mixins]]

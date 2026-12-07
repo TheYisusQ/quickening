@@ -4,9 +4,12 @@ license="${mod_license}"
 modId="${mod_id}"
 version="${mod_version}"
 displayName="${mod_name}"
+logoFile="quickening_nightfall_logo.png"
+displayURL="https://www.curseforge.com/minecraft/mc-mods/quickening-nightfall"
 authors="Quickening"
 description='''
-Los enemigos de Minecraft (Overworld, Nether y End) y los gólems, con el motor Quickening API: más listos y más peligrosos.
+Minecraft's enemies (Overworld, Nether and End) and golems, powered by Quickening API: smarter and more dangerous.
+Work in progress.
 '''
 
 [[dependencies.${mod_id}]]

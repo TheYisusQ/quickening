@@ -64,6 +64,8 @@ neoForge {
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
         configureEach {
+            // Comandos de pruebas (setneed, goto): solo en desarrollo, nunca en las versiones publicadas
+            systemProperty 'quickening.debug.commands', 'true'
             // Todos los mods comparten la misma carpeta de pruebas (y su eula.txt)
             gameDirectory = rootProject.file('run')
             systemProperty 'forge.logging.markers', 'REGISTRIES'
@@ -114,6 +116,7 @@ neoForge.ideSyncTask generateModMetadata
 
 jar {
     from('COPYING') { into 'META-INF' }
+    from('LICENSE-EXCEPTION.txt') { into 'META-INF' }
 }
 
 publishing {

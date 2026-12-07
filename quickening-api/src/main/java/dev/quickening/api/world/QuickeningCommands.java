@@ -31,6 +31,9 @@ import java.util.Locale;
  * Comandos de depuracion: {@code /quickening inspect <entidad>} muestra que piensa una criatura.
  */
 public final class QuickeningCommands {
+    /** Comandos que cambian el estado de las criaturas: solo con {@code -Dquickening.debug.commands=true}. */
+    private static final boolean DEV_COMMANDS = Boolean.getBoolean("quickening.debug.commands");
+
     private QuickeningCommands() {}
 
     static void register(RegisterCommandsEvent event) {
@@ -40,6 +43,23 @@ public final class QuickeningCommands {
                 .then(Commands.literal("inspect")
                         .then(Commands.argument("target", EntityArgument.entity())
                                 .executes(ctx -> inspect(ctx.getSource(), EntityArgument.getEntity(ctx, "target")))))
+                .then(Commands.literal("paths")
+                        .executes(ctx -> {
+                            String text = dev.quickening.api.world.path.PathStats.summary();
+                            ctx.getSource().sendSuccess(() -> Component.literal(text), false);
+                            return 1;
+                        })
+                        .then(Commands.literal("reset").executes(ctx -> {
+                            dev.quickening.api.world.path.PathStats.reset();
+                            ctx.getSource().sendSuccess(() -> Component.literal("Path counters reset"), false);
+                            return 1;
+                        }))));
+        if (!DEV_COMMANDS) {
+            return;
+        }
+        // Solo en desarrollo (-Dquickening.debug.commands=true): cambian el estado de las criaturas
+        d.register(Commands.literal("quickening")
+                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                 .then(Commands.literal("setneed")
                         .then(Commands.argument("targets", EntityArgument.entities())
                                 .then(Commands.argument("need", IdentifierArgument.id())
@@ -52,18 +72,7 @@ public final class QuickeningCommands {
                         .then(Commands.argument("targets", EntityArgument.entities())
                                 .then(Commands.argument("pos", Vec3Argument.vec3())
                                         .executes(ctx -> goTo(ctx.getSource(), EntityArgument.getEntities(ctx, "targets"),
-                                                Vec3Argument.getVec3(ctx, "pos"))))))
-                .then(Commands.literal("paths")
-                        .executes(ctx -> {
-                            String text = dev.quickening.api.world.path.PathStats.summary();
-                            ctx.getSource().sendSuccess(() -> Component.literal(text), false);
-                            return 1;
-                        })
-                        .then(Commands.literal("reset").executes(ctx -> {
-                            dev.quickening.api.world.path.PathStats.reset();
-                            ctx.getSource().sendSuccess(() -> Component.literal("Contadores de rutas a cero"), false);
-                            return 1;
-                        }))));
+                                                Vec3Argument.getVec3(ctx, "pos")))))));
     }
 
     /** {@code /quickening goto <entidades> <x y z>}: manda ir a un punto, para probar las rutas. */
@@ -76,7 +85,7 @@ public final class QuickeningCommands {
             }
         }
         int sent = n;
-        source.sendSuccess(() -> Component.literal("En camino: " + sent), false);
+        source.sendSuccess(() -> Component.literal("On the way: " + sent), false);
         return n;
     }
 
@@ -85,7 +94,7 @@ public final class QuickeningCommands {
         EcoId id = EcoId.of(needId.getNamespace(), needId.getPath());
         NeedType need = QuickeningRegistries.NEEDS.get(id).orElse(null);
         if (need == null) {
-            source.sendFailure(Component.literal("No existe la necesidad " + id));
+            source.sendFailure(Component.literal("Unknown need: " + id));
             return 0;
         }
         int changed = 0;
@@ -97,14 +106,14 @@ public final class QuickeningCommands {
             changed++;
         }
         int n = changed;
-        source.sendSuccess(() -> Component.literal(id + " = " + value + " en " + n + " criaturas"), true);
+        source.sendSuccess(() -> Component.literal(id + " = " + value + " on " + n + " creatures"), true);
         return n;
     }
 
     private static int inspect(CommandSourceStack source, Entity entity) throws CommandSyntaxException {
         if (!(entity instanceof Mob mob) || !mob.hasData(QuickeningAttachments.CREATURE)
                 || mob.getData(QuickeningAttachments.CREATURE).brain() == null) {
-            source.sendFailure(Component.literal("Esa entidad no esta controlada por Quickening."));
+            source.sendFailure(Component.literal("That entity is not controlled by Quickening."));
             return 0;
         }
         EcoBrain brain = mob.getData(QuickeningAttachments.CREATURE).brain();
@@ -112,35 +121,35 @@ public final class QuickeningCommands {
         StringBuilder sb = new StringBuilder();
         sb.append("== ").append(brain.species().id()).append(" #").append(mob.getId()).append(" ==\n");
         UtilityReasoner.Decision d = brain.currentDecision();
-        sb.append("Accion: ").append(d == null ? "ninguna" : d.id() + String.format(Locale.ROOT, " (%.2f)", d.score()))
-                .append(", desde hace ").append(brain.ticksInCurrentAction(now) / 20).append(" s\n");
+        sb.append("Action: ").append(d == null ? "none" : d.id() + String.format(Locale.ROOT, " (%.2f)", d.score()))
+                .append(", for ").append(brain.ticksInCurrentAction(now) / 20).append(" s\n");
 
-        sb.append("Necesidades:");
+        sb.append("Needs:");
         for (NeedType n : brain.needs().registry().entries()) {
             sb.append(String.format(Locale.ROOT, " %s=%.2f", n.id().path(), brain.needs().get(n)));
         }
-        sb.append("\nPersonalidad:");
+        sb.append("\nPersonality:");
         for (Trait t : Trait.all()) {
             sb.append(String.format(Locale.ROOT, " %s=%.2f", t.name().toLowerCase(Locale.ROOT), brain.personality().get(t)));
         }
-        sb.append("\nPuntuaciones:");
+        sb.append("\nScores:");
         List<ActionDefinition> actions = brain.species().actions();
         float[] scores = UtilityReasoner.INSTANCE.scoreAll(actions,
                 new WorldDecisionContext(brain, mob, now, CreatureTicker.dayTime(mob.level())));
         for (int i = 0; i < scores.length; i++) {
             sb.append(String.format(Locale.ROOT, " %s=%.2f", actions.get(i).id().path(), scores[i]));
         }
-        sb.append("\nRecuerda:");
+        sb.append("\nRemembers:");
         int[] count = {0};
         brain.memory().forEach(now, m -> {
             count[0]++;
-            sb.append(String.format(Locale.ROOT, "\n  %s #%d por %s (%.2f)", m.kind().path(), m.sourceKey(),
+            sb.append(String.format(Locale.ROOT, "\n  %s #%d via %s (%.2f)", m.kind().path(), m.sourceKey(),
                     m.sense().name().toLowerCase(Locale.ROOT), m.confidence()));
         });
-        if (count[0] == 0) sb.append(" nada");
+        if (count[0] == 0) sb.append(" nothing");
         var route = dev.quickening.api.world.path.Navigator.routeOf(mob);
         if (!route.isEmpty()) {
-            sb.append("\nRuta:");
+            sb.append("\nRoute:");
             for (var p : route) sb.append(String.format(Locale.ROOT, " (%.1f %.0f %.1f%s)", p.x(), p.y(), p.z(), p.fixed() ? "!" : ""));
         }
         String text = sb.toString();

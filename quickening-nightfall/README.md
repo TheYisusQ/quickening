@@ -4,7 +4,7 @@ Los enemigos de Minecraft en las tres dimensiones, y los gólems, con el motor Q
 
 - **Mod ID:** `quickening_nightfall`
 - **Versión:** 0.16.1+26.3
-- **Licencia:** GPL-3.0 (texto en `COPYING`)
+- **Licencia:** GPL-3.0 (texto en `COPYING`), con un permiso adicional para combinarlo con Minecraft, NeoForge y otros mods (`LICENSE-EXCEPTION.txt`)
 - **Paquete Java:** `dev.quickening.nightfall`
 - **Necesita:** Quickening API de la misma versión
 

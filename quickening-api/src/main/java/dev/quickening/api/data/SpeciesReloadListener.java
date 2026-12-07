@@ -37,7 +37,7 @@ public final class SpeciesReloadListener extends SimpleJsonResourceReloadListene
             }
         });
         QuickeningSpecies.replaceDataDriven(bindings);
-        QuickeningApiMod.LOGGER.info("Quickening: {} especies cargadas de datapacks", bindings.size());
+        QuickeningApiMod.LOGGER.info("Quickening: {} species loaded from datapacks", bindings.size());
     }
 
     public static void register(AddServerReloadListenersEvent event) {

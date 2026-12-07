@@ -28,6 +28,6 @@ public final class QuickeningApiMod {
 
     private void onLoadComplete(FMLLoadCompleteEvent event) {
         QuickeningRegistries.freezeAll();
-        LOGGER.info("Quickening API listo: {} necesidades registradas", QuickeningRegistries.NEEDS.size());
+        LOGGER.info("Quickening API ready: {} needs registered", QuickeningRegistries.NEEDS.size());
     }
 }

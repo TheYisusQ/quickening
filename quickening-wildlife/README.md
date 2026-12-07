@@ -4,7 +4,7 @@ Aplica el motor Quickening API a las criaturas de Minecraft.
 
 - **Mod ID:** `quickening_wildlife`
 - **Versión:** 0.16.0+26.3
-- **Licencia:** GPL-3.0 (texto en `COPYING`)
+- **Licencia:** GPL-3.0 (texto en `COPYING`), con un permiso adicional para combinarlo con Minecraft, NeoForge y otros mods (`LICENSE-EXCEPTION.txt`)
 - **Paquete Java:** `dev.quickening.wildlife`
 - **Necesita:** Quickening API de la misma versión
 
@@ -44,6 +44,6 @@ gradlew :quickening-wildlife:runClient
 En el juego (con trucos activados):
 
 - `/quickening inspect @e[type=sheep,limit=1,sort=nearest]` muestra qué piensa la oveja más cercana: acción, necesidades, personalidad, puntuación de cada acción y lo que recuerda.
-- `/quickening setneed @e[type=sheep] quickening:hunger 0.9` cambia una necesidad para ver cómo reacciona.
+- `/quickening setneed @e[type=sheep] quickening:hunger 0.9` cambia una necesidad para ver cómo reacciona. Este comando y `goto` solo existen en desarrollo (`runClient`/`runServer` arrancan con `quickening.debug.commands=true`); en las versiones publicadas no aparecen.
 
 El servidor de pruebas (`runServer`) arranca con `quickening.debug.alwaysThink=true`, para que las criaturas piensen aunque no haya ningún jugador conectado.
