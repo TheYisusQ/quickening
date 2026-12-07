@@ -133,3 +133,12 @@ variantes cálida y fría. `vaca.png` del repo queda como referencia.
 
 El sistema se empieza en Wildlife y no en la API, porque el hilo del motor trabaja en la
 API ahora mismo y así no chocamos. Se mueve a la API en A4.
+
+## 9. Para el futuro (El autor, 2026-12-07)
+
+- **Comer sin prisa y rumiar:** la vaca no se come el césped al instante. Arranca un
+  bocado, lo mastica un rato y rumia después, tumbada o quieta. Para eso hay que separar
+  el hocico en una mandíbula que se abra. Implica cambiar el modelo y acompasar con la
+  animación el tiempo que la IA tarda en comer.
+- **Mirar sin girar:** la vaca sigue algo con los ojos o con la cabeza, y el cuerpo solo
+  gira si el objetivo se sale de ese rango durante un rato. Esto entra ya en A3.
