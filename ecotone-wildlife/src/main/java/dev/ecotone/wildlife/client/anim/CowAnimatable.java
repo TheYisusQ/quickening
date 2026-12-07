@@ -25,7 +25,7 @@ public final class CowAnimatable implements GeoReplacedEntity {
     public static final CowAnimatable ADULT = new CowAnimatable(), BABY = new CowAnimatable();
     public static final DataTicket<CreatureAnimState> STATE = DataTicket.create("ecotone_wildlife_anim_state", CreatureAnimState.class);
 
-    public static final String BASE = "base", MOUTH = "mouth", EARS = "ears";
+    public static final String BASE = "base", MOUTH = "mouth";
     /** Clips que se encadenan con otro al terminar. */
     private static final Map<String, String> THEN = Map.of("lie_down", "lie", "get_up", "idle");
 
@@ -60,16 +60,22 @@ public final class CowAnimatable implements GeoReplacedEntity {
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         AnimProfile p = profile;
-        controllers.add(new AnimationController<CowAnimatable>(BASE, 5, this::base)
+        controllers.add(new AnimationController<CowAnimatable>(BASE, 5, this::base).receiveTriggeredAnimations()
                 .triggerableAnim("startle", RawAnimation.begin().thenPlay(p.clip("startle")))
                 .triggerableAnim("shake", RawAnimation.begin().thenPlay(p.clip("shake"))));
         controllers.add(new AnimationController<CowAnimatable>(MOUTH, 6, this::mouth).additiveAnimations());
-        controllers.add(new AnimationController<CowAnimatable>(EARS, 0, test -> PlayState.STOP).additiveAnimations()
-                .triggerableAnim("ear_flick", RawAnimation.begin().thenPlay(p.clip("ear_flick")))
-                .triggerableAnim("ear_flick_left", RawAnimation.begin().thenPlay(p.clip("ear_flick_left"))));
     }
 
     private PlayState base(AnimationTest<CowAnimatable> test) {
+        // Respingo y sacudida se disparan encima. Mientras suenan, se dejan sonar; al acabar hay
+        // que soltarlos a mano: GeckoLib no vuelve solo al clip de antes y el controlador se
+        // quedaba parado (la vaca, tiesa) tras el respingo de un golpe.
+        AnimationController<CowAnimatable> controller = test.controller();
+        if (controller.isPlayingTriggeredAnimation()) {
+            test.setControllerSpeed(1f);
+            return PlayState.CONTINUE;
+        }
+        controller.stopTriggeredAnimation();
         CreatureAnimState st = test.getData(STATE);
         if (st == null) return test.setAndContinue(anim("idle"));
         test.setControllerSpeed(st.baseRate);

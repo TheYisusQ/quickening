@@ -1,5 +1,5 @@
 """Genera los JSON de especies de Ecotone: Wildlife. Uso: python gen_species2.py <carpeta species>"""
-import json, sys
+import copy, json, sys
 d = sys.argv[1].rstrip('/') + '/'
 
 
@@ -759,6 +759,51 @@ def pace(name, obj):
             a["id"] = swap[a["id"]]
     return obj
 
+# --- Herbivoros que no malgastan energia (El autor, 7 de diciembre: las vacas no paraban de andar) ---
+# Un rumiante pasa casi todo el dia quieto: de pie rumiando o mirando (loaf), pastando en el sitio y
+# tumbado (bed_down). Solo anda para buscar pasto, beber, seguir al rebano o huir; el paseo sin
+# motivo (stroll) es corto, al paso, y no se repite enseguida.
+# especie: (peso de quedarse de pie, peso del paseo, segundos entre paseos, alcance del lider)
+CALM_GRAZERS = {
+    "cow": (0.6, 0.25, 60, 16), "mooshroom": (0.6, 0.25, 60, 16),
+    "sheep": (0.5, 0.3, 40, 12), "goat": (0.45, 0.35, 30, 14), "pig": (0.5, 0.3, 40, 0),
+    "horse": (0.5, 0.3, 40, 16), "donkey": (0.55, 0.25, 50, 14), "mule": (0.55, 0.25, 50, 14),
+    "llama": (0.5, 0.3, 40, 14), "trader_llama": (0.5, 0.3, 40, 14),
+    "camel": (0.6, 0.2, 60, 16), "sniffer": (0.6, 0.2, 60, 0), "hoglin": (0.4, 0.3, 30, 12),
+}
+
+def calm_grazer(name, obj):
+    if name not in CALM_GRAZERS:
+        return obj
+    loaf_w, stroll_w, stroll_cd, trail = CALM_GRAZERS[name]
+    # Copia: "idle" y "rest" son los mismos objetos en todas las especies.
+    acts = obj["actions"] = copy.deepcopy(obj["actions"])
+    for a in acts:
+        if a["id"] == "ecotone:wander":
+            a["id"] = W + "stroll"
+            a["weight"] = stroll_w
+            a["considerations"].append(C("no acaba de pasear", cooldown("stroll", stroll_cd)))
+        elif a["id"] in (W + "graze", W + "graze_gentle", W + "nibble"):
+            # Pasta a ratos largos: empieza con algo de hambre y sigue hasta saciarse.
+            a["inertia"] = 1.0
+            a["considerations"][0] = C("hambre", need("hunger"), logi(8, 0.35))
+        elif a["id"] == "ecotone:rest":
+            # Tumbarse a rumiar: con algo de cansancio (estar mucho de pie tambien cansa) y un buen rato.
+            a["id"] = W + "bed_down"
+            a["weight"] = 1.2
+            a["inertia"] = 1.0
+            a["considerations"] = [C("cansancio", need("fatigue"), logi(10, 0.25)), CALM]
+        elif a["id"] == W + "trail_leader" and trail:
+            for c in a["considerations"]:
+                if c["input"].get("type") == "leader_far":
+                    c["input"]["range"] = trail
+    acts.append(special("loaf", loaf_w, CALM,
+                        C("sin mucha hambre", need("hunger"), logi(-12, 0.5)),
+                        C("sin mucha sed", need("thirst"), logi(-12, 0.6)),
+                        C("nadie le ofrece comida", {"type": "tempted"}, "inverse"),
+                        C("no acaba de estar", cooldown("loaf", 25)), inertia=0.3))
+    return obj
+
 def escape_style(name, obj):
     new_id = (W + "flee_zigzag" if name in ZIGZAG else W + "flee_dart" if name in DART
               else W + "retreat" if name in RETREAT else None)
@@ -788,6 +833,7 @@ for name, obj in species.items():
     drop_drinking(obj)
     apply_instinct(name, obj)
     escape_style(name, obj)
+    calm_grazer(name, obj)
     pace(name, obj)
     unknown_reaction(name, obj)
     add_movement(name, obj)

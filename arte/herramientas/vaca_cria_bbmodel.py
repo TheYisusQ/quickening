@@ -8,8 +8,8 @@ con los cambios de textura_vaca.editar_cria (los mismos que la adulta): ojos en 
 pintadas convertidas en pelo, orejas modeladas con el dibujo en la cara interior, parpado y pupila.
 
 Piezas nuevas, cada una en su hueso hijo de head (como en la adulta):
-- right_ear/left_ear: caja 1x2x2 sobre la oreja pintada, pivote en la raiz (atras, abajo, pegada a
-  la cabeza) y la misma rotacion de reposo que la adulta: salen hacia los lados con el rosa delante.
+- right_ear/left_ear: caja 1x2x2 sobre la oreja pintada, pivote en la raiz (en la cara pegada a
+  la cabeza, en el borde de atras y a media altura: al girar, la raiz se queda en la cabeza) y la misma rotacion de reposo que la adulta: salen hacia los lados con el rosa delante.
 - right_eyelid/left_eyelid: el ojo de la cria dobla la esquina de la cabeza (una columna delante y
   otra en el lado), asi que el parpado es un cubo en la esquina con cara delante y cara de lado;
   pivote en el borde de arriba (escalar en Y lo cierra hacia abajo).
@@ -66,7 +66,7 @@ def piezas_nuevas():
         x0, x1 = (3, 4) if s == 1 else (-4, -3)
         out.append((lado + '_ear', {'from': [x0, 12, -8], 'to': [x1, 14, -6], 'uv_offset': [ox, 40],
                                     'faces': faces(ox, 40, 1, 2, 2, False), 'box_uv': True},
-                    [3 * s, 12, -6], [OREJA_ROT[0], OREJA_ROT[1] * s, OREJA_ROT[2] * s]))
+                    [3 * s, 13, -6], [OREJA_ROT[0], OREJA_ROT[1] * s, OREJA_ROT[2] * s]))
         ex0, ex1 = (2, 3.05) if s == 1 else (-3.05, -2)
         out.append((lado + '_eyelid', {'from': [ex0, 13, -10.05], 'to': [ex1, 14, -9], 'faces': caras_planas(16, 17),
                                        'box_uv': False}, [2.5 * s, 14, -9.5], [0, 0, 0]))

@@ -17,8 +17,11 @@ import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.event.EventHooks;
 
 /**
- * Pastar: buscar hierba cerca, ir hasta ella y comerla. Igual que la oveja original, la hierba
- * alta desaparece y el bloque de cesped se vuelve tierra (si las reglas del mundo lo permiten).
+ * Pastar: buscar hierba cerca, ir hasta ella y comerla a bocados, en el sitio, hasta saciarse;
+ * de vez en cuando da un paso corto a la hierba de al lado. Igual que la oveja original, la hierba
+ * alta desaparece y el bloque de cesped se vuelve tierra (si las reglas del mundo lo permiten),
+ * pero no a cada bocado: uno de cada {@link #SPOIL_ONE_IN}, para que pastar un rato largo no deje
+ * el prado pelado.
  *
  * <p>Tres formas, como en Minecraft:
  * <ul>
@@ -56,8 +59,17 @@ public final class Graze implements ActionBehavior {
     private static final byte EAT_EVENT = 10;
     private static final int SEARCH_RADIUS = 8;
     private static final int SEARCH_TRIES = 12;
-    /** Cuanta hambre quita cada bocado. */
-    private static final float BITE = 0.35f;
+    /**
+     * Cuanta hambre quita cada bocado (unos 2 segundos). Antes 0,35: un bocado y a andar. Con 0,006 una
+     * vaca (hambre x2) pasa algo mas de un tercio del tiempo pastando, en ratos de casi un minuto.
+     */
+    private static final float BITE = 0.006f;
+    /** Con esta hambre ya esta saciado y deja de pastar. */
+    private static final float FULL = 0.05f;
+    /** Uno de cada tantos bocados se come la planta o deja la tierra. */
+    private static final int SPOIL_ONE_IN = 20;
+    /** Uno de cada tantos bocados da un paso a la hierba de al lado. */
+    private static final int STEP_ONE_IN = 5;
 
     @Override
     public Status tick(Mob mob, EcoBrain brain, long gameTime, float seconds) {
@@ -66,10 +78,20 @@ public final class Graze implements ActionBehavior {
 
         if (eatUntil > 0L) {
             if (gameTime < eatUntil) return Status.RUNNING;
-            return eat(mob, brain) ? Status.SUCCESS : Status.FAILURE;
+            brain.setActionTimer(0L);
+            if (!eat(mob, brain)) return Status.FAILURE;
+            if (brain.needs().get(Needs.HUNGER) <= FULL) return Status.SUCCESS;
+            // Sigue pastando: casi siempre en el sitio; a veces, un paso a la hierba de al lado.
+            if (mob.getRandom().nextInt(STEP_ONE_IN) == 0) {
+                BlockPos next = findGrass(mob, 2);
+                if (next != null && !next.equals(mob.blockPosition())) {
+                    Movement.moveTo(mob, next.getX() + 0.5, next.getY(), next.getZ() + 0.5, 0.6);
+                    return Status.RUNNING;
+                }
+            }
         }
 
-        if (isEdibleHere(level, mob.blockPosition())) {
+        if (isEdibleHere(level, mob.blockPosition()) && Movement.isDone(mob)) {
             Movement.stop(mob);
             // El evento 10 solo significa "comer" para la oveja; en otras entidades es otra cosa.
             if (mob instanceof Sheep) level.broadcastEntityEvent(mob, EAT_EVENT);
@@ -78,7 +100,9 @@ public final class Graze implements ActionBehavior {
         }
 
         if (!Movement.isDone(mob)) return Status.RUNNING;
-        BlockPos target = findGrass(mob);
+        // Primero cerca (un paso o dos); si no hay, mas lejos.
+        BlockPos target = findGrass(mob, 2);
+        if (target == null) target = findGrass(mob, SEARCH_RADIUS);
         if (target == null) return Status.FAILURE;
         Movement.moveTo(mob, target.getX() + 0.5, target.getY(), target.getZ() + 0.5, 1.0);
         return Status.RUNNING;
@@ -92,7 +116,8 @@ public final class Graze implements ActionBehavior {
     private boolean eat(Mob mob, EcoBrain brain) {
         Level level = mob.level();
         BlockPos feet = mob.blockPosition();
-        boolean grief = level instanceof ServerLevel server && EventHooks.canEntityGrief(server, mob);
+        boolean spoil = mob.getRandom().nextInt(SPOIL_ONE_IN) == 0;
+        boolean grief = spoil && level instanceof ServerLevel server && EventHooks.canEntityGrief(server, mob);
         if (level.getBlockState(feet).is(BlockTags.EDIBLE_FOR_SHEEP)) {
             if (grief) level.destroyBlock(feet, false);
         } else if (eatsGrassBlocks && level.getBlockState(feet.below()).is(Blocks.GRASS_BLOCK)) {
@@ -103,19 +128,20 @@ public final class Graze implements ActionBehavior {
         } else {
             return false; // la empujaron fuera de la hierba
         }
-        mob.ate();
+        // A la oveja le vuelve a crecer la lana al comer (como en Minecraft, una vez por comida).
+        if (spoil) mob.ate();
         brain.needs().satisfy(Needs.HUNGER, BITE);
         return true;
     }
 
     /** Busca al azar un sitio con hierba donde ponerse. Devuelve la posicion de los pies. */
-    private BlockPos findGrass(Mob mob) {
+    private BlockPos findGrass(Mob mob, int radius) {
         Level level = mob.level();
         BlockPos origin = mob.blockPosition();
         var random = mob.getRandom();
         for (int i = 0; i < SEARCH_TRIES; i++) {
-            BlockPos feet = origin.offset(random.nextInt(SEARCH_RADIUS * 2 + 1) - SEARCH_RADIUS,
-                    random.nextInt(5) - 2, random.nextInt(SEARCH_RADIUS * 2 + 1) - SEARCH_RADIUS);
+            BlockPos feet = origin.offset(random.nextInt(radius * 2 + 1) - radius,
+                    random.nextInt(3) - 1, random.nextInt(radius * 2 + 1) - radius);
             if (isEdibleHere(level, feet) && level.getBlockState(feet.above()).isAir()) return feet;
         }
         return null;

@@ -37,7 +37,7 @@ public final class CreatureAnimState {
     public float baseRate = 1f;
     public boolean chewing;
     /** Animaciones disparadas para este fotograma (o null). */
-    public String triggerBase, triggerEars;
+    public String triggerBase;
     /** Mirar: giro (Y) y cabeceo (X) de la cabeza, en radianes. */
     public float headYaw, headPitch;
     /** Pupilas (pixeles; X + hacia la derecha del animal desde el centro del ojo, Y + arriba desde la fila de abajo). */
@@ -71,6 +71,7 @@ public final class CreatureAnimState {
 
     // --- Estado interno -------------------------------------------------------------------------
     private float lastTime = Float.NaN, lastDt;
+    private boolean failed;
     private float speed, accel, yawRate, exertion;
     private float prevSpeed;
     private final Spring lookYaw = new Spring(), lookPitch = new Spring();
@@ -78,6 +79,9 @@ public final class CreatureAnimState {
     private final Spring earR = new Spring(), earL = new Spring(), earTurn = new Spring();
     private final Spring terrainPitch = new Spring(), terrainRoll = new Spring(), terrainDrop = new Spring();
     private final Spring[] legs = {new Spring(), new Spring(), new Spring(), new Spring()};
+    /** Escalon: cuanto queda el dibujo por debajo de la entidad (pixeles, negativo) mientras sube. */
+    private final Spring climb = new Spring();
+    private double lastRenderY = Double.NaN;
     private final Spring leanRoll = new Spring(), leanPitch = new Spring();
     private final Spring flinchSpring = new Spring();
     private final float[] groundTarget = new float[4];
@@ -122,10 +126,9 @@ public final class CreatureAnimState {
         lastTime = time;
         lastDt = dt;
         triggerBase = null;
-        triggerEars = null;
 
         double dist = Math.sqrt(distanceSq);
-        lod = dist <= p.lodFull ? LOD_FULL : dist <= p.lodMedium ? LOD_MEDIUM : LOD_CLIPS;
+        lod = failed ? LOD_CLIPS : dist <= p.lodFull ? LOD_FULL : dist <= p.lodMedium ? LOD_MEDIUM : LOD_CLIPS;
 
         // Movimiento real sobre el suelo (bloques por segundo), suavizado.
         double dx = entity.getX() - entity.xo, dz = entity.getZ() - entity.zo;
@@ -161,6 +164,7 @@ public final class CreatureAnimState {
         }
         // Capa completa: terreno, inercia, respiracion y golpe (hasta 24 bloques)
         if (lod == LOD_FULL) {
+            climbStep(entity, partialTick, p, dt);
             terrain(entity, renderBody, p, dt, feet);
             steps(p, dt, feet);
             lean(p, dt);
@@ -173,6 +177,8 @@ public final class CreatureAnimState {
             modelPitch = modelRoll = modelDrop = breath = flinch = 0f;
             for (int i = 0; i < 4; i++) legOffset[i] = 0f;
             terrainPitch.snap(0f); terrainRoll.snap(0f); terrainDrop.snap(0f); leanRoll.snap(0f); leanPitch.snap(0f);
+            climb.snap(0f);
+            lastRenderY = Double.NaN;
             for (Spring s : legs) s.snap(0f);
             flinchSpring.snap(0f);
             for (int i = 0; i < 4; i++) {
@@ -548,7 +554,7 @@ public final class CreatureAnimState {
     private void ears(AnimSync sync, AnimProfile p, float dt, boolean sleeping) {
         // Erguidas segun la alerta; caidas al dormir. Las orejas salen hacia los lados en reposo
         // (rotacion del modelo); esto se suma encima: Z positiva sube la punta de la derecha.
-        float perk = sleeping ? -0.15f : 0.12f * sync.alert();
+        float perk = sleeping ? -0.05f : 0.06f * sync.alert();
         if (lod == LOD_FULL) {
             earRight = earR.update(perk, p.earStiffness, p.earDamping, dt);
             earLeft = -earL.update(perk, p.earStiffness, p.earDamping, dt);
@@ -560,12 +566,36 @@ public final class CreatureAnimState {
             flickTimer -= dt;
             if (flickTimer <= 0f) {
                 flickTimer = Mth.lerp(random.nextFloat(), p.flickMin, p.flickMax);
-                triggerEars = random.nextBoolean() ? "ear_flick" : "ear_flick_left";
+                // Sacudida de una oreja: un empujon al muelle (sube la punta, rebota y vuelve).
+                // Antes era un clip aditivo, pero GeckoLib quita la rotacion de reposo del hueso
+                // mientras suena uno, y la oreja se metia en la cabeza.
+                if (random.nextBoolean()) earR.kick(p.flickKick);
+                else earL.kick(p.flickKick);
             }
         }
     }
 
     // --- Terreno e inercia ------------------------------------------------------------------------
+
+    /**
+     * Subir un escalon andando. Con STEP_HEIGHT 1 el servidor sube a la vaca un bloque de golpe (y el
+     * cliente lo reparte en uno o tres tics): si el dibujo sube mas deprisa de lo que se puede andar,
+     * pisando el suelo, se queda abajo esa diferencia y la recupera con un muelle durante una zancada.
+     * Mientras, el terreno ve las patas de delante ya arriba y las de atras abajo: el cuerpo va
+     * inclinado hacia arriba hasta que las de atras pasan el borde.
+     */
+    private void climbStep(LivingEntity entity, float partialTick, AnimProfile p, float dt) {
+        double ry = entity.getPosition(partialTick).y;
+        if (!Double.isNaN(lastRenderY) && dt > 0f) {
+            float rise = (float) (ry - lastRenderY);
+            boolean grounded = entity.onGround() && !entity.isInWater() && !entity.isPassenger();
+            // Mas de 1,6 bloques de golpe no es un escalon (un /tp, por ejemplo).
+            if (grounded && rise > 0f && rise < 1.6f && rise / dt > p.climbMinSpeed) climb.value -= rise * 16f;
+        }
+        lastRenderY = ry;
+        climb.update(0f, p.climbStiffness, p.climbDamping, dt);
+        climb.value = Mth.clamp(climb.value, -24f, 0f);
+    }
 
     private void terrain(LivingEntity entity, float bodyRot, AnimProfile p, float dt, float[] feet) {
         boolean grounded = entity.onGround() && !entity.isInWater();
@@ -574,16 +604,25 @@ public final class CreatureAnimState {
             lastGroundTick = entity.tickCount;
             float a = (180f - bodyRot) * Mth.DEG_TO_RAD;
             float cos = Mth.cos(a), sin = Mth.sin(a);
+            // Andando, las patas de delante miran el suelo algo por delante y ven el escalon que
+            // viene (hasta un bloque mas alto): se levantan antes de que suba el cuerpo.
+            float ahead = p.climbLookAhead * Mth.clamp(speed / 1.5f, 0f, 1f);
+            double fx = -Mth.sin(bodyRot * Mth.DEG_TO_RAD) * ahead, fz = Mth.cos(bodyRot * Mth.DEG_TO_RAD) * ahead;
             for (int i = 0; i < 4; i++) {
                 float lx = feet[i * 2] / 16f, lz = feet[i * 2 + 1] / 16f;
                 double wx = entity.getX() + lx * cos + lz * sin;
                 double wz = entity.getZ() - lx * sin + lz * cos;
-                groundTarget[i] = grounded ? groundHeight(entity.level(), wx, entity.getY(), wz) : 0f;
+                boolean fore = i < 2 && ahead > 0.05f;
+                if (fore) { wx += fx; wz += fz; }
+                groundTarget[i] = grounded ? groundHeight(entity.level(), wx, entity.getY(), wz, fore ? 1.05 : 0.5) : 0f;
             }
         }
+        // Alturas respecto al dibujo, que va por debajo de la entidad mientras sube un escalon.
+        float lag = climb.value / 16f;
+        float[] g = {groundTarget[0] - lag, groundTarget[1] - lag, groundTarget[2] - lag, groundTarget[3] - lag};
         // 0 delante derecha, 1 delante izquierda, 2 detras derecha, 3 detras izquierda
-        float front = (groundTarget[0] + groundTarget[1]) / 2f, hind = (groundTarget[2] + groundTarget[3]) / 2f;
-        float right = (groundTarget[0] + groundTarget[2]) / 2f, left = (groundTarget[1] + groundTarget[3]) / 2f;
+        float front = (g[0] + g[1]) / 2f, hind = (g[2] + g[3]) / 2f;
+        float right = (g[0] + g[2]) / 2f, left = (g[1] + g[3]) / 2f;
         float wheelbase = Math.max(0.1f, Math.abs(feet[5] - feet[1]) / 16f);
         float width = Math.max(0.1f, Math.abs(feet[0] - feet[2]) / 16f);
         float pitchT = Mth.clamp((float) Math.atan2(front - hind, wheelbase) * Mth.RAD_TO_DEG, -p.terrainMaxPitch, p.terrainMaxPitch);
@@ -594,7 +633,7 @@ public final class CreatureAnimState {
         float tDamp = p.terrainDamping * (1f - p.clumsyBalance * clumsy);
         float tp = terrainPitch.update(pitchT, p.terrainStiffness, tDamp, dt);
         float tr = terrainRoll.update(rollT, p.terrainStiffness, tDamp, dt);
-        modelDrop = terrainDrop.update(dropT, p.terrainStiffness, p.terrainDamping, dt);
+        modelDrop = terrainDrop.update(dropT, p.terrainStiffness, p.terrainDamping, dt) + climb.value;
         modelPitch = tp;
         modelRoll = tr;
         // Cada pata se estira o encoge para tocar su suelo, dentro de un limite.
@@ -602,23 +641,32 @@ public final class CreatureAnimState {
         float sp = Mth.sin(tp * Mth.DEG_TO_RAD), cp = Mth.cos(tp * Mth.DEG_TO_RAD), srl = Mth.sin(tr * Mth.DEG_TO_RAD);
         for (int i = 0; i < 4; i++) {
             float footY = p.terrainPivotY * (1f - cp) - feet[i * 2 + 1] * sp + feet[i * 2] * srl + modelDrop;
-            float want = standing ? Mth.clamp(groundTarget[i] * 16f - footY, -p.legDown, p.legUp) : 0f;
+            float want = standing ? Mth.clamp(g[i] * 16f - footY, -p.legDown, p.legUp) : 0f;
             legOffset[i] = legs[i].update(want, p.terrainStiffness * 1.5f, p.terrainDamping, dt);
         }
     }
 
-    /** Altura del suelo (relativa a {@code y}) bajo un punto, entre +0.5 y -1 bloques. */
-    private static float groundHeight(Level level, double x, double y, double z) {
+    /**
+     * Altura del suelo (relativa a {@code y}) bajo un punto, entre {@code +up} y -1 bloques. Por
+     * encima de medio bloque solo cuenta si se puede pisar (no hay nada encima): un muro no es un
+     * escalon.
+     */
+    private static float groundHeight(Level level, double x, double y, double z, double up) {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         int bx = Mth.floor(x), bz = Mth.floor(z);
-        double top = y + 0.5;
+        double top = y + up;
         for (int by = Mth.floor(top); by >= Mth.floor(y - 1.0); by--) {
             pos.set(bx, by, bz);
             BlockState state = level.getBlockState(pos);
             VoxelShape shape = state.getCollisionShape(level, pos);
             if (shape.isEmpty()) continue;
             double h = by + shape.max(net.minecraft.core.Direction.Axis.Y);
-            if (h <= top + 1e-4) return (float) Mth.clamp(h - y, -1.0, 0.5);
+            if (h > top + 1e-4) continue;
+            if (h - y > 0.5) {
+                pos.set(bx, by + 1, bz);
+                if (!level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()) return 0f;
+            }
+            return (float) Mth.clamp(h - y, -1.0, up);
         }
         return -1f;
     }
@@ -725,6 +773,16 @@ public final class CreatureAnimState {
     private float noise(float t, int channel) {
         float a = seed + channel * 1.731f;
         return (Mth.sin(t * 1.9f + a) + 0.6f * Mth.sin(t * 3.7f + a * 2.3f) + 0.3f * Mth.sin(t * 7.3f + a * 0.7f)) / 1.9f;
+    }
+
+    /**
+     * La capa procedural ha fallado: se apaga para este animal (solo clips) y se avisa una vez.
+     * Los clips siguen sonando.
+     */
+    public void fail(RuntimeException e) {
+        if (!failed) dev.ecotone.wildlife.EcotoneWildlifeMod.LOGGER.error("Capa procedural de animacion desactivada para un animal", e);
+        failed = true;
+        lod = LOD_CLIPS;
     }
 
     public float speed() {

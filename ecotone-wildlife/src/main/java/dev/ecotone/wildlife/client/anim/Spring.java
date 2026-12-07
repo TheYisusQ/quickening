@@ -14,12 +14,17 @@ public final class Spring {
             value += velocity * h;
             dt -= h;
         }
+        // Proteccion: un valor no finito no puede quedarse pegado (ni congelar el dibujo).
+        if (!Float.isFinite(value) || !Float.isFinite(velocity)) {
+            value = Float.isFinite(target) ? target : 0f;
+            velocity = 0f;
+        }
         return value;
     }
 
     /** Un empujon: cambia la velocidad de golpe. */
     public void kick(float impulse) {
-        velocity += impulse;
+        if (Float.isFinite(impulse)) velocity += impulse;
     }
 
     public void snap(float v) {

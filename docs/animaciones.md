@@ -47,7 +47,15 @@ Estado: diseño, 2026-12-07. Primera especie: la vaca (`arte/blockbench/vaca/`).
    - **Inercia y giros:**
      - el cuerpo se inclina hacia dentro al girar (giro × velocidad);
      - cabecea al acelerar y frenar;
-     - orejas y cola van con muelle detrás de la cabeza y del cuerpo.
+     - orejas y cola van con muelle detrás de la cabeza y del cuerpo. Las orejas tienen
+       límites duros por eje respecto a su reposo (`ears.max_out` 16°, `ears.max_in` 1,5°
+       hacia la cabeza), aplicados a la suma de clip y movimiento: nunca se meten en la cabeza.
+       La sacudida de oreja es un empujón a su muelle (`flick_kick`), no un clip aditivo:
+       GeckoLib quita la rotación de reposo del hueso mientras suena uno.
+   - **Escalones:** la vaca sube un bloque andando (STEP_HEIGHT 1, puesto por Wildlife). El
+     servidor la sube de golpe; el dibujo se queda abajo y sube con un muelle durante una
+     zancada (`climb`). Las patas de delante miran el suelo algo por delante y ven el escalón
+     antes, así el cuerpo se inclina hacia arriba al subir y hacia abajo al bajar.
    - **Respiración:** un vaivén leve del cuerpo, más rápido tras correr. El cliente lo
      calcula a partir de la velocidad de los últimos segundos.
    - **Golpe:** un impulso al recibir daño (encogerse) que el muelle devuelve.
@@ -117,7 +125,7 @@ variantes cálida y fría. `vaca.png` del repo queda como referencia.
 | startle | una vez | respingo y media vuelta |
 | ram / kick | una vez | defensa (toro y madre) |
 | shake | una vez | al salir del agua |
-| tail_swish, ear_flick, blink | gestos | aditivos |
+| tail_swish, blink | gestos | aditivos (la sacudida de oreja es procedural) |
 
 ## 8. Etapas
 

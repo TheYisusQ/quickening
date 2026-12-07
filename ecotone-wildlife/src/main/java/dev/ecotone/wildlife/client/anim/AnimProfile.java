@@ -34,7 +34,7 @@ public final class AnimProfile {
     public float lookMaxYaw = 55, lookMaxPitchUp = 25, lookMaxPitchDown = 40, lookStiffness = 70, lookDamping = 18;
     /** Fijaciones: la mirada se queda quieta entre hold_min y hold_max s y solo cambia si el objetivo se aleja mas de dead_zone grados (o de shift grados, al momento). */
     public float lookDeadZone = 6, lookHoldMin = 1, lookHoldMax = 4, lookShift = 30, lookFilter = 0.25f, lookAlertHold = 0.5f;
-    public float pupilLead = 0.6f, earTurn = 30;
+    public float pupilLead = 0.6f, earTurn = 10;
     /**
      * Pupilas, por todo el blanco del ojo (2x2): mirando al frente quedan centradas en horizontal
      * (center_x pixeles hacia la nariz desde su sitio en el modelo, que es la esquina de abajo y de
@@ -55,6 +55,13 @@ public final class AnimProfile {
     // Terreno
     public float terrainMaxPitch = 22, terrainMaxRoll = 12, legUp = 4, legDown = 1.5f, terrainPivotY = 12;
     public float terrainStiffness = 60, terrainDamping = 14;
+    /**
+     * Subir un escalon andando (el servidor la sube de golpe con STEP_HEIGHT 1): el dibujo se queda
+     * abajo y sube con este muelle (unos 0,6 s, una zancada). Se nota si sube mas deprisa que
+     * {@code climbMinSpeed} bloques/s pisando el suelo. Las patas de delante miran el suelo
+     * {@code climbLookAhead} bloques por delante al andar: suben antes que el cuerpo.
+     */
+    public float climbStiffness = 40, climbDamping = 12.5f, climbMinSpeed = 3f, climbLookAhead = 0.45f;
     // Inclinacion
     public float leanTurn = 0.035f, leanMaxRoll = 8, leanAccel = 3, leanMaxPitch = 5, leanStiffness = 45, leanDamping = 11;
     // Giro: el cuerpo se dibuja girando a su ritmo (la cabeza va delante); parada, gira a pasos.
@@ -64,7 +71,15 @@ public final class AnimProfile {
     public float pivotRate = 0.4f, pivotDeadZone = 4, stepTime = 0.36f, stepLiftFront = 2.2f, stepLiftHind = 1.4f;
     public float stepMaxShift = 3.5f, legLength = 12, strideBias = 0.35f, pivotLean = 2.5f;
     // Orejas
-    public float earStiffness = 90, earDamping = 7, earInertia = 0.25f, flickMin = 3, flickMax = 9;
+    public float earStiffness = 160, earDamping = 22, earInertia = 0.05f, flickMin = 3, flickMax = 9;
+    /** Empujon de la sacudida de una oreja (radianes por segundo). */
+    public float flickKick = 2;
+    /**
+     * Limites duros de las orejas respecto a su pose de reposo (grados, en cada eje): hacia fuera,
+     * atras o adelante hasta {@code earMaxOut}; hacia la cabeza solo {@code earMaxIn} (casi nada: la
+     * oreja nunca se mete en la cabeza). Se aplican a la suma de clip y movimiento procedural.
+     */
+    public float earMaxOut = 16, earMaxIn = 1.5f;
     // Respiracion
     public float breathRest = 0.28f, breathRun = 0.9f, breathAmount = 0.015f;
     // Golpe
@@ -189,6 +204,13 @@ public final class AnimProfile {
             terrainStiffness = f(t, "stiffness", terrainStiffness);
             terrainDamping = f(t, "damping", terrainDamping);
         }
+        JsonObject cl2 = obj(o, "climb");
+        if (cl2 != null) {
+            climbStiffness = f(cl2, "stiffness", climbStiffness);
+            climbDamping = f(cl2, "damping", climbDamping);
+            climbMinSpeed = f(cl2, "min_speed", climbMinSpeed);
+            climbLookAhead = f(cl2, "look_ahead", climbLookAhead);
+        }
         JsonObject le = obj(o, "lean");
         if (le != null) {
             leanTurn = f(le, "turn", leanTurn);
@@ -205,6 +227,9 @@ public final class AnimProfile {
             earInertia = f(e, "inertia", earInertia);
             flickMin = f(e, "flick_min_interval", flickMin);
             flickMax = f(e, "flick_max_interval", flickMax);
+            flickKick = f(e, "flick_kick", flickKick);
+            earMaxOut = f(e, "max_out", earMaxOut);
+            earMaxIn = f(e, "max_in", earMaxIn);
         }
         JsonObject br = obj(o, "breath");
         if (br != null) {

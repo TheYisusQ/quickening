@@ -21,7 +21,7 @@
     "pupil_center_x": 0.5,
     "pupil_saturate": 20,
     "eye_reach": 12,
-    "ear_turn": 30,
+    "ear_turn": 10,
     "dead_zone": 6,
     "hold_min": 1.0,
     "hold_max": 4.0,
@@ -76,9 +76,12 @@
     "damping": 11
   },
   "ears": {
-    "stiffness": 90,
-    "damping": 7,
-    "inertia": 0.25,
+    "stiffness": 160,
+    "damping": 22,
+    "inertia": 0.05,
+    "flick_kick": 2,
+    "max_out": 16,
+    "max_in": 1.5,
     "flick_min_interval": 3.0,
     "flick_max_interval": 9.0
   },
@@ -114,7 +117,6 @@
     "sleep": "sleep",
     "alert": "alert",
     "startle": "startle",
-    "shake": "shake",
-    "ear_flick": "ear_flick"
+    "shake": "shake"
   }
 }

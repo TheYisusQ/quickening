@@ -5,6 +5,7 @@ import dev.ecotone.api.world.behavior.Behaviors;
 import dev.ecotone.wildlife.behavior.Browse;
 import dev.ecotone.wildlife.behavior.Forage;
 import dev.ecotone.wildlife.behavior.Graze;
+import dev.ecotone.wildlife.behavior.Grazers;
 import dev.ecotone.wildlife.behavior.Roost;
 import dev.ecotone.wildlife.behavior.Bees;
 import dev.ecotone.wildlife.behavior.Calls;
@@ -54,6 +55,11 @@ public final class EcotoneWildlifeMod {
         Wary.registerAll();
         Escape.registerAll();
         Pace.registerAll();
+        Grazers.registerAll();
+        // La vaca animada sube los escalones de un bloque andando, sin saltar (como el caballo de
+        // Minecraft); el cliente reparte la subida en una zancada (CreatureAnimState.climbStep).
+        modBus.addListener((net.neoforged.neoforge.event.entity.EntityAttributeModificationEvent e) ->
+                e.add(net.minecraft.world.entity.EntityTypes.COW, net.minecraft.world.entity.ai.attributes.Attributes.STEP_HEIGHT, 1.0));
         Cover.registerAll();
         Nether.registerAll();
         NeoForge.EVENT_BUS.addListener(Nether::onTick);

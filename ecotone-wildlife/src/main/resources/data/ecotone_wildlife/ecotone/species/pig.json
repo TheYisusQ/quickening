@@ -46,7 +46,7 @@
       ]
     },
     {
-      "id": "ecotone:wander",
+      "id": "ecotone_wildlife:stroll",
       "weight": 0.3,
       "considerations": [
         {
@@ -79,6 +79,14 @@
             "type": "night"
           },
           "curve": "inverse"
+        },
+        {
+          "name": "no acaba de pasear",
+          "input": {
+            "type": "cooldown",
+            "action": "ecotone_wildlife:stroll",
+            "seconds": 40
+          }
         }
       ]
     },
@@ -218,8 +226,8 @@
       ]
     },
     {
-      "id": "ecotone:rest",
-      "weight": 0.8,
+      "id": "ecotone_wildlife:bed_down",
+      "weight": 1.2,
       "considerations": [
         {
           "name": "cansancio",
@@ -228,11 +236,21 @@
             "need": "ecotone:fatigue"
           },
           "curve": {
-            "type": "polynomial",
-            "exponent": 2
+            "type": "logistic",
+            "slope": 10,
+            "x_shift": 0.25
           }
+        },
+        {
+          "name": "tranquilo",
+          "input": {
+            "type": "need",
+            "need": "ecotone:safety"
+          },
+          "curve": "inverse"
         }
-      ]
+      ],
+      "inertia": 1.0
     },
     {
       "id": "ecotone:sleep",
@@ -533,6 +551,60 @@
             "need": "ecotone:safety"
           },
           "curve": "inverse"
+        }
+      ]
+    },
+    {
+      "id": "ecotone_wildlife:loaf",
+      "weight": 0.5,
+      "inertia": 0.3,
+      "considerations": [
+        {
+          "name": "tranquilo",
+          "input": {
+            "type": "need",
+            "need": "ecotone:safety"
+          },
+          "curve": "inverse"
+        },
+        {
+          "name": "sin mucha hambre",
+          "input": {
+            "type": "need",
+            "need": "ecotone:hunger"
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": -12,
+            "x_shift": 0.5
+          }
+        },
+        {
+          "name": "sin mucha sed",
+          "input": {
+            "type": "need",
+            "need": "ecotone:thirst"
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": -12,
+            "x_shift": 0.6
+          }
+        },
+        {
+          "name": "nadie le ofrece comida",
+          "input": {
+            "type": "tempted"
+          },
+          "curve": "inverse"
+        },
+        {
+          "name": "no acaba de estar",
+          "input": {
+            "type": "cooldown",
+            "action": "ecotone_wildlife:loaf",
+            "seconds": 25
+          }
         }
       ]
     },

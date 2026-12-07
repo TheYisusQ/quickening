@@ -35,7 +35,7 @@
     "pupil_center_x": 0.0,
     "pupil_saturate": 20,
     "eye_reach": 12,
-    "ear_turn": 30,
+    "ear_turn": 10,
     "dead_zone": 6,
     "hold_min": 1.0,
     "hold_max": 4.0,
@@ -90,9 +90,12 @@
     "damping": 11
   },
   "ears": {
-    "stiffness": 90,
-    "damping": 7,
-    "inertia": 0.25,
+    "stiffness": 160,
+    "damping": 22,
+    "inertia": 0.05,
+    "flick_kick": 2,
+    "max_out": 16,
+    "max_in": 1.5,
     "flick_min_interval": 3.0,
     "flick_max_interval": 9.0
   },
@@ -146,8 +149,7 @@
     "sleep": "sleep",
     "alert": "alert",
     "startle": "startle",
-    "shake": "shake",
-    "ear_flick": "ear_flick"
+    "shake": "shake"
   },
   "clumsy": {
     "_comment": "Torpeza de la cria (0 = como la adulta): amount al nacer y grown al ir a crecer; entre medias baja con la edad. splay: patas abiertas (grados). rhythm, stride_noise: ruido en el ritmo y en la zancada (fracciones); lift_noise: en la altura de cada pata (px). wobble, wobble_idle: tambaleo andando y de pie (grados). stumble_*: tropezones cada min-max s al andar (bajada en px, cabeceo y doblez de la pata en grados). hop: botes al correr (px); caper_*: cabriolas cada min-max s al correr (salto en px, cabeceo y coz en grados). turn_overshoot: grados que se pasa al girar parada; quick_steps: pasos de giro mas cortos (fraccion). look_loose, hold_short: muelle de la cabeza mas suelto y fijaciones mas cortas (fracciones). lie_rate: velocidad extra al tumbarse; get_up_fail: probabilidad de fallar el primer intento de levantarse. shaky_time, shaky: patas temblando al levantarse (s, grados). balance: equilibrio mas suelto en cuestas y giros (fraccion).",

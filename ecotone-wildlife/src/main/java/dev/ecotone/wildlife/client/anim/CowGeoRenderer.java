@@ -93,8 +93,13 @@ public final class CowGeoRenderer extends GeoReplacedEntityRenderer<CowAnimatabl
             manager.setAnimatableData(CowAnimatable.STATE, st);
         }
         AnimSync sync = cow.getExistingDataOrNull(AnimTracker.ANIM.get());
-        st.update(cow, sync == null ? AnimSync.NONE : sync, state.bodyRot, state.yRot, state.xRot,
-                state.distanceToCameraSq, partialTick, profile, feet(profile));
+        try {
+            st.update(cow, sync == null ? AnimSync.NONE : sync, state.bodyRot, state.yRot, state.xRot,
+                    state.distanceToCameraSq, partialTick, profile, feet(profile));
+        } catch (RuntimeException e) {
+            // Un fallo de la capa procedural no puede parar los clips: se queda sin ella.
+            st.fail(e);
+        }
         state.addGeckolibData(CowAnimatable.STATE, st);
         if (state.variant != null) {
             Identifier source = isBaby ? state.variant.babyTexture().texturePath()
@@ -102,7 +107,6 @@ public final class CowGeoRenderer extends GeoReplacedEntityRenderer<CowAnimatabl
             state.addGeckolibData(CowGeoModel.TEXTURE, CowTextures.INSTANCE.get(source, isBaby));
         }
         if (st.triggerBase != null) manager.tryTriggerAnimation(CowAnimatable.BASE, st.triggerBase);
-        if (st.triggerEars != null && st.lod != CreatureAnimState.LOD_CLIPS) manager.tryTriggerAnimation(CowAnimatable.EARS, st.triggerEars);
     }
 
     private float[] feet(AnimProfile profile) {
@@ -142,6 +146,14 @@ public final class CowGeoRenderer extends GeoReplacedEntityRenderer<CowAnimatabl
     public void adjustModelBonesForRender(RenderPassInfo<CowRenderState> info, BoneSnapshots snapshots) {
         CreatureAnimState st = info.getGeckolibData(CowAnimatable.STATE);
         if (st == null || st.lod == CreatureAnimState.LOD_CLIPS) return;
+        try {
+            applyProcedural(info, snapshots, st);
+        } catch (RuntimeException e) {
+            st.fail(e);
+        }
+    }
+
+    private void applyProcedural(RenderPassInfo<CowRenderState> info, BoneSnapshots snapshots, CreatureAnimState st) {
         AnimProfile p = anim.profile();
         BakedGeoModel model = info.model();
 
@@ -178,8 +190,8 @@ public final class CowGeoRenderer extends GeoReplacedEntityRenderer<CowAnimatabl
         }
         if (p.ears.length >= 2) {
             BoneSnapshot r = snap(model, snapshots, p.ears[0]), l = snap(model, snapshots, p.ears[1]);
-            if (r != null) { r.setRotY(r.getRotY() + st.earYaw); r.setRotZ(r.getRotZ() + st.earRight); }
-            if (l != null) { l.setRotY(l.getRotY() + st.earYaw); l.setRotZ(l.getRotZ() + st.earLeft); }
+            if (r != null) { r.setRotY(r.getRotY() + st.earYaw); r.setRotZ(r.getRotZ() + st.earRight); limitEar(r, p, 1); }
+            if (l != null) { l.setRotY(l.getRotY() + st.earYaw); l.setRotZ(l.getRotZ() + st.earLeft); limitEar(l, p, -1); }
         }
         if (st.lod != CreatureAnimState.LOD_FULL) return;
         BoneSnapshot body = snap(model, snapshots, p.body);
@@ -214,5 +226,19 @@ public final class CowGeoRenderer extends GeoReplacedEntityRenderer<CowAnimatabl
     private static void moveX(BoneSnapshot s, float dx) {
         // BoneSnapshot invierte X al trasladar
         if (s != null && dx != 0f) s.setTranslateX(s.getTranslateX() - dx);
+    }
+
+    /**
+     * Limite duro de una oreja (side 1 derecha, -1 izquierda): la rotacion sumada a la de reposo no
+     * pasa de {@code earMaxOut} grados hacia fuera, atras o adelante ni de {@code earMaxIn} hacia la
+     * cabeza. Sentidos medidos en el modelo (arte/herramientas/orejas_dentro.py): en los dos lados X
+     * positiva mete la punta; Z negativa mete la derecha y positiva la izquierda; en Y, positiva
+     * mete la derecha y negativa la izquierda.
+     */
+    private static void limitEar(BoneSnapshot b, AnimProfile p, int side) {
+        float out = p.earMaxOut * Mth.DEG_TO_RAD, in = p.earMaxIn * Mth.DEG_TO_RAD;
+        b.setRotX(Mth.clamp(b.getRotX(), -out, in));
+        b.setRotY(side > 0 ? Mth.clamp(b.getRotY(), -out, in) : Mth.clamp(b.getRotY(), -in, out));
+        b.setRotZ(side > 0 ? Mth.clamp(b.getRotZ(), -in, out) : Mth.clamp(b.getRotZ(), -out, in));
     }
 }

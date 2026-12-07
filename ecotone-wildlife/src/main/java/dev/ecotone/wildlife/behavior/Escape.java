@@ -272,12 +272,12 @@ public final class Escape {
             Vec3 slot = slotBehind(mob, leader);
             double d2 = mob.position().distanceToSqr(slot);
             boolean leaderStill = leader.getDeltaMovement().horizontalDistanceSqr() < 1.0E-3;
-            if (d2 < 3.0 * 3.0) {
-                brain.needs().satisfy(Needs.SOCIAL, seconds / 30f);
-                if (leaderStill) {
-                    Movement.stop(mob);
-                    return Status.SUCCESS;
-                }
+            if (d2 < 3.0 * 3.0) brain.needs().satisfy(Needs.SOCIAL, seconds / 30f);
+            // Con el lider parado le basta estar cerca: no se recoloca cada vez que el lider se gira
+            // (su hueco va con hacia donde mira) y asi el rebano se queda quieto mas rato.
+            if (leaderStill && (d2 < 6.0 * 6.0 || mob.distanceToSqr(leader) < 8.0 * 8.0)) {
+                Movement.stop(mob);
+                return Status.SUCCESS;
             }
             // Cada 30 ticks se rehace la ruta hacia el hueco (el lider se mueve). Antes, si ya
             // habia llegado o el hueco no se puede alcanzar (dentro de una valla o del agua), la

@@ -11,11 +11,13 @@ Huesos con los nombres de Minecraft: `head` (con hocico y cuernos), `body` (gira
 imagen de comprobación.
 
 Piezas nuevas del autor (2026-12-07), cada una en su propio hueso hijo de `head`:
-`right_ear`/`left_ear` (pivote en la raíz, en la esquina de atrás y abajo pegada a la cabeza;
+`right_ear`/`left_ear` (pivote en la raíz: en la cara pegada a la cabeza, en el borde de atrás y a media altura;
 en reposo salen hacia los lados: rotación [-38.5, ∓66.7, ±20.9], es decir, unos 72° hacia
 fuera, 20° de caída y 15° de giro para que el rosa mire hacia delante y un poco abajo),
 `right_eyelid`/`left_eyelid` (pivote en el borde de arriba: escalar en Y cierra el ojo)
-y `right_pupil`/`left_pupil` (pivote en el centro). En la textura, las orejas pintadas
+y `right_pupil`/`left_pupil` (pivote en el centro). `herramientas/orejas_dentro.py` mide cuánto
+de cada oreja queda dentro de la cabeza al girarla en cada eje (de ahí los límites de las orejas
+en el juego). En la textura, las orejas pintadas
 de la cabeza son ahora pelo, la zona de los ojos es blanca, las orejas usan box UV en
 (0,40) y (8,40), con el rosa en la cara interior y pelo en la exterior, y el párpado y la pupila usan UV por cara en (16,40) y (18,40).
 `herramientas/vaca_ojos_orejas.py` hace estos cambios y `herramientas/VistaPrevia.java`

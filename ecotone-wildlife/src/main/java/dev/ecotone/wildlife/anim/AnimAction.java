@@ -35,7 +35,10 @@ public enum AnimAction {
             Map.entry("ecotone_wildlife:trail_leader", FOLLOW),
             Map.entry("ecotone_wildlife:baby_play", PLAY),
             Map.entry("ecotone_wildlife:watch", ALERT),
-            Map.entry("ecotone_wildlife:wary", ALERT));
+            Map.entry("ecotone_wildlife:wary", ALERT),
+            Map.entry("ecotone_wildlife:loaf", IDLE),
+            Map.entry("ecotone_wildlife:stroll", WANDER),
+            Map.entry("ecotone_wildlife:bed_down", REST));
 
     private static final AnimAction[] VALUES = values();
 

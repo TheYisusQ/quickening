@@ -31,8 +31,8 @@ def flat_faces(u0, u1, v0=40):
     return f
 
 PIV = {
-    'right_ear':    [4, 19, -9],         # raíz: cara interior, abajo y atrás
-    'left_ear':     [-4, 19, -9],
+    'right_ear':    [4, 21, -9],         # raíz: cara interior, borde de atrás, a media altura
+    'left_ear':     [-4, 21, -9],
     'right_eyelid': [3, 22, -14.1],      # borde de arriba: escalar en Y cierra el ojo
     'left_eyelid':  [-3, 22, -14.1],
     'right_pupil':  [3.5, 20.5, -14.05], # centro de la pupila

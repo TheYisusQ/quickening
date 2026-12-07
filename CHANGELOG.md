@@ -1,5 +1,32 @@
 # Cambios de Ecotone
 
+## 0.27.3 (7 de diciembre de 2026)
+
+Hacen falta los tres .jar de esta versión y GeckoLib 5.5.7 o superior. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.
+
+**Ecotone: Wildlife**
+- **Arreglado: la vaca se quedaba tiesa tras un golpe.** Seguía corriendo, pero sin ninguna animación. El sobresalto es una animación disparada, y GeckoLib no la soltaba al acabar. Ahora se suelta en cuanto termina. Además, si un muelle de la animación da un valor no válido, vuelve a su sitio, y un error en las animaciones ya no congela a la vaca: pasa a las animaciones sencillas.
+- **Arreglado: una oreja se metía dentro de la cabeza**, sobre todo con `/tick freeze`. Había dos causas:
+  - La sacudida de oreja era un clip que, mientras sonaba, le quitaba a la oreja su pose de reposo.
+  - Los movimientos de oreja eran demasiado amplios.
+
+  Ahora la sacudida es un empujón suave al muelle de la oreja, y el muelle es más rígido y amortiguado. Todos los movimientos de oreja son mucho más pequeños: alerta, apuntar a la amenaza, inercia al girar la cabeza y sacudida. También hay límites duros por eje respecto a la pose de reposo: hasta 16° hacia fuera, atrás o adelante, y solo 1,5° hacia la cabeza.
+- **Las orejas giran desde su raíz**: el pivote está en la cara pegada a la cabeza, en el borde de atrás y a media altura. Antes giraban alrededor de un punto que hacía que no parecieran parte de la cabeza. Afecta a la adulta y a la cría.
+- **Las vacas y los demás herbívoros ya no andan sin parar.** Pasan casi todo el tiempo quietos: de pie rumiando o mirando alrededor, pastando en el sitio y tumbados. Solo andan para buscar pasto, beber, seguir al rebaño o huir. En 10 vacas durante unos minutos:
+  - antes estaban quietas un 9 % del tiempo;
+  - ahora lo están un 90 %.
+
+  Lo nuevo:
+  - Ratos de estar de pie (de 15 a 45 s).
+  - Paseos cortos y al paso, que no se repiten enseguida.
+  - Ratos largos tumbados rumiando cuando se cansan.
+  - Pastan a bocados en el sitio hasta saciarse, dando de vez en cuando un paso a la hierba de al lado. La oveja sigue dejando tierra y el conejo comiéndose plantas, pero no a cada bocado.
+  - Siguen al rebaño sin recolocarse cada vez que el líder se gira.
+  - Si les ofreces su comida, dejan de estar parados para seguirte.
+
+  Se aplica, con valores propios de cada especie, a vaca, champiñaca, oveja, cabra, cerdo, caballo, burro, mula, llamas, camello, sniffer y hoglin.
+- **La vaca sube los escalones de un bloque andando**, sin saltar (adulta y cría). Las patas de delante ven el escalón y suben primero, el cuerpo se inclina hacia arriba al subir y hacia abajo al bajar, y la subida se reparte en una zancada en vez de dar un salto.
+
 ## 0.27.2 (7 de diciembre de 2026)
 
 Hacen falta los tres .jar de esta versión y GeckoLib 5.5.7 o superior. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.
