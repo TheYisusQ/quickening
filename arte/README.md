@@ -15,7 +15,7 @@ Piezas nuevas del autor (2026-12-07), cada una en su propio hueso hijo de `head`
 `right_eyelid`/`left_eyelid` (pivote en el borde de arriba: escalar en Y cierra el ojo)
 y `right_pupil`/`left_pupil` (pivote en el centro). En la textura, las orejas pintadas
 de la cabeza son ahora pelo, la zona de los ojos es blanca, las orejas usan box UV en
-(0,40) y (8,40), y el párpado y la pupila usan UV por cara en (16,40) y (18,40).
+(0,40) y (8,40), con el rosa en la cara interior y pelo en la exterior, y el párpado y la pupila usan UV por cara en (16,40) y (18,40).
 `herramientas/vaca_ojos_orejas.py` hace estos cambios y `herramientas/vista_previa.py`
 dibuja una vista de comprobación.
 

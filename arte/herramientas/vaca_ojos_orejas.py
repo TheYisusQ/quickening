@@ -23,18 +23,20 @@ for x0 in (1, 16):
 FUR = [op[20 + c, 10 + r] for r in range(4) for c in range(6)]  # pelo de la nuca
 def fur(i): return FUR[i % len(FUR)]
 
-def ear_region(ox, oy, outer, outer_face):
+def ear_region(ox, oy, inner, inner_face):
     # caja 1x4x3 en box UV: d=3, w=1, h=4
     k = 0
     for y in range(oy, oy + 7):
         for x in range(ox, ox + 8):
             px[x, y] = fur(k); k += 5
-    fx = ox if outer_face == 'east' else ox + 4
+    # El rosa va en la cara interior (la que mira a la cabeza), en espejo para que
+    # siga apuntando hacia delante; la exterior queda de pelo.
+    fx = ox if inner_face == 'east' else ox + 4
     for r in range(4):
         for c in range(3):
-            px[fx + c, oy + 3 + r] = outer[r][c]
-ear_region(0, 40, ear_r, 'east')
-ear_region(8, 40, ear_l, 'west')
+            px[fx + c, oy + 3 + r] = inner[r][2 - c]
+ear_region(0, 40, ear_r, 'west')   # oreja derecha (+x): cara interior = oeste
+ear_region(8, 40, ear_l, 'east')   # oreja izquierda (-x): cara interior = este
 # Párpado (2x1, mismo gris que el ojo de Minecraft) y pupila (negra)
 px[16, 40] = op[6, 8]; px[17, 40] = op[7, 8]
 px[18, 40] = (0, 0, 0, 255)
