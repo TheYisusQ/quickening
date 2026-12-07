@@ -15,7 +15,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
  * La textura que compone el mod en tiempo de ejecucion debe salir igual que la de referencia del
- * repo ({@code arte/blockbench/vaca/vaca.png}, hecha con {@code vaca_ojos_orejas.py}).
+ * repo ({@code arte/blockbench/vaca/vaca.png} y {@code arte/blockbench/vaca_cria/vaca_cria.png}, hechas
+ * con {@code arte/herramientas/textura_vaca.py}).
  */
 class CowTextureEditTest {
     private static CowTextureEdit.Pixels wrap(BufferedImage im) {
@@ -35,23 +36,36 @@ class CowTextureEditTest {
 
     /** La textura de Minecraft, del jar que prepara ModDevGradle (no esta en el classpath de pruebas). */
     private static BufferedImage vanilla() throws Exception {
+        return vanilla("cow_temperate");
+    }
+
+    private static BufferedImage vanilla(String name) throws Exception {
         Path jar;
         try (var files = Files.list(Path.of("build/moddev/artifacts"))) {
             jar = files.filter(p -> p.getFileName().toString().endsWith("-merged.jar")).findFirst().orElse(null);
         }
         assertNotNull(jar, "jar de Minecraft de ModDevGradle");
         try (ZipFile zip = new ZipFile(jar.toFile());
-             InputStream in = zip.getInputStream(zip.getEntry("assets/minecraft/textures/entity/cow/cow_temperate.png"))) {
+             InputStream in = zip.getInputStream(zip.getEntry("assets/minecraft/textures/entity/cow/" + name + ".png"))) {
             return argb(ImageIO.read(in));
         }
     }
 
     @Test
     void igualQueLaReferencia() throws Exception {
-        BufferedImage vanilla = vanilla();
-        BufferedImage expected = argb(ImageIO.read(new File("../arte/blockbench/vaca/vaca.png")));
-        BufferedImage out = argb(vanilla);
-        CowTextureEdit.apply(wrap(vanilla), wrap(out));
+        comparar(vanilla(), "../arte/blockbench/vaca/vaca.png", false);
+    }
+
+    @Test
+    void criaIgualQueLaReferencia() throws Exception {
+        comparar(vanilla("cow_temperate_baby"), "../arte/blockbench/vaca_cria/vaca_cria.png", true);
+    }
+
+    private static void comparar(BufferedImage vanilla, String reference, boolean baby) throws Exception {
+        BufferedImage expected = argb(ImageIO.read(new File(reference)));
+        BufferedImage out = new BufferedImage(vanilla.getWidth(), Math.max(vanilla.getHeight(), CowTextureEdit.MIN_HEIGHT), BufferedImage.TYPE_INT_ARGB);
+        out.getGraphics().drawImage(vanilla, 0, 0, null);
+        CowTextureEdit.apply(wrap(vanilla), wrap(out), baby);
         int diff = 0;
         for (int y = 0; y < expected.getHeight(); y++) {
             for (int x = 0; x < expected.getWidth(); x++) {

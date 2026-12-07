@@ -1,45 +1,19 @@
-import json, base64, io, uuid, copy, sys
-from PIL import Image
+"""Anade a la vaca adulta de Blockbench (sacada de Minecraft, con los cubos de orejas, parpados y
+pupilas ya puestos a mano) la textura editada y los huesos propios de esas piezas.
+
+Uso: python arte/herramientas/vaca_ojos_orejas.py <entrada.bbmodel> <salida.bbmodel> <salida.png>
+
+Los cambios de textura estan en textura_vaca.py (editar_adulta), que comparte con la cria; sin
+dependencias fuera de la biblioteca estandar.
+"""
+import json, base64, uuid, copy, sys, os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import textura_vaca
+
 src, out_model, out_png = sys.argv[1:4]
 d = json.load(open(src))
-im = Image.open(io.BytesIO(base64.b64decode(d['textures'][0]['source'].split(',',1)[1]))).convert('RGBA')
-px = im.load()
-orig = im.copy(); op = orig.load()
-
-# 1) Ojos: zona 2x2 de cada ojo en blanco (cara frontal de la cabeza)
-for x in (6, 7, 12, 13):
-    for y in (8, 9):
-        px[x, y] = (255, 255, 255, 255)
-
-# 2) Guardar los dibujos de las orejas antes de taparlos
-ear_r = [[op[1 + c, 7 + r] for c in range(3)] for r in range(4)]   # lado este (derecha de la vaca)
-ear_l = [[op[16 + c, 7 + r] for c in range(3)] for r in range(4)]  # lado oeste (izquierda)
-# Pelaje normal donde estaban: copia de las filas de pelo de debajo
-for x0 in (1, 16):
-    for r in range(4):
-        for c in range(3):
-            px[x0 + c, 7 + r] = op[x0 + c, 11 + (r % 3)]
-
-FUR = [op[20 + c, 10 + r] for r in range(4) for c in range(6)]  # pelo de la nuca
-def fur(i): return FUR[i % len(FUR)]
-
-def ear_region(ox, oy, inner, inner_face):
-    # caja 1x4x3 en box UV: d=3, w=1, h=4
-    k = 0
-    for y in range(oy, oy + 7):
-        for x in range(ox, ox + 8):
-            px[x, y] = fur(k); k += 5
-    # El rosa va en la cara interior (la que mira a la cabeza), en espejo para que
-    # siga apuntando hacia delante; la exterior queda de pelo.
-    fx = ox if inner_face == 'east' else ox + 4
-    for r in range(4):
-        for c in range(3):
-            px[fx + c, oy + 3 + r] = inner[r][2 - c]
-ear_region(0, 40, ear_r, 'west')   # oreja derecha (+x): cara interior = oeste
-ear_region(8, 40, ear_l, 'east')   # oreja izquierda (-x): cara interior = este
-# Párpado (2x1, mismo gris que el ojo de Minecraft) y pupila (negra)
-px[16, 40] = op[6, 8]; px[17, 40] = op[7, 8]
-px[18, 40] = (0, 0, 0, 255)
+ancho, alto, pix = textura_vaca.leer_png(base64.b64decode(d['textures'][0]['source'].split(',', 1)[1]))
+png = textura_vaca.escribir_png(*textura_vaca.editar('adulta', ancho, alto, pix))
 
 def box_faces(ox, oy, w, h, dd):
     return {
@@ -57,13 +31,15 @@ def flat_faces(u0, u1, v0=40):
     return f
 
 PIV = {
-    'right_ear':    [4, 22.5, -9.5],     # raíz: cara interior, arriba y atrás
-    'left_ear':     [-4, 22.5, -9.5],
+    'right_ear':    [4, 19, -9],         # raíz: cara interior, abajo y atrás
+    'left_ear':     [-4, 19, -9],
     'right_eyelid': [3, 22, -14.1],      # borde de arriba: escalar en Y cierra el ojo
     'left_eyelid':  [-3, 22, -14.1],
     'right_pupil':  [3.5, 20.5, -14.05], # centro de la pupila
     'left_pupil':   [-3.5, 20.5, -14.05],
 }
+# Orejas hacia los lados en reposo, con el rosa hacia delante y un poco abajo (0.27.1)
+ROT = {'right_ear': [-38.5, -66.7, 20.9], 'left_ear': [-38.5, 66.7, -20.9]}
 els = {e['name']: e for e in d['elements']}
 for n, p in PIV.items():
     e = els[n]
@@ -88,15 +64,15 @@ for c in head_node['children']:
     name = next((e['name'] for e in d['elements'] if e['uuid'] == c), None)
     if name in PIV:
         g = copy.deepcopy(head_g)
-        g['name'] = name; g['uuid'] = str(uuid.uuid4()); g['origin'] = PIV[name]; g['rotation'] = [0, 0, 0]
+        g['name'] = name; g['uuid'] = str(uuid.uuid4()); g['origin'] = PIV[name]; g['rotation'] = ROT.get(name, [0, 0, 0])
         d['groups'].append(g)
         new_children.append({'uuid': g['uuid'], 'isOpen': True, 'children': [c]})
     else:
         new_children.append(c)
 head_node['children'] = new_children
 
-buf = io.BytesIO(); im.save(buf, 'PNG')
-d['textures'][0]['source'] = 'data:image/png;base64,' + base64.b64encode(buf.getvalue()).decode()
-im.save(out_png)
+d['textures'][0]['source'] = 'data:image/png;base64,' + base64.b64encode(png).decode()
+with open(out_png, 'wb') as f:
+    f.write(png)
 json.dump(d, open(out_model, 'w'), indent='\t')
 print('ok')

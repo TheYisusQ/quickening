@@ -158,8 +158,12 @@ API ahora mismo y así no chocamos. Se mueve a la API en A4.
 
 **Decisiones:**
 
-- **Las crías siguen con el renderizador de Minecraft:** en 26.3 tienen otro modelo y otra
-  textura. Se harán aparte.
+- **Las crías tienen su propio modelo** (`cow_baby.geo.json`, el `BabyCowModel` de 26.3 con
+  orejas, párpados y pupilas), su textura compuesta (`CowTextureEdit.applyBaby`), los mismos
+  clips con los desplazamientos a la mitad (`cow_baby.animation.json`, lo escribe
+  `tools/generar_animaciones_vaca.py`) y su perfil (`ecotone/animation/cow_baby.json`:
+  zancadas a la mitad, patas de 6 px, pupila solo en vertical). `CowGeoRenderer` delega las
+  crías en un segundo renderizador con `CowAnimatable.BABY`.
 - **Cada textura se compone la primera vez que se dibuja una vaca de esa variante**
   (templada, cálida, fría o la de un paquete de recursos), y se rehace al recargar los
   recursos. No se reparte ningún píxel de Mojang.

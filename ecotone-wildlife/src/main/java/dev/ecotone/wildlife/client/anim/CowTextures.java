@@ -28,11 +28,11 @@ public final class CowTextures implements ResourceManagerReloadListener {
 
     private CowTextures() {}
 
-    /** La textura editada para la textura original {@code source}. Solo en el hilo de render. */
-    public Identifier get(Identifier source) {
+    /** La textura editada para la textura original {@code source} (de adulta o de cria). Solo en el hilo de render. */
+    public Identifier get(Identifier source, boolean baby) {
         Identifier id = composed.get(source);
         if (id == null) {
-            id = compose(source);
+            id = compose(source, baby);
             composed.put(source, id);
         }
         return id;
@@ -47,7 +47,7 @@ public final class CowTextures implements ResourceManagerReloadListener {
         composed.clear();
     }
 
-    private static Identifier compose(Identifier source) {
+    private static Identifier compose(Identifier source, boolean baby) {
         Minecraft mc = Minecraft.getInstance();
         try (InputStream in = mc.getResourceManager().open(source); NativeImage original = NativeImage.read(in)) {
             int scale = Math.max(1, original.getWidth() / 64);
@@ -56,7 +56,7 @@ public final class CowTextures implements ResourceManagerReloadListener {
             for (int y = 0; y < original.getHeight(); y++) {
                 for (int x = 0; x < original.getWidth(); x++) out.setPixel(x, y, original.getPixel(x, y));
             }
-            CowTextureEdit.apply(pixels(original), pixels(out));
+            CowTextureEdit.apply(pixels(original), pixels(out), baby);
             Identifier id = Identifier.fromNamespaceAndPath(EcotoneWildlifeMod.MOD_ID,
                     "dynamic/cow/" + source.getNamespace() + "/" + source.getPath());
             mc.getTextureManager().register(id, new DynamicTexture(id::toString, out));

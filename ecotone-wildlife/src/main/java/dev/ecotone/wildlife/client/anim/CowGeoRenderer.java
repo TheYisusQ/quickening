@@ -22,8 +22,9 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.animal.cow.Cow;
 
 /**
- * Renderizador GeckoLib de la vaca adulta, en lugar del de Minecraft. Las crias (que en 26.3 tienen
- * otro modelo y otra textura) siguen con el renderizador de Minecraft.
+ * Renderizador GeckoLib de la vaca, en lugar del de Minecraft. La adulta y la cria (que en 26.3 tiene
+ * otro modelo y otra textura) tienen cada una su modelo, sus clips y su perfil: el renderizador que
+ * se registra es el de la adulta y pasa las crias a uno propio ({@link #baby}).
  *
  * <p>Orden por fotograma: el estado del animal ({@link CreatureAnimState}) elige los clips; GeckoLib
  * los aplica; despues, en {@link #adjustModelBonesForRender} y {@link #adjustRenderPose}, se suman
@@ -31,14 +32,25 @@ import net.minecraft.world.entity.animal.cow.Cow;
  */
 public final class CowGeoRenderer extends GeoReplacedEntityRenderer<CowAnimatable, Cow, CowRenderState> {
     private final CowRenderer vanilla;
+    private final CowAnimatable anim;
+    private final boolean isBaby;
+    /** Renderizador de las crias (null en el propio de las crias). */
+    private final CowGeoRenderer baby;
     /** x, z de cada pata (pixeles del modelo), en el orden de {@link AnimProfile#legs}. */
     private float[] feet;
     private BakedGeoModel feetModel;
 
     public CowGeoRenderer(EntityRendererProvider.Context context) {
-        super(context, new CowGeoModel(), CowAnimatable.INSTANCE);
-        this.vanilla = new CowRenderer(context);
-        this.shadowRadius = 0.7f;
+        this(context, false);
+    }
+
+    private CowGeoRenderer(EntityRendererProvider.Context context, boolean isBaby) {
+        super(context, new CowGeoModel(isBaby ? "cow_baby" : "cow"), isBaby ? CowAnimatable.BABY : CowAnimatable.ADULT);
+        this.anim = isBaby ? CowAnimatable.BABY : CowAnimatable.ADULT;
+        this.isBaby = isBaby;
+        this.vanilla = isBaby ? null : new CowRenderer(context);
+        this.baby = isBaby ? null : new CowGeoRenderer(context, true);
+        this.shadowRadius = isBaby ? 0.35f : 0.7f;
     }
 
     @Override
@@ -48,8 +60,8 @@ public final class CowGeoRenderer extends GeoReplacedEntityRenderer<CowAnimatabl
 
     @Override
     public void extractRenderState(Cow entity, CowRenderState state, float partialTick) {
-        if (entity.isBaby()) {
-            vanilla.extractRenderState(entity, state, partialTick);
+        if (baby != null && entity.isBaby()) {
+            baby.extractRenderState(entity, state, partialTick);
             return;
         }
         state.variant = entity.getVariant().value();
@@ -64,7 +76,8 @@ public final class CowGeoRenderer extends GeoReplacedEntityRenderer<CowAnimatabl
 
     @Override
     public void submit(CowRenderState state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
-        if (state.isBaby || !state.hasGeckolibData(com.geckolib.constant.DataTickets.ANIMATABLE_MANAGER)) vanilla.submit(state, poseStack, collector, camera);
+        if (baby != null && state.isBaby) baby.submit(state, poseStack, collector, camera);
+        else if (vanilla != null && !state.hasGeckolibData(DataTickets.ANIMATABLE_MANAGER)) vanilla.submit(state, poseStack, collector, camera);
         else super.submit(state, poseStack, collector, camera);
     }
 
@@ -84,8 +97,9 @@ public final class CowGeoRenderer extends GeoReplacedEntityRenderer<CowAnimatabl
                 state.distanceToCameraSq, partialTick, profile, feet(profile));
         state.addGeckolibData(CowAnimatable.STATE, st);
         if (state.variant != null) {
-            Identifier source = state.variant.modelAndTexture().asset().texturePath();
-            state.addGeckolibData(CowGeoModel.TEXTURE, CowTextures.INSTANCE.get(source));
+            Identifier source = isBaby ? state.variant.babyTexture().texturePath()
+                    : state.variant.modelAndTexture().asset().texturePath();
+            state.addGeckolibData(CowGeoModel.TEXTURE, CowTextures.INSTANCE.get(source, isBaby));
         }
         if (st.triggerBase != null) manager.tryTriggerAnimation(CowAnimatable.BASE, st.triggerBase);
         if (st.triggerEars != null && st.lod != CreatureAnimState.LOD_CLIPS) manager.tryTriggerAnimation(CowAnimatable.EARS, st.triggerEars);
@@ -116,7 +130,7 @@ public final class CowGeoRenderer extends GeoReplacedEntityRenderer<CowAnimatabl
         if (st == null || st.lod != CreatureAnimState.LOD_FULL) return;
         if (st.modelPitch == 0f && st.modelRoll == 0f && st.modelDrop == 0f) return;
         PoseStack pose = info.poseStack();
-        float pivot = CowAnimatable.INSTANCE.profile().terrainPivotY / 16f;
+        float pivot = anim.profile().terrainPivotY / 16f;
         pose.translate(0f, st.modelDrop / 16f + pivot, 0f);
         pose.rotateDegrees(Axis.XP, st.modelPitch);
         pose.rotateDegrees(Axis.ZP, st.modelRoll);
@@ -128,7 +142,7 @@ public final class CowGeoRenderer extends GeoReplacedEntityRenderer<CowAnimatabl
     public void adjustModelBonesForRender(RenderPassInfo<CowRenderState> info, BoneSnapshots snapshots) {
         CreatureAnimState st = info.getGeckolibData(CowAnimatable.STATE);
         if (st == null || st.lod == CreatureAnimState.LOD_CLIPS) return;
-        AnimProfile p = CowAnimatable.INSTANCE.profile();
+        AnimProfile p = anim.profile();
         BakedGeoModel model = info.model();
 
         BoneSnapshot head = snap(model, snapshots, p.head);

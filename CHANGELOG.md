@@ -6,6 +6,8 @@ Hacen falta los tres .jar de esta versión y GeckoLib 5.5.7 o superior. Para Min
 
 **Ecotone: Wildlife**
 - **Las orejas de la vaca salen hacia los lados**, como en una vaca de verdad, con el rosa de dentro mirando hacia delante y un poco hacia abajo. Antes iban pegadas a la cabeza y el rosa no se veía. Siguen moviéndose igual: se levantan en alerta, caen al dormir, se sacuden y apuntan hacia lo que la vaca vigila.
+- **Las crías de vaca también están animadas**, con su propio modelo (el de Minecraft 26.3, más cabezón) y las mismas animaciones que la adulta: andan, pastan, se tumban, duermen, miran y se sobresaltan, con pasos y movimientos ajustados a su tamaño. Tienen orejas hacia los lados como la adulta, parpadean y mueven los ojos (las pupilas solo suben y bajan, porque el ojo de la cría es una columna de un píxel).
+- Las crías templadas, cálidas y frías usan su textura de Minecraft (o la de tu paquete de recursos), compuesta en el juego igual que la de la adulta.
 
 ## 0.27.0 (6 de diciembre de 2026)
 

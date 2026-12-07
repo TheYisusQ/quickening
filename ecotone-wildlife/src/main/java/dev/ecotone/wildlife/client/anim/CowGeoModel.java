@@ -8,17 +8,21 @@ import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
 import net.minecraft.resources.Identifier;
 
 /**
- * Modelo de la vaca: {@code geckolib/models/entity/cow.geo.json} y
- * {@code geckolib/animations/entity/cow.animation.json}. La textura es la compuesta de la variante
+ * Modelo de la vaca: {@code geckolib/models/entity/<nombre>.geo.json} y
+ * {@code geckolib/animations/entity/<nombre>.animation.json} ({@code cow} la adulta, {@code cow_baby} la cria). La textura es la compuesta de la variante
  * ({@link CowTextures}), que el renderizador deja en el estado de render.
  */
 public final class CowGeoModel extends GeoModel<CowAnimatable> {
     public static final DataTicket<Identifier> TEXTURE = DataTicket.create("ecotone_wildlife_texture", Identifier.class);
-    private static final Identifier MODEL = Identifier.fromNamespaceAndPath(EcotoneWildlifeMod.MOD_ID, "entity/cow");
+    private final Identifier model;
+
+    public CowGeoModel(String name) {
+        this.model = Identifier.fromNamespaceAndPath(EcotoneWildlifeMod.MOD_ID, "entity/" + name);
+    }
 
     @Override
     public Identifier getModelResource(GeoRenderState renderState) {
-        return MODEL;
+        return model;
     }
 
     @Override
@@ -28,6 +32,6 @@ public final class CowGeoModel extends GeoModel<CowAnimatable> {
 
     @Override
     public Identifier getAnimationResource(CowAnimatable animatable) {
-        return MODEL;
+        return model;
     }
 }

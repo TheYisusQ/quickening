@@ -18,6 +18,7 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 @Mod(value = EcotoneWildlifeMod.MOD_ID, dist = Dist.CLIENT)
 public final class WildlifeClient {
     private static final Identifier COW_PROFILE = id("ecotone/animation/cow.json");
+    private static final Identifier COW_BABY_PROFILE = id("ecotone/animation/cow_baby.json");
 
     public WildlifeClient(IEventBus modBus) {
         modBus.addListener(WildlifeClient::renderers);
@@ -30,8 +31,10 @@ public final class WildlifeClient {
 
     private static void reloadListeners(AddClientReloadListenersEvent event) {
         event.addListener(id("cow_textures"), CowTextures.INSTANCE);
-        event.addListener(id("animation_profiles"), (ResourceManagerReloadListener) manager ->
-                CowAnimatable.INSTANCE.setProfile(AnimProfile.load(manager, COW_PROFILE)));
+        event.addListener(id("animation_profiles"), (ResourceManagerReloadListener) manager -> {
+            CowAnimatable.ADULT.setProfile(AnimProfile.load(manager, COW_PROFILE));
+            CowAnimatable.BABY.setProfile(AnimProfile.load(manager, COW_BABY_PROFILE));
+        });
     }
 
     private static Identifier id(String path) {

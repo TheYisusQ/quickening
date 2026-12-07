@@ -15,14 +15,14 @@ import java.util.Map;
 
 /**
  * Lo que GeckoLib anima en lugar de la vaca de Minecraft (la entidad sigue siendo la de siempre y
- * su IA la de Ecotone). Es una sola instancia para todas las vacas; el estado de cada una va en su
- * {@link CreatureAnimState}.
+ * su IA la de Ecotone). Hay una instancia para todas las vacas adultas y otra para las crias (cada
+ * una con su modelo y su perfil); el estado de cada vaca va en su {@link CreatureAnimState}.
  *
  * <p>Capas: "base" (locomocion o accion, con respingo y sacudida como disparos), "mouth" (rumiar,
  * aditiva) y "ears" (mover una oreja, aditiva). Lo procedural va despues, en el renderizador.
  */
 public final class CowAnimatable implements GeoReplacedEntity {
-    public static final CowAnimatable INSTANCE = new CowAnimatable();
+    public static final CowAnimatable ADULT = new CowAnimatable(), BABY = new CowAnimatable();
     public static final DataTicket<CreatureAnimState> STATE = DataTicket.create("ecotone_wildlife_anim_state", CreatureAnimState.class);
 
     public static final String BASE = "base", MOUTH = "mouth", EARS = "ears";

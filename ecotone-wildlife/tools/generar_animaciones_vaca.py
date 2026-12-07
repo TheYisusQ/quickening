@@ -2,6 +2,8 @@
 
 Uso: python ecotone-wildlife/tools/generar_animaciones_vaca.py
 Salida: ecotone-wildlife/src/main/resources/assets/ecotone_wildlife/geckolib/animations/entity/cow.animation.json
+y cow_baby.animation.json (la cria: los mismos clips con las posiciones a escala de su tamano,
+ESCALA_CRIA; los angulos no cambian).
 
 Los ciclos de las patas se muestrean de una funcion (apoyo lento y vuelo rapido con la pata
 levantada); el resto son poses clave escritas a mano.
@@ -19,6 +21,10 @@ import os
 
 OUT = os.path.join(os.path.dirname(__file__), '..', 'src', 'main', 'resources', 'assets', 'ecotone_wildlife',
                    'geckolib', 'animations', 'entity', 'cow.animation.json')
+
+OUT_CRIA = OUT.replace('cow.animation.json', 'cow_baby.animation.json')
+# Patas de la cria: 6 pixeles (la adulta 12)
+ESCALA_CRIA = 0.5
 
 LEGS = ['right_front_leg', 'left_front_leg', 'right_hind_leg', 'left_hind_leg']
 ALL_ROOT = ['head', 'body'] + LEGS
@@ -253,12 +259,32 @@ def main():
         anims[name] = {'loop': False, 'animation_length': 0.4, 'bones': {bone: {'rotation': channel(
             [(0, [0, 0, 0]), (0.07, [-10, 0, 38 * sign]), (0.16, [4, 0, -8 * sign]), (0.26, [0, 0, 6 * sign]), (0.4, [0, 0, 0])])}}}
 
+    escribir(OUT, anims)
+    escribir(OUT_CRIA, escalar(anims, ESCALA_CRIA))
+    print('ok:', ', '.join(anims))
+
+
+def escalar(anims, k):
+    """Copia de los clips con todas las posiciones multiplicadas por k."""
+    out = json.loads(json.dumps(anims))
+    for a in out.values():
+        for canales in a['bones'].values():
+            pos = canales.get('position')
+            if pos is None:
+                continue
+            if isinstance(pos, list):
+                canales['position'] = [r(v * k) for v in pos]
+            else:
+                canales['position'] = {t: [r(v * k) for v in xyz] for t, xyz in pos.items()}
+    return out
+
+
+def escribir(ruta, anims):
     data = {'format_version': '1.8.0', 'animations': anims}
-    os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    with open(OUT, 'w', encoding='utf-8', newline='\n') as f:
+    os.makedirs(os.path.dirname(ruta), exist_ok=True)
+    with open(ruta, 'w', encoding='utf-8', newline='\n') as f:
         json.dump(data, f, indent=1)
         f.write('\n')
-    print('ok:', ', '.join(anims))
 
 
 if __name__ == '__main__':

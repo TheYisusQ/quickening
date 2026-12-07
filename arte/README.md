@@ -36,9 +36,23 @@ tipo *Entity*, formato 5.0, box UV, modid `ecotone_wildlife`), con el paso de Ja
 Blockbench X → −X, Y → 24 − Y y los huesos con los nombres de Minecraft: `head` (con
 cuernos y hocico), `body`, `right_front_leg`, `left_front_leg`, `right_hind_leg`,
 `left_hind_leg`. Sin animaciones. La textura `vaca_cria.png` es la de la cría templada
-(`textures/entity/cow/cow_temperate_baby.png`) y va también dentro del .bbmodel.
-`herramientas/vaca_cria_bbmodel.py` genera el .bbmodel desde la textura, y `vista_previa.png`
-es una imagen de comprobación hecha con `VistaPrevia.java`.
+(`textures/entity/cow/cow_temperate_baby.png`) con los mismos cambios que la adulta, y va
+también dentro del .bbmodel. `herramientas/vaca_cria_bbmodel.py` genera el .bbmodel desde la
+textura, y `vista_previa.png` es una imagen de comprobación hecha con `VistaPrevia.java`.
+
+Piezas nuevas, como en la adulta, en huesos hijos de `head`: `right_ear`/`left_ear` (caja
+1x2x2 sobre la oreja pintada, con la misma rotación de reposo que la adulta),
+`right_eyelid`/`left_eyelid` (el ojo de la cría dobla la esquina de la cabeza, así que el
+párpado es un cubo en la esquina, con pivote en el borde de arriba) y
+`right_pupil`/`left_pupil` (1x1, pivote en el centro). Cambios de textura: ojos en blanco
+(columna de delante y píxel de arriba del lado), orejas pintadas convertidas en pelo, orejas
+en box UV en (0,40) y (8,40) con el dibujo en la cara interior, párpado en (16,40)-(17,40) y
+pupila en (18,40).
+
+`herramientas/textura_vaca.py` hace los cambios de textura de la adulta y de la cría (solo con
+la biblioteca estándar de Python, sin Pillow) y es lo que usan `vaca_ojos_orejas.py` y
+`vaca_cria_bbmodel.py`. Son los mismos que hace el mod en el juego (`CowTextureEdit.java`);
+si se cambia uno hay que cambiar el otro (las pruebas lo comprueban).
 
 **Licencia:** `vaca_cria.png` y el modelo de partida son de Mojang/Minecraft. Están aquí como
 referencia en este repo privado y **no se reparten** dentro del mod.
