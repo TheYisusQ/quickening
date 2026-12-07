@@ -1,5 +1,19 @@
 # Cambios de Ecotone
 
+## 0.27.2 (7 de diciembre de 2026)
+
+Hacen falta los tres .jar de esta versión y GeckoLib 5.5.7 o superior. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.
+
+**Ecotone: Wildlife**
+- **Las crías de vaca son torpes**, más cuanto más pequeñas: una recién nacida es muy torpe y, al ir creciendo, se mueve casi como la adulta.
+  - Andan con las patas abiertas, a pasos irregulares y tambaleándose, y de vez en cuando tropiezan: se les dobla una pata y se hunden un momento.
+  - Al correr van dando botes y a veces brincan con una coz.
+  - Al girar paradas se pasan del ángulo y corrigen, con pasitos más cortos.
+  - La cabeza se pasa un poco al mirar y vuelve, y cambian de sitio la vista más a menudo (son curiosas).
+  - Se tumban de golpe. Al levantarse a veces fallan el primer intento, vuelven a caer y lo intentan otra vez; luego les tiemblan un poco las patas.
+  - En cuestas se ladean de más y corrigen.
+- El servidor envía la edad de cada cría solo unas pocas veces mientras crece.
+
 ## 0.27.1 (6 de diciembre de 2026)
 
 Hacen falta los tres .jar de esta versión y GeckoLib 5.5.7 o superior. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.

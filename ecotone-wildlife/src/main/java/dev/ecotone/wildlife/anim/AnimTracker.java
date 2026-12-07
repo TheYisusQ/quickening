@@ -7,6 +7,7 @@ import dev.ecotone.api.perception.StimulusKinds;
 import dev.ecotone.api.world.EcotoneWorld;
 import dev.ecotone.wildlife.EcotoneWildlifeMod;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
@@ -101,6 +102,13 @@ public final class AnimTracker {
             if (seen != null && seen != mob) lookEntity = seen.getId();
             else lookPos = BlockPos.containing(target.x(), target.y(), target.z()).asLong();
         }
-        return new AnimSync(action.code(), (byte) alert, (byte) flags, lookEntity, lookPos);
+        return new AnimSync(action.code(), (byte) alert, (byte) flags, lookEntity, lookPos, growth(mob));
+    }
+
+    /** Edad de una cria en saltos de 0 a GROWN (de -24000 ticks al nacer hasta 0, cuando crece). */
+    static byte growth(Mob mob) {
+        if (!(mob instanceof AgeableMob ageable) || !ageable.isBaby()) return AnimSync.GROWN;
+        int age = Math.max(ageable.getAge(), AgeableMob.BABY_START_AGE);
+        return (byte) Math.min(AnimSync.GROWN - 1, (long) (age - AgeableMob.BABY_START_AGE) * AnimSync.GROWN / -AgeableMob.BABY_START_AGE);
     }
 }

@@ -77,6 +77,29 @@ public final class AnimProfile {
             new Gait("trot", 3.2f, 4.6f, 1.9f, 0.7f),
             new Gait("gallop", 4.6f, 99f, 3.3f, 0.55f)));
     public float gaitHysteresis = 0.3f;
+    /**
+     * Torpeza de las crias (0 = como la adulta). amount es la de una recien nacida y grown la de
+     * una a punto de crecer; entre medias baja con la edad. El resto escala con ella.
+     */
+    public float clumsy = 0, clumsyGrown = 0;
+    /** Postura: patas abiertas hacia fuera (grados). */
+    public float clumsySplay = 4;
+    /** Pasos irregulares: ruido en el ritmo (fraccion), en la zancada de cada pata (fraccion) y en su altura (pixeles). */
+    public float clumsyRhythm = 0.2f, clumsyStride = 0.3f, clumsyLift = 0.5f;
+    /** Tambaleo lateral al andar y de pie (grados). */
+    public float clumsyWobble = 4, clumsyWobbleIdle = 1;
+    /** Tropezones al andar: cada min-max s; bajada del cuerpo (px), cabeceo (grados) y lo que se dobla la pata (grados). */
+    public float stumbleMin = 4, stumbleMax = 12, stumbleDrop = 1.2f, stumblePitch = 8, stumbleKnee = 30;
+    /** Carrera: botes (px) en trote y galope; cabriolas cada min-max s, con salto (px), cabeceo y coz (grados). */
+    public float clumsyHop = 1.2f, caperMin = 2.5f, caperMax = 7, caperJump = 2.5f, caperPitch = 14, caperKick = 40;
+    /** Giros: se pasa del angulo (grados) y luego corrige; los pasos son mas cortos y rapidos (fraccion). */
+    public float clumsyOvershoot = 20, clumsyQuickSteps = 0.35f;
+    /** Mirada: lo que se afloja el muelle de la cabeza y se acortan las fijaciones (fracciones). */
+    public float clumsyLookLoose = 0.55f, clumsyHoldShort = 0.5f;
+    /** Tumbarse de golpe (velocidad extra del clip) y probabilidad de fallar el primer intento de levantarse. */
+    public float clumsyLieRate = 1.6f, clumsyGetUpFail = 0.7f;
+    /** Patas temblando al quedarse de pie (s y grados) y equilibrio: lo que se pasa al ladearse (fraccion). */
+    public float clumsyShakyTime = 1.6f, clumsyShaky = 3, clumsyBalance = 0.5f;
     public final Map<String, String> clips = new HashMap<>();
 
     public String clip(String role) {
@@ -211,6 +234,37 @@ public final class AnimProfile {
             gaits = list;
         }
         gaitHysteresis = f(o, "gait_hysteresis", gaitHysteresis);
+        JsonObject cl = obj(o, "clumsy");
+        if (cl != null) {
+            clumsy = f(cl, "amount", clumsy);
+            clumsyGrown = f(cl, "grown", clumsyGrown);
+            clumsySplay = f(cl, "splay", clumsySplay);
+            clumsyRhythm = f(cl, "rhythm", clumsyRhythm);
+            clumsyStride = f(cl, "stride_noise", clumsyStride);
+            clumsyLift = f(cl, "lift_noise", clumsyLift);
+            clumsyWobble = f(cl, "wobble", clumsyWobble);
+            clumsyWobbleIdle = f(cl, "wobble_idle", clumsyWobbleIdle);
+            stumbleMin = f(cl, "stumble_min", stumbleMin);
+            stumbleMax = f(cl, "stumble_max", stumbleMax);
+            stumbleDrop = f(cl, "stumble_drop", stumbleDrop);
+            stumblePitch = f(cl, "stumble_pitch", stumblePitch);
+            stumbleKnee = f(cl, "stumble_knee", stumbleKnee);
+            clumsyHop = f(cl, "hop", clumsyHop);
+            caperMin = f(cl, "caper_min", caperMin);
+            caperMax = f(cl, "caper_max", caperMax);
+            caperJump = f(cl, "caper_jump", caperJump);
+            caperPitch = f(cl, "caper_pitch", caperPitch);
+            caperKick = f(cl, "caper_kick", caperKick);
+            clumsyOvershoot = f(cl, "turn_overshoot", clumsyOvershoot);
+            clumsyQuickSteps = f(cl, "quick_steps", clumsyQuickSteps);
+            clumsyLookLoose = f(cl, "look_loose", clumsyLookLoose);
+            clumsyHoldShort = f(cl, "hold_short", clumsyHoldShort);
+            clumsyLieRate = f(cl, "lie_rate", clumsyLieRate);
+            clumsyGetUpFail = f(cl, "get_up_fail", clumsyGetUpFail);
+            clumsyShakyTime = f(cl, "shaky_time", clumsyShakyTime);
+            clumsyShaky = f(cl, "shaky", clumsyShaky);
+            clumsyBalance = f(cl, "balance", clumsyBalance);
+        }
         JsonObject c = obj(o, "clips");
         if (c != null) {
             for (var en : c.entrySet()) clips.put(en.getKey(), en.getValue().getAsString());

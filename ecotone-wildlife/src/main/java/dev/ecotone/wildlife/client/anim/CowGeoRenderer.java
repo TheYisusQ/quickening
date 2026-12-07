@@ -191,10 +191,14 @@ public final class CowGeoRenderer extends GeoReplacedEntityRenderer<CowAnimatabl
         for (int i = 0; i < 4 && i < p.legs.length; i++) {
             BoneSnapshot leg = snap(model, snapshots, p.legs[i]);
             if (leg == null) continue;
-            // Zancada mas larga por fuera al girar en marcha
-            if (st.strideScale[i] != 1f) leg.setRotX(leg.getRotX() * st.strideScale[i]);
-            // Paso de giro: el pie se va de lado girando la pata desde la cadera (Z+ lo lleva a la derecha)
-            if (st.footShift[i] != 0f) leg.setRotZ(leg.getRotZ() + (float) Math.atan2(st.footShift[i], p.legLength));
+            // Zancada mas larga por fuera al girar en marcha (y, en las crias, irregular)
+            float stride = st.strideScale[i] * st.strideJitter[i];
+            if (stride != 1f || st.legSwing[i] != 0f) leg.setRotX(leg.getRotX() * stride + st.legSwing[i]);
+            // Paso de giro: el pie se va de lado girando la pata desde la cadera (Z+ lo lleva a la derecha);
+            // las crias, ademas, abren las patas
+            float side = st.legSplay[i];
+            if (st.footShift[i] != 0f) side += (float) Math.atan2(st.footShift[i], p.legLength);
+            if (side != 0f) leg.setRotZ(leg.getRotZ() + side);
             float up = st.legOffset[i] + st.footLift[i];
             if (up != 0f) leg.setTranslateY(leg.getTranslateY() + up);
         }

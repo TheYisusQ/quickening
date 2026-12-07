@@ -25,7 +25,8 @@ public final class CreatureAnimState {
     /** Niveles de detalle segun la distancia a la camara. */
     public static final int LOD_FULL = 0, LOD_MEDIUM = 1, LOD_CLIPS = 2;
 
-    private enum Lying { STAND, DOWN, LIE, UP }
+    /** RETRY: la cria ha fallado al levantarse y se ha dejado caer otra vez. */
+    private enum Lying { STAND, DOWN, LIE, UP, RETRY }
 
     private final RandomSource random = RandomSource.create();
 
@@ -65,9 +66,11 @@ public final class CreatureAnimState {
     public final float[] footShift = new float[4], footLift = new float[4];
     /** Escala de la zancada de cada pata al girar en marcha (la de fuera, mas larga). */
     public final float[] strideScale = {1f, 1f, 1f, 1f};
+    /** Torpeza (crias): ruido en la zancada de cada pata, y giro extra de cada pata hacia delante (X) y hacia fuera (Z), en radianes. */
+    public final float[] strideJitter = {1f, 1f, 1f, 1f}, legSwing = new float[4], legSplay = new float[4];
 
     // --- Estado interno -------------------------------------------------------------------------
-    private float lastTime = Float.NaN;
+    private float lastTime = Float.NaN, lastDt;
     private float speed, accel, yawRate, exertion;
     private float prevSpeed;
     private final Spring lookYaw = new Spring(), lookPitch = new Spring();
@@ -98,6 +101,15 @@ public final class CreatureAnimState {
     private final float[] swingFrom = new float[4];
     // Fijaciones de la mirada (grados del mundo)
     private float filtYaw = Float.NaN, filtPitch, fixYaw, fixPitch, holdTimer;
+    // Torpeza de las crias (0 = adulta)
+    private float clumsy, stepT = 0.36f;
+    private final float seed = RandomSource.create().nextFloat() * 100f;
+    private float gaitPhase, walkWeight, standWeight = 1f;
+    private float stumbleTimer = 3f, caperTimer = 2f, shakyTimer, caperSide = 1f;
+    private int stumbleLeg;
+    private final Spring stumble = new Spring(), caper = new Spring(), thud = new Spring();
+    private boolean getUpFails;
+    private float pivotOvershoot, overSign;
 
     /**
      * @param feet posiciones de las 4 patas en el modelo (x, z en pixeles, convenio interno), en el
@@ -108,6 +120,7 @@ public final class CreatureAnimState {
         float time = (entity.tickCount + partialTick) / 20f;
         float dt = Float.isNaN(lastTime) ? 0f : Mth.clamp(time - lastTime, 0f, 0.25f);
         lastTime = time;
+        lastDt = dt;
         triggerBase = null;
         triggerEars = null;
 
@@ -127,7 +140,10 @@ public final class CreatureAnimState {
 
         AnimAction action = sync.actionKind();
         boolean sleeping = sync.has(AnimSync.SLEEPING);
-        updateLying(sync.has(AnimSync.LYING), dt);
+        // Torpeza: mucha al nacer, casi nada al crecer.
+        clumsy = p.clumsy > 0f ? Mth.lerp(sync.youth(), p.clumsyGrown, p.clumsy) : 0f;
+        stepT = p.stepTime * (1f - p.clumsyQuickSteps * clumsy);
+        updateLying(sync.has(AnimSync.LYING), dt, p);
         chooseBase(action, sync, p);
         oneShots(entity, sync);
         turnBody(bodyRot, p, dt);
@@ -148,6 +164,7 @@ public final class CreatureAnimState {
             terrain(entity, renderBody, p, dt, feet);
             steps(p, dt, feet);
             lean(p, dt);
+            if (clumsy > 0f) clumsy(p, dt, time);
             breathPhase = (breathPhase + dt * Mth.lerp(exertion, p.breathRest, p.breathRun)) % 1f;
             breath = p.breathAmount * (1f + exertion) * Mth.sin(breathPhase * Mth.TWO_PI);
             if (entity.hurtTime > lastHurtTime) flinchSpring.kick(9f);
@@ -158,7 +175,11 @@ public final class CreatureAnimState {
             terrainPitch.snap(0f); terrainRoll.snap(0f); terrainDrop.snap(0f); leanRoll.snap(0f); leanPitch.snap(0f);
             for (Spring s : legs) s.snap(0f);
             flinchSpring.snap(0f);
-            for (int i = 0; i < 4; i++) { footShift[i] = 0f; footLift[i] = 0f; strideScale[i] = 1f; }
+            for (int i = 0; i < 4; i++) {
+                footShift[i] = 0f; footLift[i] = 0f; strideScale[i] = 1f;
+                strideJitter[i] = 1f; legSwing[i] = 0f; legSplay[i] = 0f;
+            }
+            stumble.snap(0f); caper.snap(0f); thud.snap(0f);
             stepClock = 0f;
             stepHalf = -1;
         }
@@ -167,25 +188,52 @@ public final class CreatureAnimState {
 
     // --- Capa base ------------------------------------------------------------------------------
 
-    private void updateLying(boolean wantLie, float dt) {
+    private void updateLying(boolean wantLie, float dt, AnimProfile p) {
         lyingTimer -= dt;
         switch (lying) {
-            case STAND -> { if (wantLie && speed < 0.4f) { lying = Lying.DOWN; lyingTimer = 2.0f; } }
+            // La cria se deja caer de golpe (el clip mas rapido) y da un golpe al llegar al suelo.
+            case STAND -> { if (wantLie && speed < 0.4f) { lying = Lying.DOWN; lyingTimer = 2.0f / lieRate(p); } }
             case DOWN -> {
-                if (!wantLie) { lying = Lying.UP; lyingTimer = 1.6f; }
-                else if (lyingTimer <= 0f) lying = Lying.LIE;
+                if (!wantLie) standUp(p);
+                else if (lyingTimer <= 0f) { lying = Lying.LIE; if (clumsy > 0f) thud.kick(-14f * clumsy); }
             }
-            case LIE -> { if (!wantLie || speed > 0.8f) { lying = Lying.UP; lyingTimer = 1.6f; } }
-            case UP -> { if (lyingTimer <= 0f) lying = Lying.STAND; }
+            case LIE -> { if (!wantLie || speed > 0.8f) standUp(p); }
+            case UP -> {
+                // Primer intento fallido: a mitad de levantarse se vuelve a caer.
+                if (getUpFails && lyingTimer <= 0.85f) {
+                    getUpFails = false;
+                    lying = Lying.RETRY;
+                    lyingTimer = 0.6f + random.nextFloat() * 0.5f;
+                    thud.kick(-10f * clumsy);
+                } else if (lyingTimer <= 0f) {
+                    lying = Lying.STAND;
+                    shakyTimer = p.clumsyShakyTime * clumsy;
+                }
+            }
+            case RETRY -> {
+                if (wantLie && speed < 0.4f) lying = Lying.LIE;
+                else if (lyingTimer <= 0f) { lying = Lying.UP; lyingTimer = 1.6f; }
+            }
         }
+    }
+
+    private void standUp(AnimProfile p) {
+        lying = Lying.UP;
+        lyingTimer = 1.6f;
+        getUpFails = clumsy > 0f && random.nextFloat() < p.clumsyGetUpFail * clumsy;
+    }
+
+    private float lieRate(AnimProfile p) {
+        return 1f + p.clumsyLieRate * clumsy;
     }
 
     private void chooseBase(AnimAction action, AnimSync sync, AnimProfile p) {
         baseRate = 1f;
         chewing = false;
         switch (lying) {
-            case DOWN -> { baseRole = "lie_down"; return; }
+            case DOWN -> { baseRole = "lie_down"; baseRate = lieRate(p); return; }
             case UP -> { baseRole = "get_up"; return; }
+            case RETRY -> { baseRole = "lie"; return; }
             case LIE -> {
                 boolean asleep = sync.has(AnimSync.SLEEPING);
                 baseRole = asleep ? "sleep" : "lie";
@@ -201,6 +249,9 @@ public final class CreatureAnimState {
             baseRole = gt.clip();
             // Un ciclo del clip (length segundos) avanza stride bloques: velocidad = v * length / stride
             baseRate = Mth.clamp(speed / gt.stride() * gt.length(), 0.35f, 3f);
+            // Cria: ritmo irregular
+            if (clumsy > 0f) baseRate *= 1f + clumsy * p.clumsyRhythm * noise(lastTime * 1.7f, 0);
+            gaitPhase = (gaitPhase + lastDt * baseRate / Math.max(0.05f, gt.length())) % 1f;
             return;
         }
         if (sync.has(AnimSync.EATING) && action == AnimAction.DRINK) baseRole = "drink";
@@ -286,11 +337,13 @@ public final class CreatureAnimState {
         float yawClamped = Mth.clamp(yaw, -p.lookMaxYaw, p.lookMaxYaw);
         float pitchClamped = Mth.clamp(pitch, -p.lookMaxPitchUp, p.lookMaxPitchDown);
         float yawWeight = 1f, pitchWeight = 1f;
-        if (sleeping || lying == Lying.DOWN || lying == Lying.UP) yawWeight = pitchWeight = 0f;
+        if (sleeping || lying == Lying.DOWN || lying == Lying.UP || lying == Lying.RETRY) yawWeight = pitchWeight = 0f;
         else if (lying == Lying.LIE) pitchWeight = 0.3f;
         else if (sync.has(AnimSync.EATING)) { yawWeight = 0.25f; pitchWeight = 0f; }
-        float sy = lookYaw.update(yawClamped * yawWeight, p.lookStiffness, p.lookDamping, dt);
-        float sp = lookPitch.update(pitchClamped * pitchWeight, p.lookStiffness, p.lookDamping, dt);
+        // La cria tiene el muelle mas suelto: la cabeza se pasa un poco y vuelve.
+        float damping = p.lookDamping * (1f - p.clumsyLookLoose * clumsy);
+        float sy = lookYaw.update(yawClamped * yawWeight, p.lookStiffness, damping, dt);
+        float sp = lookPitch.update(pitchClamped * pitchWeight, p.lookStiffness, damping, dt);
         headYaw = -sy * Mth.DEG_TO_RAD;
         headPitch = -sp * Mth.DEG_TO_RAD;
 
@@ -336,7 +389,8 @@ public final class CreatureAnimState {
         if (sync.alert() >= 2 || (target != null && sync.alert() > 0)) hold *= p.lookAlertHold;
         // En marcha mira por donde va: fijaciones cortas.
         if (gait >= 0) hold *= 0.3f;
-        return hold;
+        // La cria es curiosa: cambia antes de sitio.
+        return hold * (1f - p.clumsyHoldShort * clumsy);
     }
 
     // --- Giro del cuerpo ------------------------------------------------------------------------
@@ -376,17 +430,26 @@ public final class CreatureAnimState {
                     pivoting = true;
                     pivotToGaze = !far;
                     reachTimer = 0f;
+                    // La cria se pasa del angulo y luego corrige.
+                    pivotOvershoot = clumsy * p.clumsyOvershoot * (0.5f + 0.5f * random.nextFloat());
+                    overSign = 0f;
                 }
             }
             if (pivoting) {
                 if (pivotToGaze && !Float.isNaN(filtYaw)) pivotGoal = filtYaw;
                 else pivotGoal = bodyRot;
                 diff = Mth.wrapDegrees(pivotGoal - renderBody);
-                if (Math.abs(diff) < 1.5f) pivoting = false;
+                if (pivotOvershoot > 0f) {
+                    if (overSign == 0f) overSign = Math.signum(diff);
+                    float over = Mth.wrapDegrees(pivotGoal + overSign * pivotOvershoot - renderBody);
+                    if (Math.abs(over) < 1.5f || Math.signum(over) != overSign) pivotOvershoot = 0f;
+                    else diff = over;
+                }
+                if (Math.abs(diff) < 1.5f && pivotOvershoot == 0f) pivoting = false;
             }
             if (pivoting) {
                 // Empuje con forma de campana en cada medio ciclo de pasos (media 1).
-                float u = (stepClock / p.stepTime) % 1f;
+                float u = (stepClock / stepT) % 1f;
                 float pulse = lod == LOD_FULL ? 2f * Mth.square(Mth.sin(Mth.PI * u)) : 1f;
                 step = Math.min(Math.abs(diff), p.turnRate * p.pivotRate * pulse * dt);
             } else step = 0f;
@@ -434,8 +497,8 @@ public final class CreatureAnimState {
             return;
         }
         stepClock += dt;
-        int half = (int) (stepClock / p.stepTime);
-        float u = (stepClock / p.stepTime) - half;
+        int half = (int) (stepClock / stepT);
+        float u = (stepClock / stepT) - half;
         boolean firstPair = (half & 1) == 0;
         if (half != stepHalf) {
             stepHalf = half;
@@ -444,7 +507,7 @@ public final class CreatureAnimState {
         float dTheta = bodyDelta * Mth.DEG_TO_RAD;
         float dir = Math.signum(bodyRate);
         // Lo que gira el cuerpo en medio ciclo de pasos (radianes), para adelantar el pie que se mueve.
-        float perStep = pivoting ? p.turnRate * p.pivotRate * p.stepTime * Mth.DEG_TO_RAD : 0f;
+        float perStep = pivoting ? p.turnRate * p.pivotRate * stepT * Mth.DEG_TO_RAD : 0f;
         for (int i = 0; i < 4; i++) {
             float z = feet[i * 2 + 1];
             boolean swinging = firstPair ? (i == 0 || i == 3) : (i == 1 || i == 2);
@@ -527,8 +590,10 @@ public final class CreatureAnimState {
         float rollT = Mth.clamp((float) Math.atan2(right - left, width) * Mth.RAD_TO_DEG, -p.terrainMaxRoll, p.terrainMaxRoll);
         float mean = (front + hind) / 2f;
         float dropT = Mth.clamp(mean * 16f, -p.legDown, 0f);
-        float tp = terrainPitch.update(pitchT, p.terrainStiffness, p.terrainDamping, dt);
-        float tr = terrainRoll.update(rollT, p.terrainStiffness, p.terrainDamping, dt);
+        // La cria se ladea de mas y corrige (muelle menos amortiguado).
+        float tDamp = p.terrainDamping * (1f - p.clumsyBalance * clumsy);
+        float tp = terrainPitch.update(pitchT, p.terrainStiffness, tDamp, dt);
+        float tr = terrainRoll.update(rollT, p.terrainStiffness, tDamp, dt);
         modelDrop = terrainDrop.update(dropT, p.terrainStiffness, p.terrainDamping, dt);
         modelPitch = tp;
         modelRoll = tr;
@@ -567,8 +632,99 @@ public final class CreatureAnimState {
             rollT = Mth.clamp(rollT, -p.leanMaxRoll, p.leanMaxRoll);
         }
         float pitchT = lying == Lying.STAND ? Mth.clamp(p.leanAccel * accel, -p.leanMaxPitch, p.leanMaxPitch) : 0f;
-        modelRoll += leanRoll.update(rollT, p.leanStiffness, p.leanDamping, dt);
-        modelPitch += leanPitch.update(pitchT, p.leanStiffness, p.leanDamping, dt);
+        float lDamp = p.leanDamping * (1f - p.clumsyBalance * clumsy);
+        modelRoll += leanRoll.update(rollT, p.leanStiffness, lDamp, dt);
+        modelPitch += leanPitch.update(pitchT, p.leanStiffness, lDamp, dt);
+    }
+
+    // --- Torpeza de las crias ---------------------------------------------------------------------
+
+    /**
+     * Encima de todo lo demas: patas abiertas, pasos irregulares, tambaleo, tropezones, botes y
+     * cabriolas al correr, golpe al tumbarse y patas temblando al levantarse. Todo escala con la
+     * torpeza (que baja con la edad); con 0 no se llama.
+     */
+    private void clumsy(AnimProfile p, float dt, float t) {
+        float c = clumsy;
+        float k = 1f - (float) Math.exp(-dt * 6f);
+        boolean standing = lying == Lying.STAND;
+        walkWeight += ((standing && gait >= 0 ? 1f : 0f) - walkWeight) * k;
+        standWeight += ((standing ? 1f : 0f) - standWeight) * k;
+        boolean running = standing && gait >= 1;
+
+        // Patas abiertas y pasos irregulares (zancada y altura de cada pata)
+        float splay = c * p.clumsySplay * Mth.DEG_TO_RAD * standWeight;
+        for (int i = 0; i < 4; i++) {
+            float side = (i == 0 || i == 2) ? 1f : -1f;
+            legSplay[i] = side * splay;
+            legSwing[i] = 0f;
+            strideJitter[i] = 1f + c * walkWeight * p.clumsyStride * noise(t * 1.3f, i + 1);
+            legOffset[i] += c * walkWeight * p.clumsyLift * Math.max(0f, noise(t * 2.1f, i + 5));
+        }
+
+        // Tambaleo: al paso del andar, y muy poco de pie
+        float wob = walkWeight * p.clumsyWobble * Mth.sin(gaitPhase * Mth.TWO_PI) * (0.75f + 0.25f * noise(t * 0.9f, 9))
+                + (1f - walkWeight) * standWeight * p.clumsyWobbleIdle * noise(t * 0.6f, 10);
+        modelRoll += c * wob;
+
+        // Tropezones al andar: una pata de delante se dobla, el cuerpo se hunde y se recupera
+        if (standing && gait == 0) {
+            stumbleTimer -= dt;
+            if (stumbleTimer <= 0f) {
+                stumbleTimer = Mth.lerp(random.nextFloat(), p.stumbleMin, p.stumbleMax);
+                if (random.nextFloat() < c) {
+                    stumbleLeg = random.nextInt(2);
+                    stumble.kick(-13f);
+                }
+            }
+        }
+        float s = stumble.update(0f, 160f, 10f, dt);
+        if (s != 0f) {
+            modelDrop += s * p.stumbleDrop;
+            modelPitch += s * p.stumblePitch;
+            headPitch += s * 0.5f * p.stumblePitch * Mth.DEG_TO_RAD;
+            legSwing[stumbleLeg] += s * p.stumbleKnee * Mth.DEG_TO_RAD;
+            legOffset[stumbleLeg] -= s * p.stumbleDrop;
+        }
+
+        // Al correr: botes y, de vez en cuando, una cabriola (salto con coz)
+        if (running) {
+            modelDrop += c * p.clumsyHop * Math.abs(Mth.sin(gaitPhase * Mth.TWO_PI));
+            caperTimer -= dt;
+            if (caperTimer <= 0f) {
+                caperTimer = Mth.lerp(random.nextFloat(), p.caperMin, p.caperMax);
+                if (random.nextFloat() < c) {
+                    caper.kick(9f);
+                    caperSide = random.nextBoolean() ? 1f : -1f;
+                }
+            }
+        }
+        float q = Math.max(0f, caper.update(0f, 80f, 9f, dt));
+        if (q > 0f) {
+            modelDrop += q * p.caperJump;
+            modelPitch -= q * p.caperPitch;
+            modelRoll += q * 0.5f * p.caperPitch * caperSide;
+            legSwing[2] -= q * p.caperKick * Mth.DEG_TO_RAD;
+            legSwing[3] -= q * p.caperKick * Mth.DEG_TO_RAD;
+            headPitch += q * 0.4f * p.caperPitch * Mth.DEG_TO_RAD;
+        }
+
+        // Golpe al dejarse caer
+        modelDrop += thud.update(0f, 220f, 16f, dt);
+
+        // Patas temblando al quedarse de pie
+        if (shakyTimer > 0f) {
+            shakyTimer -= dt;
+            float amp = p.clumsyShaky * Mth.DEG_TO_RAD * Math.min(1f, shakyTimer / 0.6f);
+            for (int i = 0; i < 4; i++) legSplay[i] += amp * Mth.sin(t * 55f + i * 1.7f);
+            modelRoll += amp * Mth.RAD_TO_DEG * 0.3f * Mth.sin(t * 43f);
+        }
+    }
+
+    /** Ruido suave entre -1 y 1, distinto para cada animal y canal. */
+    private float noise(float t, int channel) {
+        float a = seed + channel * 1.731f;
+        return (Mth.sin(t * 1.9f + a) + 0.6f * Mth.sin(t * 3.7f + a * 2.3f) + 0.3f * Mth.sin(t * 7.3f + a * 0.7f)) / 1.9f;
     }
 
     public float speed() {

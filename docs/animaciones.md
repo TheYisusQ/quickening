@@ -164,6 +164,15 @@ API ahora mismo y así no chocamos. Se mueve a la API en A4.
   `tools/generar_animaciones_vaca.py`) y su perfil (`ecotone/animation/cow_baby.json`:
   zancadas a la mitad, patas de 6 px, pupila solo en vertical). `CowGeoRenderer` delega las
   crías en un segundo renderizador con `CowAnimatable.BABY`.
+- **Las crías son torpes** (sección `clumsy` del perfil, `CreatureAnimState.clumsy`): la
+  torpeza va de `amount` al nacer a `grown` al ir a crecer. El servidor manda la edad en
+  `AnimSync.growth` (de 0 a 15, así que solo cambia unas pocas veces). Todo es capa procedural
+  sobre los mismos clips y solo en el detalle completo (hasta 24 bloques): patas abiertas, ruido
+  en el ritmo, la zancada y la altura de cada pata, tambaleo, tropezones (muelle que hunde el
+  cuerpo y dobla una pata), botes y cabriolas al correr, giros parados que se pasan y corrigen,
+  muelles de mirada, terreno e inclinación menos amortiguados, tumbarse más rápido con golpe y
+  levantarse con un primer intento fallido (estado `RETRY`) y patas temblando. Con `amount` 0
+  (la adulta) no se calcula nada.
 - **Cada textura se compone la primera vez que se dibuja una vaca de esa variante**
   (templada, cálida, fría o la de un paquete de recursos), y se rehace al recargar los
   recursos. No se reparte ningún píxel de Mojang.
