@@ -1,6 +1,6 @@
 # Diseño de Quickening (resumen)
 
-La versión completa y actualizada está en (documento de diseño privado)
+Resumen del diseño. Los detalles de cada parte están en los demás documentos de esta carpeta.
 
 ## Cerebro de cada criatura (Quickening API)
 
