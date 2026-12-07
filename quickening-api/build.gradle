@@ -3,6 +3,7 @@ plugins {
     id 'maven-publish'
     id 'net.neoforged.moddev'
     id 'idea'
+    id 'me.modmuss50.mod-publish-plugin'
 }
 
 version = "${mod_version}+${minecraft_version}"
@@ -110,5 +111,28 @@ idea {
     module {
         downloadSources = true
         downloadJavadoc = true
+    }
+}
+
+// Publicacion en CurseForge (gradlew publicar desde la raiz)
+publishMods {
+    file = tasks.named('jar').flatMap { it.archiveFile }
+    def tipo = providers.gradleProperty('release_type').getOrElse('alpha')
+    type = tipo == 'release' ? STABLE : (tipo == 'beta' ? BETA : ALPHA)
+    displayName = "${mod_name} ${mod_version}"
+    version = "${mod_version}+${minecraft_version}"
+    // Registro de cambios en ingles: docs/curseforge/cambios/<version>/<mod_id>.md
+    changelog = providers.fileContents(rootProject.layout.projectDirectory.file("docs/curseforge/cambios/${mod_version}/${mod_id}.md")).asText
+    modLoaders.add('neoforge')
+    dryRun = providers.gradleProperty('publicar_prueba').isPresent()
+
+    curseforge {
+        accessToken = providers.gradleProperty('curseforge_token')
+        projectId = providers.gradleProperty('curseforge_id_api')
+        projectSlug = 'quickening-api'
+        minecraftVersions.add(minecraft_version)
+        javaVersions.add(JavaVersion.VERSION_25)
+        client = true
+        server = true
     }
 }

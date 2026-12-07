@@ -1,6 +1,8 @@
 // Proyecto raiz de Quickening. Cada mod es un subproyecto con su propio build.gradle.
 plugins {
     id 'net.neoforged.moddev' version '2.0.149' apply false
+    // Sube los .jar a CurseForge (gradlew publicar). Ver docs/publicacion.md
+    id 'me.modmuss50.mod-publish-plugin' version '2.2.1' apply false
 }
 
 // Copia los .jar de todos los mods a entregas/<version>/ para probarlos en una instancia propia
@@ -23,4 +25,12 @@ tasks.register('entregar', Copy) {
             throw new GradleException("La version ${ver} ya se entrego. Sube mod_version en gradle.properties.")
         }
     }
+}
+
+// Sube a CurseForge la version actual de los mods publicados. Necesita curseforge_token en el
+// gradle.properties del usuario (nunca en el repo). Prueba sin subir: gradlew publicar -Ppublicar_prueba
+tasks.register('publicar') {
+    group = 'quickening'
+    description = 'Sube los .jar de esta version a CurseForge'
+    dependsOn ':quickening-api:publishMods', ':quickening-wildlife:publishMods'
 }
