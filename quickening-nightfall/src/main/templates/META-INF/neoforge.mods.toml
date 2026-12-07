@@ -1,4 +1,5 @@
 license="${mod_license}"
+issueTrackerURL="https://github.com/TheYisusQ/ecotone/issues"
 
 [[mods]]
 modId="${mod_id}"
@@ -6,7 +7,7 @@ version="${mod_version}"
 displayName="${mod_name}"
 logoFile="quickening_nightfall_logo.png"
 displayURL="https://www.curseforge.com/minecraft/mc-mods/quickening-nightfall"
-authors="Quickening"
+authors="TheYisusQ"
 description='''
 Minecraft's enemies (Overworld, Nether and End) and golems, powered by Quickening API: smarter and more dangerous.
 Work in progress.

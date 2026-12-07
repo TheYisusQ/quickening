@@ -1,4 +1,5 @@
 license="${mod_license}"
+issueTrackerURL="https://github.com/TheYisusQ/ecotone/issues"
 
 [[mods]]
 modId="${mod_id}"
@@ -6,7 +7,7 @@ version="${mod_version}"
 displayName="${mod_name}"
 logoFile="quickening_wildlife_logo.png"
 displayURL="https://www.curseforge.com/minecraft/mc-mods/quickening-wildlife"
-authors="Quickening"
+authors="TheYisusQ"
 description='''
 Realistic behaviour for Minecraft's animals, powered by Quickening API: herds, food chains, hunger and thirst,
 sleep, hunting, fleeing and new animations.

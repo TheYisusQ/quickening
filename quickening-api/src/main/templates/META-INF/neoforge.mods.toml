@@ -1,4 +1,5 @@
 license="${mod_license}"
+issueTrackerURL="https://github.com/TheYisusQ/ecotone/issues"
 
 [[mods]]
 modId="${mod_id}"
@@ -6,7 +7,7 @@ version="${mod_version}"
 displayName="${mod_name}"
 logoFile="quickening_api_logo.png"
 displayURL="https://www.curseforge.com/minecraft/mc-mods/quickening-api"
-authors="Quickening"
+authors="TheYisusQ"
 description='''
 Creature AI engine: perception, needs, utility-based decisions, memory, pathfinding and pheromones.
 On its own it does not change the game; content mods such as Quickening: Wildlife use it.
