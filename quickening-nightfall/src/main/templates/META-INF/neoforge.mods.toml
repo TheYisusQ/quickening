@@ -1,5 +1,5 @@
 license="${mod_license}"
-issueTrackerURL="https://github.com/TheYisusQ/ecotone/issues"
+issueTrackerURL="https://github.com/TheYisusQ/quickening/issues"
 
 [[mods]]
 modId="${mod_id}"
