@@ -1,5 +1,18 @@
 # Cambios de Ecotone
 
+## 0.27.0 (6 de diciembre de 2026)
+
+Hacen falta los tres .jar de esta versión y **GeckoLib 5.5.7** o superior para NeoForge 26.3 (ahora es obligatorio para Wildlife). Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.
+
+**Ecotone: Wildlife**
+- **La vaca adulta tiene animaciones nuevas** (las crías siguen como en Minecraft): parada, al paso, al trote y al galope, con la velocidad de las patas ajustada a lo que avanza para que no patinen. También pasta, bebe, se tumba, duerme, se pone alerta, se sobresalta y se sacude. El servidor solo envía qué hace cada vaca cuando cambia.
+- **Mira de verdad:** fija la vista 1-4 s en algo y luego cambia, sin temblores. Primero mueve los ojos, luego la cabeza, y solo gira el cuerpo si lo que mira sigue fuera de su alcance un rato.
+- **Gira como una vaca:** en marcha, el cuerpo sigue a la cabeza con retraso y la zancada de fuera es más larga. Parada, gira a pasos, moviendo las patas en diagonal.
+- **Ojos vivos:** las pupilas recorren el blanco del ojo y los párpados se abren al mirar arriba o al alarmarse. Parpadea cada pocos segundos (más rápido en alerta) y cierra los ojos al dormir.
+- En cuestas, el cuerpo se inclina con el terreno y cada pata se ajusta al suelo. Respira, se inclina al girar y se encoge al recibir un golpe.
+- La textura de la vaca se compone en el juego a partir de la de Minecraft o la de tu paquete de recursos, con las variantes cálida y fría.
+- **Rendimiento:** de lejos se anima menos (más de 24 bloques sin terreno ni muelles; más de 48, solo los movimientos básicos). Con 50 vacas cerca, unos 4,6 µs por vaca y fotograma (de 514 a 458 FPS en la prueba).
+
 ## 0.26.0 (6 de diciembre de 2026)
 
 Hacen falta los tres .jar de esta versión. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.

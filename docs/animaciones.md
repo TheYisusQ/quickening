@@ -121,7 +121,7 @@ variantes cálida y fría. `vaca.png` del repo queda como referencia.
 
 ## 8. Etapas
 
-- **A1:** GeckoLib 5.5.6 (NeoForge 26.3) en Wildlife, renderizador GeckoLib de la vaca,
+- **A1:** GeckoLib 5.5.7 (NeoForge 26.3) en Wildlife, renderizador GeckoLib de la vaca,
   textura compuesta en tiempo de ejecución, idle/walk/trot/gallop con velocidad real.
 - **A2:** sincronía servidor → cliente y clips de acción (graze, drink, lie, sleep,
   alert, startle).
@@ -142,3 +142,49 @@ API ahora mismo y así no chocamos. Se mueve a la API en A4.
   animación el tiempo que la IA tarda en comer.
 - **Mirar sin girar:** la vaca sigue algo con los ojos o con la cabeza, y el cuerpo solo
   gira si el objetivo se sale de ese rango durante un rato. Esto entra ya en A3.
+
+## 10. Hecho en A1-A3 (0.27.0) y decisiones
+
+**Dónde está cada cosa** (todo en Wildlife):
+
+- Modelo y clips: `geckolib/models/entity/cow.geo.json` y
+  `geckolib/animations/entity/cow.animation.json`. Los clips se generan con
+  `tools/generar_animaciones_vaca.py` (curvas en código, no a mano en Blockbench).
+- Perfil de la especie: `ecotone/animation/cow.json` (huesos, límites, muelles, LOD, giro).
+- Servidor: `anim/AnimTracker` resume el cerebro (acción, a quién mira, alerta) en un
+  *attachment* sincronizado que solo se envía cuando cambia.
+- Cliente: `client/anim/CreatureAnimState` (estado y capa procedural por animal) y
+  `CowGeoRenderer` (aplica los modificadores sobre la pose de los clips).
+
+**Decisiones:**
+
+- **Las crías siguen con el renderizador de Minecraft:** en 26.3 tienen otro modelo y otra
+  textura. Se harán aparte.
+- **Cada textura se compone la primera vez que se dibuja una vaca de esa variante**
+  (templada, cálida, fría o la de un paquete de recursos), y se rehace al recargar los
+  recursos. No se reparte ningún píxel de Mojang.
+- **La cabeza no se mueve sola en reposo:** se quitó el vaivén de cabeza de `idle`. La
+  cabeza solo mira. Mirar usa **fijaciones** de 1-4 s (menos en alerta y al andar), una
+  zona muerta de 6°, un filtro de paso bajo y un muelle amortiguado. Si el objetivo salta
+  más de 30°, la fijación cambia al momento.
+- **Mirar sin girar el cuerpo:** primero se mueven los ojos, luego la cabeza (hasta su
+  límite). El cuerpo solo gira si lo mirado sigue fuera de cabeza + ojos durante 1,2 s, o
+  si el cuerpo de Minecraft se ha ido más de 100°.
+- **El cuerpo que se dibuja tiene su propio giro** (`renderBody`), no el de Minecraft. No
+  se ha tocado el giro del cuerpo en el servidor.
+  - **En marcha** sigue al de Minecraft con retraso, a `turn_rate` de la especie (más
+    lento al galope). La zancada de fuera se alarga y la de dentro se acorta.
+  - **Parada** gira **a pasos**: patas en diagonal se levantan y se apoyan de lado. El
+    giro solo avanza con los pies apoyados, y el cuerpo se inclina hacia el giro.
+- **Ojos:** la pupila (1×1) recorre todo el blanco de 2×2 de forma continua y se adelanta a
+  la cabeza. El párpado se abre solo: sube y se encoge cuando la pupila mira arriba, y se
+  abre de más en alerta y en sobresalto. El parpadeo baja el párpado desde su borde de
+  arriba, que no se mueve, partiendo de lo abierto que esté.
+- **El cuerpo es una sola pieza** y no puede curvarse de verdad al girar: se simula con la
+  cabeza, la inclinación y los pasos.
+- **La boca y comer despacio se dejan para el futuro** (sección 9). `chew` es solo un
+  cabeceo leve.
+
+**Rendimiento:** con 50 vacas a menos de 24 bloques, la media fue de 514 FPS con el
+renderizador de Minecraft y 458 FPS con las animaciones. Eso es unos 0,23 ms más por
+fotograma, unos 4,6 µs por vaca. El servidor no cambia.
