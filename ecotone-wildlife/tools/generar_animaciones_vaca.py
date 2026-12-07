@@ -1,0 +1,265 @@
+"""Escribe los clips de la vaca (GeckoLib, formato de animacion de Bedrock 1.8.0).
+
+Uso: python ecotone-wildlife/tools/generar_animaciones_vaca.py
+Salida: ecotone-wildlife/src/main/resources/assets/ecotone_wildlife/geckolib/animations/entity/cow.animation.json
+
+Los ciclos de las patas se muestrean de una funcion (apoyo lento y vuelo rapido con la pata
+levantada); el resto son poses clave escritas a mano.
+
+Convenio de los valores (el de Blockbench/Bedrock; GeckoLib invierte x e y al cargar):
+- rotacion x positiva: la cabeza baja el hocico; la pata lleva el pie hacia ATRAS.
+- rotacion y positiva: gira hacia la derecha de la vaca. z positiva: inclina a la izquierda.
+- posicion: y hacia arriba, z positiva hacia atras, en pixeles del modelo.
+Huesos: head (hijos right_ear, left_ear, ...), body (girado 90 en el modelo), right_front_leg,
+left_front_leg, right_hind_leg, left_hind_leg.
+"""
+import json
+import math
+import os
+
+OUT = os.path.join(os.path.dirname(__file__), '..', 'src', 'main', 'resources', 'assets', 'ecotone_wildlife',
+                   'geckolib', 'animations', 'entity', 'cow.animation.json')
+
+LEGS = ['right_front_leg', 'left_front_leg', 'right_hind_leg', 'left_hind_leg']
+ALL_ROOT = ['head', 'body'] + LEGS
+
+
+def r(v):
+    v = round(v, 3)
+    return 0 if v == 0 else v
+
+
+def key(t):
+    return '%.4g' % round(t, 4)
+
+
+def channel(frames):
+    """frames: lista de (t, [x, y, z]) -> dict de keyframes"""
+    return {key(t): [r(c) for c in v] for t, v in frames}
+
+
+def leg_cycle(length, phases, duty, amp, lift, steps=16):
+    """Ciclo de patas: en apoyo el pie va de delante (+amp) a detras (-amp) despacio; en vuelo vuelve
+    deprisa y levantado. Devuelve {hueso: {"rotation":..., "position":...}}."""
+    bones = {}
+    for bone, phase in phases.items():
+        rot, pos = [], []
+        for i in range(steps + 1):
+            t = length * i / steps
+            u = (i / steps + phase) % 1.0
+            if u < duty:
+                s = u / duty
+                a = amp * math.cos(math.pi * s)          # +amp -> -amp
+                y = 0.0
+            else:
+                s = (u - duty) / (1 - duty)
+                a = -amp * math.cos(math.pi * s)         # -amp -> +amp
+                y = lift * math.sin(math.pi * s)
+            # Pie hacia delante = rotacion x negativa en el convenio de Bedrock
+            rot.append((t, [-a, 0, 0]))
+            pos.append((t, [0, y, 0]))
+        bones[bone] = {'rotation': channel(rot), 'position': channel(pos)}
+    return bones
+
+
+def wave(length, f, steps=16):
+    return [(length * i / steps, f(i / steps)) for i in range(steps + 1)]
+
+
+def merge(bones, bone, ch, frames):
+    bones.setdefault(bone, {})[ch] = channel(frames)
+
+
+def gait(length, phases, duty, amp, lift, bob, head_nod, body_pitch=0.0, body_roll=0.0, bob_per_cycle=2):
+    b = leg_cycle(length, phases, duty, amp, lift)
+    w = 2 * math.pi * bob_per_cycle
+    merge(b, 'body', 'position', wave(length, lambda u: [0, -bob * (0.5 - 0.5 * math.cos(w * u)), 0]))
+    merge(b, 'head', 'position', wave(length, lambda u: [0, -bob * (0.5 - 0.5 * math.cos(w * u + 0.6)), 0]))
+    merge(b, 'head', 'rotation', wave(length, lambda u: [head_nod * math.sin(w * u + 0.6), 0, 0]))
+    if body_pitch or body_roll:
+        merge(b, 'body', 'rotation', wave(length, lambda u: [body_pitch * math.sin(2 * math.pi * u),
+                                                             0, body_roll * math.sin(2 * math.pi * u)]))
+    return b
+
+
+def static(pose, length, loop=True):
+    """pose: {hueso: {canal: [x,y,z]}} -> clip quieto"""
+    bones = {}
+    for bone, chans in pose.items():
+        for ch, v in chans.items():
+            merge(bones, bone, ch, [(0, v), (length, v)])
+    return {'loop': loop, 'animation_length': length, 'bones': bones}
+
+
+def keyed(length, tracks, loop=False):
+    """tracks: {hueso: {canal: [(t, [x,y,z]), ...]}}"""
+    bones = {}
+    for bone, chans in tracks.items():
+        for ch, frames in chans.items():
+            merge(bones, bone, ch, frames)
+    return {'loop': loop, 'animation_length': length, 'bones': bones}
+
+
+# --- Poses de tumbada -------------------------------------------------------------------------
+DOWN = -9.0  # cuanto baja todo al tumbarse (pixeles)
+LIE = {
+    'body': {'position': [0, DOWN, 0]},
+    'head': {'position': [0, DOWN, 0], 'rotation': [8, 0, 0]},
+    'right_front_leg': {'position': [0, DOWN, 0], 'rotation': [90, 0, 0]},
+    'left_front_leg': {'position': [0, DOWN, 0], 'rotation': [90, 0, 0]},
+    'right_hind_leg': {'position': [0, DOWN, 0], 'rotation': [-90, 0, -8]},
+    'left_hind_leg': {'position': [0, DOWN, 0], 'rotation': [-90, 0, 8]},
+}
+STAND = {b: {'position': [0, 0, 0], 'rotation': [0, 0, 0]} for b in ALL_ROOT}
+
+
+def lerp_pose(a, b, s):
+    out = {}
+    for bone in ALL_ROOT:
+        out[bone] = {}
+        for ch in ('position', 'rotation'):
+            va = a.get(bone, {}).get(ch, [0, 0, 0])
+            vb = b.get(bone, {}).get(ch, [0, 0, 0])
+            out[bone][ch] = [va[i] + (vb[i] - va[i]) * s for i in range(3)]
+    return out
+
+
+def poses_to_tracks(frames):
+    """frames: [(t, pose)] -> tracks"""
+    tracks = {}
+    for t, pose in frames:
+        for bone, chans in pose.items():
+            for ch, v in chans.items():
+                tracks.setdefault(bone, {}).setdefault(ch, []).append((t, v))
+    return tracks
+
+
+def with_(pose, **changes):
+    """Copia de pose cambiando huesos: with_(p, head={'rotation': [...]})"""
+    out = {b: dict(c) for b, c in pose.items()}
+    for bone, chans in changes.items():
+        out.setdefault(bone, {}).update(chans)
+    return out
+
+
+def main():
+    anims = {}
+
+    # Quieta: el peso pasa muy despacio de una pata a otra.
+    L = 6.0
+    idle = {}
+    merge(idle, 'body', 'rotation', wave(L, lambda u: [0, 0, 0.5 * math.sin(2 * math.pi * u)], 12))
+    merge(idle, 'body', 'position', wave(L, lambda u: [0.1 * math.sin(2 * math.pi * u), 0, 0], 12))
+    # Sin balanceo de cabeza: hacia donde mira lo decide la capa procedural (fijaciones).
+    merge(idle, 'right_hind_leg', 'rotation', wave(L, lambda u: [0, 0, -0.5 * math.sin(2 * math.pi * u)], 12))
+    merge(idle, 'left_hind_leg', 'rotation', wave(L, lambda u: [0, 0, -0.5 * math.sin(2 * math.pi * u)], 12))
+    anims['idle'] = {'loop': True, 'animation_length': L, 'bones': idle}
+
+    # Paso: secuencia lateral (las patas del mismo lado casi a la vez), apoyo largo.
+    anims['walk'] = {'loop': True, 'animation_length': 1.0, 'bones': gait(
+        1.0, {'left_hind_leg': 0.0, 'left_front_leg': 0.85, 'right_hind_leg': 0.5, 'right_front_leg': 0.35},
+        duty=0.68, amp=33, lift=1.2, bob=0.35, head_nod=3, body_roll=1.5)}
+    # Trote: diagonales a la vez.
+    anims['trot'] = {'loop': True, 'animation_length': 0.7, 'bones': gait(
+        0.7, {'left_front_leg': 0.0, 'right_hind_leg': 0.0, 'right_front_leg': 0.5, 'left_hind_leg': 0.5},
+        duty=0.5, amp=40, lift=1.8, bob=0.7, head_nod=4)}
+    # Galope: las de atras empujan juntas y el cuerpo cabecea una vez por ciclo.
+    anims['gallop'] = {'loop': True, 'animation_length': 0.55, 'bones': gait(
+        0.55, {'left_hind_leg': 0.0, 'right_hind_leg': 0.08, 'left_front_leg': 0.5, 'right_front_leg': 0.58},
+        duty=0.38, amp=50, lift=2.5, bob=1.2, head_nod=8, body_pitch=6, bob_per_cycle=1)}
+
+    # Pastar: cabeza al suelo, mordiscos y, de vez en cuando, un paso adelante.
+    L = 3.2
+    gz = {'head': {'rotation': [], 'position': []}}
+    for t, x, z in [(0, 58, 0), (0.35, 64, 3), (0.5, 57, -2), (0.9, 60, 0), (1.2, 65, -3), (1.35, 57, 2),
+                    (1.9, 59, 0), (2.3, 63, 2), (2.45, 57, 0), (3.2, 58, 0)]:
+        gz['head']['rotation'].append((t, [x, 0, z]))
+    for t, y, zz in [(0, -9, -1.5), (1.6, -9.3, -1.5), (2.5, -9, -2.5), (3.2, -9, -1.5)]:
+        gz['head']['position'].append((t, [0, y, zz]))
+    gz['body'] = {'rotation': [(0, [2, 0, 0]), (3.2, [2, 0, 0])], 'position': [(0, [0, -0.3, 0]), (3.2, [0, -0.3, 0])]}
+    gz['right_front_leg'] = {'rotation': [(0, [0, 0, 0]), (2.2, [0, 0, 0]), (2.45, [-18, 0, 0]), (2.7, [-6, 0, 0]), (3.2, [0, 0, 0])],
+                             'position': [(0, [0, 0, 0]), (2.2, [0, 0, 0]), (2.35, [0, 1, 0]), (2.6, [0, 0, 0]), (3.2, [0, 0, 0])]}
+    anims['graze'] = keyed(L, gz, loop=True)
+
+    # Rumiar (aditivo, solo cabeza): el modelo no tiene mandibula, asi que solo un cabeceo minimo al
+    # cerrar la boca. Nada de vaiven lateral: se lee como una cabeza que tiembla.
+    L = 1.2
+    ch = {}
+    merge(ch, 'head', 'rotation', wave(L, lambda u: [0.5 * max(0.0, math.sin(4 * math.pi * u)), 0, 0], 12))
+    anims['chew'] = {'loop': True, 'animation_length': L, 'bones': ch}
+
+    # Beber: cabeza baja y lengüetazos rapidos.
+    L = 2.0
+    dr = {}
+    merge(dr, 'head', 'rotation', wave(L, lambda u: [48 + 4 * max(0.0, math.sin(8 * math.pi * u)), 0, 0], 16))
+    merge(dr, 'head', 'position', [(0, [0, -8, -2]), (L, [0, -8, -2])])
+    merge(dr, 'body', 'rotation', [(0, [3, 0, 0]), (L, [3, 0, 0])])
+    merge(dr, 'right_front_leg', 'rotation', [(0, [-6, 0, 0]), (L, [-6, 0, 0])])
+    merge(dr, 'left_front_leg', 'rotation', [(0, [-6, 0, 0]), (L, [-6, 0, 0])])
+    anims['drink'] = {'loop': True, 'animation_length': L, 'bones': dr}
+
+    # Tumbarse: primero se arrodilla delante, luego baja detras.
+    kneel = with_(STAND,
+                  body={'position': [0, -4.5, 0], 'rotation': [14, 0, 0]},
+                  head={'position': [0, -6, 0], 'rotation': [10, 0, 0]},
+                  right_front_leg={'position': [0, -6, 0], 'rotation': [90, 0, 0]},
+                  left_front_leg={'position': [0, -6, 0], 'rotation': [90, 0, 0]})
+    anims['lie_down'] = keyed(2.0, poses_to_tracks([(0, STAND), (0.8, kneel), (1.0, kneel), (1.7, lerp_pose(LIE, kneel, 0.05)), (2.0, LIE)]))
+    anims['lie'] = static(LIE, 4.0)
+    # Cabeza quieta: a donde mira lo decide la capa procedural.
+    merge(anims['lie']['bones'], 'head', 'rotation', [(0, [8, 0, 0]), (4.0, [8, 0, 0])])
+    # Levantarse: primero detras (como las vacas de verdad), luego delante.
+    rump_up = with_(LIE,
+                    body={'position': [0, -5, 0], 'rotation': [16, 0, 0]},
+                    head={'position': [0, -7, 0], 'rotation': [4, 0, 0]},
+                    right_hind_leg={'position': [0, -2, 0], 'rotation': [0, 0, 0]},
+                    left_hind_leg={'position': [0, -2, 0], 'rotation': [0, 0, 0]})
+    anims['get_up'] = keyed(1.6, poses_to_tracks([(0, LIE), (0.7, rump_up), (0.85, rump_up), (1.6, STAND)]))
+
+    # Dormir: tumbada con la cabeza apoyada de lado.
+    sleep = with_(LIE, head={'position': [0, DOWN - 2.5, 1.5], 'rotation': [22, 55, -12]})
+    anims['sleep'] = static(sleep, 5.0)
+
+    # Alerta: cabeza alta y quieta (los vistazos los pone la capa procedural, por fijaciones).
+    L = 3.0
+    al = {}
+    merge(al, 'head', 'rotation', [(0, [-14, 0, 0]), (L, [-14, 0, 0])])
+    merge(al, 'head', 'position', [(0, [0, 1, -0.5]), (L, [0, 1, -0.5])])
+    merge(al, 'body', 'rotation', [(0, [-2, 0, 0]), (L, [-2, 0, 0])])
+    anims['alert'] = {'loop': True, 'animation_length': L, 'bones': al}
+
+    # Respingo: un brinco corto con la cabeza hacia arriba.
+    st = {}
+    up = [(0, [0, 0, 0]), (0.12, [0, 1.8, 0]), (0.3, [0, 0.4, 0]), (0.5, [0, 0, 0]), (0.8, [0, 0, 0])]
+    for b in ALL_ROOT:
+        merge(st, b, 'position', up)
+    merge(st, 'head', 'rotation', [(0, [0, 0, 0]), (0.1, [-25, 0, 0]), (0.45, [-15, 0, 0]), (0.8, [0, 0, 0])])
+    merge(st, 'body', 'rotation', [(0, [0, 0, 0]), (0.12, [-6, 0, 3]), (0.4, [-2, 0, 0]), (0.8, [0, 0, 0])])
+    for b, a in [('right_front_leg', -25), ('left_front_leg', -25), ('right_hind_leg', 10), ('left_hind_leg', 10)]:
+        merge(st, b, 'rotation', [(0, [0, 0, 0]), (0.12, [a, 0, 0]), (0.45, [0, 0, 0]), (0.8, [0, 0, 0])])
+    anims['startle'] = {'loop': False, 'animation_length': 0.8, 'bones': st}
+
+    # Sacudirse (al salir del agua): cuerpo y cabeza de lado a lado, cada vez menos.
+    L = 1.2
+    sh = {}
+    merge(sh, 'body', 'rotation', wave(L, lambda u: [0, 0, 11 * math.sin(2 * math.pi * 4.5 * u) * (1 - u)], 36))
+    merge(sh, 'head', 'rotation', wave(L, lambda u: [0, -10 * math.sin(2 * math.pi * 4.5 * u + 0.5) * (1 - u), -16 * math.sin(2 * math.pi * 4.5 * u + 0.5) * (1 - u)], 36))
+    merge(sh, 'right_ear', 'rotation', wave(L, lambda u: [0, 0, 30 * abs(math.sin(2 * math.pi * 4.5 * u + 0.9)) * (1 - u)], 36))
+    merge(sh, 'left_ear', 'rotation', wave(L, lambda u: [0, 0, -30 * abs(math.sin(2 * math.pi * 4.5 * u + 0.9)) * (1 - u)], 36))
+    anims['shake'] = {'loop': False, 'animation_length': L, 'bones': sh}
+
+    # Gestos aditivos: mover una oreja.
+    for name, bone, sign in [('ear_flick', 'right_ear', 1), ('ear_flick_left', 'left_ear', -1)]:
+        anims[name] = {'loop': False, 'animation_length': 0.4, 'bones': {bone: {'rotation': channel(
+            [(0, [0, 0, 0]), (0.07, [-10, 0, 38 * sign]), (0.16, [4, 0, -8 * sign]), (0.26, [0, 0, 6 * sign]), (0.4, [0, 0, 0])])}}}
+
+    data = {'format_version': '1.8.0', 'animations': anims}
+    os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    with open(OUT, 'w', encoding='utf-8', newline='\n') as f:
+        json.dump(data, f, indent=1)
+        f.write('\n')
+    print('ok:', ', '.join(anims))
+
+
+if __name__ == '__main__':
+    main()

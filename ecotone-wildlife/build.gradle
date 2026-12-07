@@ -18,10 +18,39 @@ java.withSourcesJar()
 
 repositories {
     mavenCentral()
+    // GeckoLib (animaciones): https://wiki.geckolib.com/docs/geckolib5/quick-reference
+    maven {
+        name = 'GeckoLib'
+        url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
+        content {
+            includeGroupAndSubgroups('com.geckolib')
+        }
+    }
+}
+
+// GeckoLib inyecta GeoRenderState en EntityRenderState y quita algun final de Minecraft. Para
+// compilar contra eso hacen falta su access transformer y sus interface injections, que se sacan
+// de su jar (solo para compilar; no van dentro de nuestro jar).
+configurations {
+    geckolibMeta { transitive = false }
+}
+dependencies {
+    geckolibMeta "com.geckolib:geckolib-neoforge-${minecraft_version}:${geckolib_version}"
+}
+def geckolibMetaDir = layout.buildDirectory.dir('geckolib-meta')
+def geckolibMetaFiles = tasks.register('geckolibMeta', Sync) {
+    from({ zipTree(configurations.geckolibMeta.singleFile) }) {
+        include 'META-INF/accesstransformer.cfg', 'META-INF/interface_injections.json'
+    }
+    into geckolibMetaDir
 }
 
 neoForge {
     version = project.neo_version
+
+    accessTransformers.from(file('src/main/resources/META-INF/accesstransformer.cfg'))
+    accessTransformers.from(files(geckolibMetaDir.map { it.file('META-INF/accesstransformer.cfg') }).builtBy(geckolibMetaFiles))
+    interfaceInjectionData.from(files(geckolibMetaDir.map { it.file('META-INF/interface_injections.json') }).builtBy(geckolibMetaFiles))
 
     runs {
         client {
@@ -54,6 +83,7 @@ neoForge {
 
 dependencies {
     implementation project(':ecotone-api')
+    implementation "com.geckolib:geckolib-neoforge-${minecraft_version}:${geckolib_version}"
     testImplementation platform("org.junit:junit-bom:${junit_version}")
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
@@ -72,6 +102,7 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
             mod_name               : mod_name,
             mod_license            : mod_license,
             mod_version            : mod_version,
+            geckolib_version       : geckolib_version,
     ]
     inputs.properties replaceProperties
     expand replaceProperties

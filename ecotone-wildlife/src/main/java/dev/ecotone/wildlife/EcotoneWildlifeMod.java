@@ -60,6 +60,8 @@ public final class EcotoneWildlifeMod {
         Silverfish.registerAll();
         NeoForge.EVENT_BUS.addListener(Silverfish::onDamage);
         Behaviors.register(Browse.ID, new Browse());
+        // Animaciones: el servidor resume el cerebro para el cliente (ver docs/animaciones.md).
+        dev.ecotone.wildlife.anim.AnimTracker.register(modBus);
         // La domesticacion se configura por animal en Ecotone API (ver TamingRules y EcotoneConfig).
         // Las especies (oveja, lobo...) estan en data/ecotone_wildlife/ecotone/species/*.json
         LOGGER.info("Ecotone: Wildlife cargado");

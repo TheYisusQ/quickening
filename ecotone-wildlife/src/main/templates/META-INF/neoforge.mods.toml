@@ -29,3 +29,10 @@ Da comportamiento realista a las criaturas de Minecraft usando el motor Ecotone 
     versionRange="[${mod_version},)"
     ordering="AFTER"
     side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="geckolib"
+    type="required"
+    versionRange="[${geckolib_version},)"
+    ordering="AFTER"
+    side="BOTH"
