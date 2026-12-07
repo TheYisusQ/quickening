@@ -1,4 +1,4 @@
-First public release (alpha).
+First public release (beta).
 
 - New brains for all Overworld and Nether animals: eating, drinking, resting, sleeping, herds and packs, hunting and fleeing with species-specific instincts.
 - New GeckoLib models and animations for cows, sheep and pigs (adults and babies).
