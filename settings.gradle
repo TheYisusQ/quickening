@@ -9,8 +9,8 @@ plugins {
     id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
 }
 
-rootProject.name = 'ecotone'
+rootProject.name = 'quickening'
 
-include 'ecotone-api'
-include 'ecotone-wildlife'
-include 'ecotone-nightfall'
+include 'quickening-api'
+include 'quickening-wildlife'
+include 'quickening-nightfall'

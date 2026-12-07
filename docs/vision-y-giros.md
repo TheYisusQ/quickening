@@ -54,7 +54,7 @@ Encaja con el sistema actual, cuesta poco y hace la noche y las cuevas mucho má
 
 ### Cómo funciona hoy
 
-Ecotone decide **adónde** ir, pero el movimiento lo hace la navegación de Minecraft: busca la ruta (A\*) y su control de movimiento orienta al mob casi al instante (hasta 90° por tick, es decir, 180° en una décima de segundo). Por eso un caballo al galope se da la vuelta de golpe. Solo el murciélago y el calamar se mueven con código propio.
+Quickening decide **adónde** ir, pero el movimiento lo hace la navegación de Minecraft: busca la ruta (A\*) y su control de movimiento orienta al mob casi al instante (hasta 90° por tick, es decir, 180° en una décima de segundo). Por eso un caballo al galope se da la vuelta de golpe. Solo el murciélago y el calamar se mueven con código propio.
 
 ### La idea
 
@@ -74,7 +74,7 @@ Que cada mob tenga **inercia al girar**:
 **No entero.** El pathfinding tiene dos partes:
 
 1. **Buscar la ruta** (qué bloques recorrer): la de Minecraft sirve. Ya sabe de puertas, agua, vallas y saltos, y está muy optimizada.
-2. **Seguir la ruta** (cómo mover el cuerpo de un punto al siguiente): **esta es la que hay que rehacer**. Se sustituye el control de movimiento de Minecraft por uno de Ecotone con giro limitado, aceleración y frenado.
+2. **Seguir la ruta** (cómo mover el cuerpo de un punto al siguiente): **esta es la que hay que rehacer**. Se sustituye el control de movimiento de Minecraft por uno de Quickening con giro limitado, aceleración y frenado.
 
 Problemas que hay que resolver al seguir la ruta con giros lentos, y cómo:
 

@@ -34,7 +34,7 @@ una textura propia o pedir la del juego en tiempo de ejecución.
 `blockbench/vaca_cria/vaca_cria.bbmodel` es el modelo de la cría de vaca de Minecraft 26.3
 (`BabyCowModel.createBodyLayer()`: en 26.3 la cría tiene su propio modelo, no es la adulta
 escalada) en el mismo formato que la adulta: **GeckoLib Animated Model** (`geckolib_model`,
-tipo *Entity*, formato 5.0, box UV, modid `ecotone_wildlife`), con el paso de Java a
+tipo *Entity*, formato 5.0, box UV, modid `quickening_wildlife`), con el paso de Java a
 Blockbench X → −X, Y → 24 − Y y los huesos con los nombres de Minecraft: `head` (con
 cuernos y hocico), `body`, `right_front_leg`, `left_front_leg`, `right_hind_leg`,
 `left_hind_leg`. Sin animaciones. La textura `vaca_cria.png` es la de la cría templada

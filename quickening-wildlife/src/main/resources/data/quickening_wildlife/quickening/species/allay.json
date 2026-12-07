@@ -1,0 +1,160 @@
+{
+  "entity": "minecraft:allay",
+  "social": "solitary",
+  "perception": {
+    "sight": 16,
+    "fov": 300,
+    "hearing": 16,
+    "smell": 4,
+    "memory": 12,
+    "memory_half_life": 25,
+    "threat_half_life": 8
+  },
+  "need_rates": {
+    "quickening:hunger": 0,
+    "quickening:thirst": 0,
+    "quickening:social": 0,
+    "quickening:play": 0,
+    "quickening:craving": 0
+  },
+  "actions": [
+    {
+      "id": "quickening:idle",
+      "weight": 0.4,
+      "considerations": [
+        {
+          "name": "ahorra energia con hambre",
+          "input": {
+            "type": "need",
+            "need": "quickening:hunger"
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": 12,
+            "exponent": 0.65,
+            "x_shift": 0.8,
+            "y_shift": 0.375
+          }
+        }
+      ]
+    },
+    {
+      "id": "quickening:wander",
+      "weight": 0.3,
+      "considerations": [
+        {
+          "name": "actividad",
+          "input": {
+            "type": "trait",
+            "trait": "activity"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.6,
+            "y_shift": 0.4
+          }
+        },
+        {
+          "name": "ahorra energia",
+          "input": {
+            "type": "need",
+            "need": "quickening:hunger"
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": -10,
+            "x_shift": 0.75
+          }
+        },
+        {
+          "name": "de dia",
+          "input": {
+            "type": "night"
+          },
+          "curve": "inverse"
+        }
+      ]
+    },
+    {
+      "id": "quickening:rest",
+      "weight": 0.8,
+      "considerations": [
+        {
+          "name": "cansancio",
+          "input": {
+            "type": "need",
+            "need": "quickening:fatigue"
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "quickening:sleep",
+      "weight": 1,
+      "inertia": 0.5,
+      "considerations": [
+        {
+          "name": "sueno",
+          "input": {
+            "type": "need",
+            "need": "quickening:sleep"
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 1.5
+          }
+        },
+        {
+          "name": "noche",
+          "input": {
+            "type": "night"
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": 10,
+            "x_shift": 0.6
+          }
+        },
+        {
+          "name": "tranquilo",
+          "input": {
+            "type": "need",
+            "need": "quickening:safety"
+          },
+          "curve": "inverse"
+        }
+      ]
+    },
+    {
+      "id": "quickening_wildlife:fetch",
+      "weight": 1.5,
+      "inertia": 0.5,
+      "considerations": [
+        {
+          "name": "lleva un objeto que le gusta",
+          "input": {
+            "type": "holding_item"
+          }
+        }
+      ]
+    }
+  ],
+  "default_relations": false,
+  "locomotion": {
+    "turn_rate": 540,
+    "turn_rate_sprint": 360,
+    "acceleration": 4,
+    "pivot_when_stopped": false,
+    "strafe_speed": 0,
+    "backward_speed": 0.0,
+    "backward_max_distance": 0,
+    "separation": 0.4
+  },
+  "vision": {
+    "night_vision": 0.5
+  }
+}

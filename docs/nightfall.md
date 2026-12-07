@@ -1,10 +1,10 @@
-# Plan de Ecotone: Nightfall
+# Plan de Quickening: Nightfall
 
 Nightfall es el mod de los enemigos de las tres dimensiones, más los gólems y el ghast feliz (reparto en [alcance.md](alcance.md)). El diseño de cada mob está en [hostiles.md](hostiles.md). Este documento dice **en qué orden se hace y qué necesita del motor**.
 
 ## Estado
 
-**0.16.1:** existe la base del mod (`ecotone-nightfall/`): compila, carga y se entrega como un .jar más, pero no cambia ningún mob. El husk sigue en Wildlife.
+**0.16.1:** existe la base del mod (`quickening-nightfall/`): compila, carga y se entrega como un .jar más, pero no cambia ningún mob. El husk sigue en Wildlife.
 
 ## De qué depende
 
@@ -33,10 +33,10 @@ Siguen las etapas de hostiles.md (apartado 8), solo con los mobs cuyo reparto es
 
 | Etapa | Mobs | Piezas nuevas de la API que necesita (hostiles.md, apartado 11) |
 | --- | --- | --- |
-| 2 | Zombi, ahogado, esqueleto, stray, bogged, parched | `seek_shade`, `search`, `ecotone:melee`, `ecotone:ranged`, nadar (ahogado), entradas de entorno |
+| 2 | Zombi, ahogado, esqueleto, stray, bogged, parched | `seek_shade`, `search`, `quickening:melee`, `quickening:ranged`, nadar (ahogado), entradas de entorno |
 | 3 | Creeper, araña, araña de cueva | `looked_at`, `target_visibility`, `charged_ability`, trepar, emboscada, feromona "sangre" |
 | 4 | Enderman, bruja, slime, cubo de magma, phantom | teletransportarse, saltar, volar, `charged_ability` (pociones), colección de bloques |
-| 5 | (Los illagers pasan a Ecotone: Folk; ver folk.md) | |
+| 5 | (Los illagers pasan a Quickening: Folk; ver folk.md) | |
 | 6 | Guardián, breeze, creaking | nadar, volar a saltos, `looked_at` (creaking) |
 | 7 | Nether y End: piglin zombificado, zoglin, ghast, blaze, esqueleto wither, endermite, shulker | volar, rencor de grupo |
 | 8 (nueva) | Gólems de hierro, de nieve y de cobre; ghast feliz; allay | protección de una zona o de alguien, volar (ghast feliz, allay) |

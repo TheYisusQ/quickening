@@ -1,12 +1,12 @@
-# Ecotone: Folk. Diseño de los pueblos con sociedad
+# Quickening: Folk. Diseño de los pueblos con sociedad
 
-Documento de diseño, sin código. Recoge cómo funcionan las sociedades de humanoides dentro del sistema unificado de Ecotone: aldeanos, vendedor ambulante, piglins y piglins brutos. Es el último de los tres mods en el orden de trabajo (Wildlife, Nightfall, Folk), así que aquí se fija la idea antes de que haga falta. Las decisiones que siguen abiertas están al final.
+Documento de diseño, sin código. Recoge cómo funcionan las sociedades de humanoides dentro del sistema unificado de Quickening: aldeanos, vendedor ambulante, piglins y piglins brutos. Es el último de los tres mods en el orden de trabajo (Wildlife, Nightfall, Folk), así que aquí se fija la idea antes de que haga falta. Las decisiones que siguen abiertas están al final.
 
 Escrito el 4 de diciembre de 2026. Los illagers pasan también a Folk (apartado 13). Reparto de mobs en [alcance.md](alcance.md).
 
 ## 1. Idea general
 
-Los pueblos usan **el mismo cerebro que los animales y los hostiles**: percepción, necesidades, decisión por utilidad y acciones. Si Ecotone controla un aldeano o un piglin, el "cerebro" de Minecraft se apaga entero, como ya se hace con los animales. No hay un segundo sistema.
+Los pueblos usan **el mismo cerebro que los animales y los hostiles**: percepción, necesidades, decisión por utilidad y acciones. Si Quickening controla un aldeano o un piglin, el "cerebro" de Minecraft se apaga entero, como ya se hace con los animales. No hay un segundo sistema.
 
 Lo que Folk añade es una capa encima del individuo: la **comunidad**. Un lobo pertenece a una manada que solo existe en su memoria. Un aldeano pertenece a una aldea que existe en el mundo: tiene casas, puestos de trabajo, una campana, un almacén y una reputación compartida. Esa diferencia es la que justifica un mod aparte.
 
@@ -150,7 +150,7 @@ Pasan a Folk desde Nightfall (decidido el 4 de diciembre). Son una sociedad enem
 - **La comunidad es el clan.** Sede en la mansión; los puestos de saqueadores son bases avanzadas. Existencias: botín, comida y prisioneros (el gólem enjaulado y los allays, que son de Nightfall).
 - **Jerarquía:** el invocador manda; los vindicadores son guardias; los saqueadores exploran y cazan; el ilusionista apoya; el vex lo invoca el invocador; el devastador es la bestia de guerra del clan.
 - **Patrullas:** partidas de caza con capitán (el del estandarte) que salen de un puesto, roban o cazan y vuelven con lo que consiguen. Si muere el capitán, el grupo duda y puede dispersarse.
-- **Asaltos:** siguen siendo los de Minecraft (oleadas, campana, Héroe de la aldea), pero cada illager decide con Ecotone dentro del asalto, como se describe en [hostiles.md](hostiles.md) (apartados 6 y 8).
+- **Asaltos:** siguen siendo los de Minecraft (oleadas, campana, Héroe de la aldea), pero cada illager decide con Quickening dentro del asalto, como se describe en [hostiles.md](hostiles.md) (apartados 6 y 8).
 - **Seres vivos:** se retiran malheridos y se reagrupan; contra no muertos se defienden en grupo (hostiles.md, apartado 5 bis).
 - **Rencor colectivo:** el clan recuerda a quien ataca sus puestos.
 - Sin Folk instalado, illagers y asaltos usan la IA de Minecraft.
@@ -181,7 +181,7 @@ Pasan a Folk desde Nightfall (decidido el 4 de diciembre). Son una sociedad enem
 
 ## 10. Lo que necesita la API
 
-Piezas nuevas en Ecotone API (LGPL, reutilizables por otros mods de pueblos):
+Piezas nuevas en Quickening API (LGPL, reutilizables por otros mods de pueblos):
 
 1. **Comunidades:** registro guardado en el mundo con miembros, lugares, existencias, reputación, jerarquía y alerta (apartado 2). Con eventos para que otros mods se enteren (alguien se une, se pierde un lugar, sube o baja la reputación).
 2. **Lugares de la comunidad:** reutilizar los puntos de interés de Minecraft (camas, bloques de trabajo, campana) y permitir que una comunidad reclame otros (los cofres del bastión).

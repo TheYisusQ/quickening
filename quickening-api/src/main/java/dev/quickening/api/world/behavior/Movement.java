@@ -1,0 +1,239 @@
+package dev.quickening.api.world.behavior;
+
+import dev.quickening.api.world.path.Navigator;
+import net.minecraft.core.BlockPos;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.behavior.BehaviorUtils;
+import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
+import net.minecraft.world.entity.ai.navigation.WaterBoundPathNavigation;
+import net.minecraft.world.entity.ai.util.AirAndWaterRandomPos;
+import net.minecraft.world.entity.ai.util.DefaultRandomPos;
+import net.minecraft.world.entity.ai.util.HoverRandomPos;
+import net.minecraft.world.entity.ai.util.LandRandomPos;
+import net.minecraft.world.entity.ambient.Bat;
+import net.minecraft.world.entity.animal.squid.Squid;
+import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
+
+import java.util.Map;
+import java.util.WeakHashMap;
+
+/**
+ * Como se mueve un animal. Todos los comportamientos de Quickening pasan por aqui para moverlo, y la
+ * IA de Minecraft esta apagada para los animales que controla Quickening, asi que nadie mas lo mueve.
+ *
+ * <ul>
+ *   <li>Elige destinos al azar segun si va por tierra, nadando o volando.</li>
+ *   <li>Los de tierra usan las rutas de Quickening ({@link Navigator}): en cualquier angulo, con
+ *       giros, aceleracion y andar de lado segun la especie. Se pueden apagar en la configuracion.</li>
+ *   <li>Los demas usan la navegacion de Minecraft.</li>
+ *   <li>El calamar no tiene rutas: se empuja solo con un vector, y Quickening se lo apunta.</li>
+ *   <li>El murcielago tampoco: Quickening lo hace volar hacia su destino tick a tick
+ *       ({@link #tickFlight}), con el mismo vuelo nervioso que en Minecraft.</li>
+ * </ul>
+ */
+public final class Movement {
+    private Movement() {}
+
+    public enum Kind { LAND, SWIM, FLY }
+
+    /** Destinos de los animales sin rutas (calamar, murcielago). */
+    private static final Map<Mob, Vec3> TARGETS = new WeakHashMap<>();
+    /** Velocidad base del calamar por tick, como la de Minecraft. */
+    private static final double SQUID_SPEED = 0.2;
+
+    private static boolean hasNoPaths(Mob mob) {
+        return mob instanceof Squid || mob instanceof Bat;
+    }
+
+    /**
+     * Punto al que vuela el murcielago (lo usa su propio vuelo de Minecraft). El motor lo pone en
+     * cada tramo de la ruta; null lo borra.
+     */
+    public static void setFlightTarget(Bat bat, @Nullable Vec3 target) {
+        if (target == null) TARGETS.remove(bat);
+        else TARGETS.put(bat, target);
+    }
+
+    /** Ir a un punto. Devuelve false si se sabe que no hay camino. */
+    public static boolean moveTo(Mob mob, double x, double y, double z, double speed) {
+        if (Navigator.handles(mob)) return Navigator.moveTo(mob, x, y, z, speed);
+        if (hasNoPaths(mob)) {
+            Vec3 target = new Vec3(x, y, z);
+            TARGETS.put(mob, target);
+            if (mob instanceof Squid squid) {
+                Vec3 dir = target.subtract(squid.position());
+                squid.movementVector = dir.lengthSqr() < 1.0E-4 ? Vec3.ZERO : dir.normalize().scale(SQUID_SPEED * speed);
+            }
+            if (mob instanceof Bat bat) bat.setResting(false);
+            return true;
+        }
+        if (Navigator.handles(mob)) return Navigator.moveTo(mob, x, y, z, speed);
+        return mob.getNavigation().moveTo(x, y, z, speed);
+    }
+
+    /** Ir detras de una entidad. */
+    public static void follow(Mob mob, Entity target, double speed) {
+        if (Navigator.handles(mob)) {
+            Navigator.follow(mob, target, speed);
+        } else if (hasNoPaths(mob)) {
+            moveTo(mob, target.getX(), target.getY(), target.getZ(), speed);
+        } else {
+            mob.getNavigation().moveTo(target, speed);
+        }
+    }
+
+    /** Pararse. */
+    public static void stop(Mob mob) {
+        TARGETS.remove(mob);
+        if (mob instanceof Squid squid) squid.movementVector = Vec3.ZERO;
+        Navigator.stop(mob);
+        mob.getNavigation().stop();
+    }
+
+    /** Si ya no va a ninguna parte. */
+    public static boolean isDone(Mob mob) {
+        if (Navigator.handles(mob)) return Navigator.isDone(mob);
+        if (hasNoPaths(mob)) {
+            Vec3 target = TARGETS.get(mob);
+            if (target == null) return true;
+            if (mob instanceof Squid squid && !squid.hasMovementVector()) return true;
+            return mob.position().distanceToSqr(target) < 4.0;
+        }
+        if (Navigator.handles(mob)) return Navigator.isDone(mob);
+        return mob.getNavigation().isDone();
+    }
+
+    /**
+     * Encarar una entidad mientras se mueve: el cuerpo la mira y, si la especie puede, anda de lado
+     * o de espaldas en vez de darle la espalda. Tambien gira la cabeza. Hay que renovarlo mientras
+     * se quiera (dura unos 2 segundos).
+     */
+    public static void face(Mob mob, Entity target) {
+        mob.getLookControl().setLookAt(target, 30f, 30f);
+        if (Navigator.handles(mob)) Navigator.face(mob, target);
+    }
+
+    /** Encarar un punto mientras se mueve (igual que {@link #face(Mob, Entity)}). */
+    public static void face(Mob mob, Vec3 point) {
+        mob.getLookControl().setLookAt(point.x, point.y, point.z);
+        if (Navigator.handles(mob)) Navigator.face(mob, point);
+    }
+
+    /** Dejar de encarar: vuelve a mirar hacia donde va. */
+    public static void stopFacing(Mob mob) {
+        Navigator.stopFacing(mob);
+    }
+
+    public static Kind kindOf(Mob mob) {
+        if (mob instanceof Squid || mob.getNavigation() instanceof WaterBoundPathNavigation) return Kind.SWIM;
+        if (mob instanceof Bat || mob.getNavigation() instanceof FlyingPathNavigation) return Kind.FLY;
+        return Kind.LAND;
+    }
+
+    /** Un sitio al azar a unos {@code radius} bloques por donde el animal puede ir. */
+    public static @Nullable Vec3 randomTarget(Mob mob, int radius) {
+        if (swimsNow(mob)) {
+            Vec3 water = randomWaterTarget(mob, radius, null);
+            if (water != null) return water;
+        }
+        if (!(mob instanceof PathfinderMob pm)) return randomAirTarget(mob, radius);
+        return switch (kindOf(pm)) {
+            case SWIM -> BehaviorUtils.getRandomSwimmablePos(pm, radius, 4);
+            case FLY -> {
+                Vec3 view = pm.getViewVector(0f);
+                Vec3 pos = HoverRandomPos.getPos(pm, radius, 7, view.x, view.z, (float) (Math.PI / 2), 3, 1);
+                yield pos != null ? pos : AirAndWaterRandomPos.getPos(pm, radius, 4, -2, view.x, view.z, (float) (Math.PI / 2));
+            }
+            case LAND -> LandRandomPos.getPos(pm, radius, 7);
+        };
+    }
+
+    /** Un sitio al azar alejado de {@code from}. */
+    public static @Nullable Vec3 awayFrom(Mob mob, int radius, Vec3 from) {
+        if (swimsNow(mob)) {
+            Vec3 water = randomWaterTarget(mob, radius, from);
+            if (water != null) return water;
+        }
+        if (!(mob instanceof PathfinderMob pm)) {
+            Vec3 away = mob.position().subtract(from);
+            Vec3 dir = away.lengthSqr() < 1.0E-4 ? new Vec3(1, 0, 0) : away.normalize();
+            return mob.position().add(dir.scale(radius)).add(0, 1, 0);
+        }
+        return switch (kindOf(pm)) {
+            case LAND -> LandRandomPos.getPosAway(pm, radius, 7, from);
+            case SWIM, FLY -> DefaultRandomPos.getPosAway(pm, radius, 7, from);
+        };
+    }
+
+    /** Si ahora nada por las rutas 3D del motor (pez, delfin, ajolote o calamar dentro del agua). */
+    private static boolean swimsNow(Mob mob) {
+        Navigator.Mode mode = Navigator.modeOf(mob);
+        return mode != null && mode.swims();
+    }
+
+    /**
+     * Un sitio al azar bajo el agua donde quepa el cuerpo, a unos {@code radius} bloques en horizontal
+     * y hasta 4 arriba o abajo. Con {@code away}, alejandose de ese punto.
+     */
+    private static @Nullable Vec3 randomWaterTarget(Mob mob, int radius, @Nullable Vec3 away) {
+        var random = mob.getRandom();
+        int height = Math.max(1, Mth.ceil(mob.getBbHeight()));
+        BlockPos.MutableBlockPos cell = new BlockPos.MutableBlockPos();
+        for (int i = 0; i < 16; i++) {
+            int dx = random.nextInt(radius * 2 + 1) - radius;
+            int dz = random.nextInt(radius * 2 + 1) - radius;
+            int dy = random.nextInt(9) - 4;
+            if (away != null) {
+                double ax = mob.getX() - away.x, az = mob.getZ() - away.z;
+                if (dx * ax + dz * az < 0) {
+                    dx = -dx;
+                    dz = -dz;
+                }
+            }
+            int x = Mth.floor(mob.getX()) + dx, y = Mth.floor(mob.getY()) + dy, z = Mth.floor(mob.getZ()) + dz;
+            if (!mob.level().hasChunkAt(cell.set(x, y, z))) continue;
+            boolean fits = true;
+            for (int h = 0; h < height && fits; h++) {
+                var state = mob.level().getBlockState(cell.set(x, y + h, z));
+                fits = state.getFluidState().is(FluidTags.WATER)
+                        && state.isPathfindable(net.minecraft.world.level.pathfinder.PathComputationType.WATER);
+            }
+            if (fits) return new Vec3(x + 0.5, y, z + 0.5);
+        }
+        return null;
+    }
+
+    /** Un punto de aire al azar, para los que vuelan sin rutas. */
+    private static @Nullable Vec3 randomAirTarget(Mob mob, int radius) {
+        var random = mob.getRandom();
+        for (int i = 0; i < 8; i++) {
+            BlockPos pos = BlockPos.containing(mob.getX() + random.nextInt(radius * 2 + 1) - radius,
+                    mob.getY() + random.nextInt(7) - 3, mob.getZ() + random.nextInt(radius * 2 + 1) - radius);
+            if (mob.level().isEmptyBlock(pos) && pos.getY() > mob.level().getMinY()) return Vec3.atCenterOf(pos);
+        }
+        return null;
+    }
+
+    /**
+     * Vuelo del murcielago, cada tick: acelera hacia su destino con el mismo vuelo nervioso que en
+     * Minecraft. Sin destino, revolotea en el sitio.
+     */
+    public static void tickFlight(Bat bat) {
+        if (bat.isResting()) return;
+        Vec3 target = TARGETS.get(bat);
+        if (target == null) target = bat.position();
+        double dx = target.x - bat.getX(), dy = target.y - bat.getY(), dz = target.z - bat.getZ();
+        Vec3 movement = bat.getDeltaMovement();
+        Vec3 next = movement.add((Math.signum(dx) * 0.5 - movement.x) * 0.1, (Math.signum(dy) * 0.7 - movement.y) * 0.1,
+                (Math.signum(dz) * 0.5 - movement.z) * 0.1);
+        bat.setDeltaMovement(next);
+        float yaw = (float) (Mth.atan2(next.z, next.x) * 180.0 / Math.PI) - 90.0F;
+        bat.zza = 0.5F;
+        bat.setYRot(bat.getYRot() + Mth.wrapDegrees(yaw - bat.getYRot()));
+    }
+}

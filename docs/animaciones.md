@@ -1,4 +1,4 @@
-# Animaciones de Ecotone (vaca primero)
+# Animaciones de Quickening (vaca primero)
 
 Estado: diseño, 2026-12-07. Primera especie: la vaca (`arte/blockbench/vaca/`).
 
@@ -75,7 +75,7 @@ clases de Minecraft.
 
 ## 4. Datos por especie
 
-Hay un JSON de cliente por especie, `assets/ecotone_wildlife/ecotone/animation/<especie>.json`:
+Hay un JSON de cliente por especie, `assets/quickening_wildlife/quickening/animation/<especie>.json`:
 
 - qué hueso es cabeza, cuello, ojos, párpados, orejas, cola y cada pata;
 - límites de giro, constantes de los muelles, zancada y nombres de los clips.
@@ -135,7 +135,7 @@ variantes cálida y fría. `vaca.png` del repo queda como referencia.
   alert, startle).
 - **A3:** modificadores procedurales (mirar, parpadeo, terreno, inercia, respiración,
   golpe), con LOD.
-- **A4:** pasar el código procedural a Ecotone API (paquete de cliente) cuando esté
+- **A4:** pasar el código procedural a Quickening API (paquete de cliente) cuando esté
   estable, para que otros mods lo usen.
 - **A5:** resto de animales con sus cambios de modelo.
 
@@ -158,7 +158,7 @@ API ahora mismo y así no chocamos. Se mueve a la API en A4.
 - Modelo y clips: `geckolib/models/entity/cow.geo.json` y
   `geckolib/animations/entity/cow.animation.json`. Los clips se generan con
   `tools/generar_animaciones_vaca.py` (curvas en código, no a mano en Blockbench).
-- Perfil de la especie: `ecotone/animation/cow.json` (huesos, límites, muelles, LOD, giro).
+- Perfil de la especie: `quickening/animation/cow.json` (huesos, límites, muelles, LOD, giro).
 - Servidor: `anim/AnimTracker` resume el cerebro (acción, a quién mira, alerta) en un
   *attachment* sincronizado que solo se envía cuando cambia.
 - Cliente: `client/anim/CreatureAnimState` (estado y capa procedural por animal) y
@@ -169,7 +169,7 @@ API ahora mismo y así no chocamos. Se mueve a la API en A4.
 - **Las crías tienen su propio modelo** (`cow_baby.geo.json`, el `BabyCowModel` de 26.3 con
   orejas, párpados y pupilas), su textura compuesta (`CowTextureEdit.applyBaby`), los mismos
   clips con los desplazamientos a la mitad (`cow_baby.animation.json`, lo escribe
-  `tools/generar_animaciones_vaca.py`) y su perfil (`ecotone/animation/cow_baby.json`:
+  `tools/generar_animaciones_vaca.py`) y su perfil (`quickening/animation/cow_baby.json`:
   zancadas a la mitad, patas de 6 px, pupila solo en vertical). `CowGeoRenderer` delega las
   crías en un segundo renderizador con `CowAnimatable.BABY`.
 - **Las crías son torpes** (sección `clumsy` del perfil, `CreatureAnimState.clumsy`): la

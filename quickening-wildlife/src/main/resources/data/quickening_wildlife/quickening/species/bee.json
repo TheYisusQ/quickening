@@ -1,0 +1,372 @@
+{
+  "entity": "minecraft:bee",
+  "social": "colony",
+  "perception": {
+    "sight": 16,
+    "fov": 300,
+    "hearing": 10,
+    "smell": 20,
+    "memory": 12,
+    "memory_half_life": 25,
+    "threat_half_life": 20
+  },
+  "need_rates": {
+    "quickening:hunger": 1,
+    "quickening:thirst": 0,
+    "quickening:social": 0,
+    "quickening:play": 1,
+    "quickening:craving": 0
+  },
+  "block_relations": {
+    "#minecraft:bee_attractive": "quickening:food",
+    "#minecraft:beehives": "quickening:shelter"
+  },
+  "actions": [
+    {
+      "id": "quickening:idle",
+      "weight": 0.4,
+      "considerations": [
+        {
+          "name": "ahorra energia con hambre",
+          "input": {
+            "type": "need",
+            "need": "quickening:hunger"
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": 12,
+            "exponent": 0.65,
+            "x_shift": 0.8,
+            "y_shift": 0.375
+          }
+        }
+      ]
+    },
+    {
+      "id": "quickening:wander",
+      "weight": 0.3,
+      "considerations": [
+        {
+          "name": "actividad",
+          "input": {
+            "type": "trait",
+            "trait": "activity"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.6,
+            "y_shift": 0.4
+          }
+        },
+        {
+          "name": "ahorra energia",
+          "input": {
+            "type": "need",
+            "need": "quickening:hunger"
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": -10,
+            "x_shift": 0.75
+          }
+        },
+        {
+          "name": "de dia",
+          "input": {
+            "type": "night"
+          },
+          "curve": "inverse"
+        }
+      ]
+    },
+    {
+      "id": "quickening_wildlife:pollinate",
+      "weight": 1.2,
+      "inertia": 0.5,
+      "considerations": [
+        {
+          "name": "sin nectar",
+          "input": {
+            "type": "has_nectar"
+          },
+          "curve": "inverse"
+        },
+        {
+          "name": "de dia",
+          "input": {
+            "type": "night"
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": -12,
+            "x_shift": 0.45
+          }
+        },
+        {
+          "name": "sin lluvia",
+          "input": {
+            "type": "raining"
+          },
+          "curve": "inverse"
+        },
+        {
+          "name": "hambre de la colonia",
+          "input": {
+            "type": "need",
+            "need": "quickening:hunger"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.5,
+            "y_shift": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "quickening_wildlife:return_hive",
+      "weight": 1.6,
+      "inertia": 0.6,
+      "considerations": [
+        {
+          "name": "nectar, noche, lluvia o cansancio",
+          "input": {
+            "type": "any",
+            "inputs": [
+              {
+                "type": "has_nectar"
+              },
+              {
+                "type": "raining"
+              },
+              {
+                "type": "night"
+              },
+              {
+                "type": "need",
+                "need": "quickening:fatigue"
+              }
+            ]
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": 12,
+            "x_shift": 0.55
+          }
+        }
+      ]
+    },
+    {
+      "id": "quickening_wildlife:sting",
+      "weight": 3.5,
+      "inertia": 0.7,
+      "considerations": [
+        {
+          "name": "ataque o alarma",
+          "input": {
+            "type": "any",
+            "inputs": [
+              {
+                "type": "hurt_recently"
+              },
+              {
+                "type": "pheromone",
+                "pheromone": "quickening:alarm"
+              }
+            ]
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": 10,
+            "x_shift": 0.3
+          }
+        },
+        {
+          "name": "hay a quien picar",
+          "input": {
+            "type": "any",
+            "inputs": [
+              {
+                "type": "hurt_recently"
+              },
+              {
+                "type": "knows",
+                "kind": "quickening:threat"
+              }
+            ]
+          }
+        },
+        {
+          "name": "agresiva",
+          "input": {
+            "type": "trait",
+            "trait": "aggression"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.6,
+            "y_shift": 0.4
+          }
+        }
+      ]
+    },
+    {
+      "id": "quickening:rest",
+      "weight": 0.8,
+      "considerations": [
+        {
+          "name": "cansancio",
+          "input": {
+            "type": "need",
+            "need": "quickening:fatigue"
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "quickening:mate",
+      "weight": 1.6,
+      "inertia": 0.4,
+      "considerations": [
+        {
+          "name": "enamorado y con pareja cerca",
+          "input": {
+            "type": "in_love"
+          }
+        },
+        {
+          "name": "tranquilo",
+          "input": {
+            "type": "need",
+            "need": "quickening:safety"
+          },
+          "curve": "inverse"
+        }
+      ]
+    },
+    {
+      "id": "quickening:tempted",
+      "weight": 1.0,
+      "inertia": 0.3,
+      "considerations": [
+        {
+          "name": "alguien con su comida",
+          "input": {
+            "type": "tempted"
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 0.5
+          }
+        },
+        {
+          "name": "tranquilo",
+          "input": {
+            "type": "need",
+            "need": "quickening:safety"
+          },
+          "curve": "inverse"
+        },
+        {
+          "name": "curioso",
+          "input": {
+            "type": "trait",
+            "trait": "curiosity"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.6,
+            "y_shift": 0.4
+          }
+        }
+      ]
+    },
+    {
+      "id": "quickening:follow_parent",
+      "weight": 0.9,
+      "considerations": [
+        {
+          "name": "es una cria",
+          "input": {
+            "type": "is_baby"
+          }
+        },
+        {
+          "name": "hay un adulto cerca",
+          "input": {
+            "type": "has_parent_nearby"
+          }
+        }
+      ]
+    },
+    {
+      "id": "quickening_wildlife:baby_play",
+      "weight": 1.0,
+      "inertia": 0.5,
+      "considerations": [
+        {
+          "name": "es una cria",
+          "input": {
+            "type": "is_baby"
+          }
+        },
+        {
+          "name": "ganas de jugar",
+          "input": {
+            "type": "need",
+            "need": "quickening:play"
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 1.2
+          }
+        },
+        {
+          "name": "jugueton",
+          "input": {
+            "type": "trait",
+            "trait": "playfulness"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.6,
+            "y_shift": 0.4
+          }
+        },
+        {
+          "name": "tranquilo",
+          "input": {
+            "type": "need",
+            "need": "quickening:safety"
+          },
+          "curve": "inverse"
+        },
+        {
+          "name": "no acaba de intentarlo",
+          "input": {
+            "type": "cooldown",
+            "action": "quickening_wildlife:baby_play",
+            "seconds": 10
+          }
+        }
+      ]
+    }
+  ],
+  "locomotion": {
+    "turn_rate": 600,
+    "turn_rate_sprint": 400,
+    "acceleration": 4,
+    "pivot_when_stopped": false,
+    "strafe_speed": 0,
+    "backward_speed": 0.0,
+    "backward_max_distance": 0,
+    "separation": 0.2
+  },
+  "vision": {
+    "night_vision": 0.1
+  }
+}

@@ -1,9 +1,11 @@
-# Decisiones de Ecotone
+# Decisiones de Quickening (antes Ecotone)
 
 Registro de lo que se ha decidido, de lo más nuevo a lo más antiguo.
 
 | Fecha | Decisión |
 | --- | --- |
+| 2026-12-07 | El proyecto pasa a llamarse **Quickening** (antes Ecotone), porque en CurseForge ya existe un mod "ECOTONE" de simulación de ecosistemas. Se renombran mods (Quickening API, Quickening: Wildlife, Quickening: Nightfall, Quickening: Folk), ids (`quickening_api`...), espacio de nombres de datos (`quickening:`), paquete Java (`dev.quickening`) y carpetas. Las entradas anteriores conservan el nombre de entonces. |
+| 2026-12-07 | Publicación solo en CurseForge por ahora; Modrinth queda fuera por preferencia del autor. Plan en `publicacion.md`. |
 | 2026-12-04 | Reparto de mobs ambiguos: a Folk, el aldeano zombi y el vex. A Nightfall, enderman, bruja, allay, slime, endermite, guardián, phantom, shulker, zoglin, creaking y breeze. A Wildlife, el gato, las llamas (también las del vendedor) y el pececillo de plata. Ver `alcance.md`. |
 | 2026-12-04 | Ecotone: Folk (ver `folk.md`, apartado 13): los illagers pasan a Folk (saqueador, vindicador, invocador, devastador, ilusionista; el vex sigue pendiente). El comercio usa existencias reales, como rework completo del comercio de Minecraft. El carnicero sacrifica animales de granja que sobran, para las existencias y para alimentar al pueblo. Comercio entre aldeas a través del vendedor ambulante. El almacén visible y las costumbres por bioma van más adelante, en un rework completo de las aldeas. |
 | 2026-12-04 | El ghast feliz va en Ecotone: Nightfall, junto al ghast. |

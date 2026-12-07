@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "package": "dev.quickening.api.mixin",
+  "mixins": [
+    "BatMixin",
+    "BrainMixin",
+    "MobMixin"
+  ],
+  "client": [],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "minVersion": "0.8"
+}

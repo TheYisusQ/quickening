@@ -1,11 +1,11 @@
-# Rework de los animales (Ecotone: Wildlife)
+# Rework de los animales (Quickening: Wildlife)
 
 Plan, sin código todavía. Es el paso 2 del orden de trabajo ([hostiles.md](hostiles.md), apartado 13): primero el motor hace las rutas nuevas, los giros progresivos y la visión en dos pasos ([rutas.md](rutas.md), [vision-y-giros.md](vision-y-giros.md)); después se rehacen los animales para aprovecharlo. El reparto de mobs está en [alcance.md](alcance.md).
 
 ## 1. De dónde partimos (0.16.0)
 
-- **37 animales** con el cerebro de Ecotone (la IA de Minecraft apagada por completo), más el husk, que sale de Wildlife hacia Nightfall después de este rework.
-- Las especies se escriben en JSON y se generan con `ecotone-wildlife/tools/generar_especies.py` (plantillas: herbívoro, depredador, pez, instinto según la presión de depredadores).
+- **37 animales** con el cerebro de Quickening (la IA de Minecraft apagada por completo), más el husk, que sale de Wildlife hacia Nightfall después de este rework.
+- Las especies se escriben en JSON y se generan con `quickening-wildlife/tools/generar_especies.py` (plantillas: herbívoro, depredador, pez, instinto según la presión de depredadores).
 - Comportamientos propios en `behavior/`: pastar, ramonear, forrajear, territorio, llamadas, abejas, posarse, ocio y los gestos de cada especie (`Specials`).
 - El movimiento lo sigue haciendo la navegación de Minecraft (A\*, de centro a centro de bloque, giros casi instantáneos). Solo el murciélago y el calamar tienen movimiento propio.
 - La vista sabe al instante qué es cada cosa que ve.
@@ -83,7 +83,7 @@ Para el hilo del motor, en este orden de importancia:
 
 Programado, pendiente de compilar y probar en el PC del autor:
 - **Movimiento por especie** (`locomotion`), **visión nocturna** (`vision`) y **preferencias de camino** (`path_costs`) en el JSON de cada animal, generados por `tools/generar_especies.py`.
-- **Ante una figura sin reconocer:** las presas se ponen alerta (`ecotone_wildlife:wary`: la miran y reculan si se acerca), los cazadores van a mirar (`ecotone:investigate`) y los que nada temen la ignoran (champiñaca, sniffer, abeja, allay, lepisma).
+- **Ante una figura sin reconocer:** las presas se ponen alerta (`quickening_wildlife:wary`: la miran y reculan si se acerca), los cazadores van a mirar (`quickening:investigate`) y los que nada temen la ignoran (champiñaca, sniffer, abeja, allay, lepisma).
 - **Strider** (vuelve a la lava si tiene frío), **hoglin** (pasta en el nylium, carga y lanza, teme los hongos deformados) y **lepisma** (se esconde en la piedra, alarma y enjambre).
 
 R1 entregada en la 0.18.0.
@@ -91,10 +91,10 @@ R1 entregada en la 0.18.0.
 ## 7 bis. Estado de R2 (4 de diciembre)
 
 Probado en servidor y entregado en la 0.19.0:
-- **Huida en zigzag** (`ecotone_wildlife:flee_zigzag`): conejo, gallina, rana y lepisma. Lejos del peligro van rectas; a menos de 8 bloques quiebran a un lado y a otro (35-70°) cada medio segundo o un segundo.
-- **Recular encarando** (`ecotone_wildlife:retreat`): vaca, champiñaca, oveja, cerdo, cabra, llamas, panda, hoglin, lobo, zorro, gato, ocelote, camello, sniffer y tortuga. Con la amenaza a distancia la miran y se apartan despacio; si se acerca a menos de su distancia de pánico (de 4 a 10 bloques según lo valiente que sea), se dan la vuelta y corren. Caballos, burros y mulas siguen huyendo a la carrera.
+- **Huida en zigzag** (`quickening_wildlife:flee_zigzag`): conejo, gallina, rana y lepisma. Lejos del peligro van rectas; a menos de 8 bloques quiebran a un lado y a otro (35-70°) cada medio segundo o un segundo.
+- **Recular encarando** (`quickening_wildlife:retreat`): vaca, champiñaca, oveja, cerdo, cabra, llamas, panda, hoglin, lobo, zorro, gato, ocelote, camello, sniffer y tortuga. Con la amenaza a distancia la miran y se apartan despacio; si se acerca a menos de su distancia de pánico (de 4 a 10 bloques según lo valiente que sea), se dan la vuelta y corren. Caballos, burros y mulas siguen huyendo a la carrera.
 - **La cabra coge carrerilla:** si quien la molesta está a menos de 4 bloques, recula encarándolo antes de embestir.
-- **Rebaños en fila suelta** (`ecotone_wildlife:trail_leader`): cada animal sigue al líder en su propio hueco detrás de él.
+- **Rebaños en fila suelta** (`quickening_wildlife:trail_leader`): cada animal sigue al líder en su propio hueco detrás de él.
 
 Ajustes tras probarlo:
 - Los quiebros y el recular van en **línea recta** hacia el lado elegido (bloque a bloque, parando ante paredes o agua). Los sitios al azar de Minecraft se desvían hasta 90°: el conejo llegaba a quebrar hacia el lobo y la vaca intentaba recular de lado, cosa que no sabe hacer (`strafe_speed` 0), y no se movía.
@@ -111,7 +111,7 @@ Probado en servidor y entregado en la 0.20.0:
 - **Arreglo de R2:** en `retreat`, el "cerca" llega hasta el alcance de vista de la especie: la vaca ya no duda entre recular y pasear hacia los 12 bloques.
 
 Arreglos y ajustes tras probarlo:
-- Minecraft volvía a poner de pie a los cazadores en cada tick (el zorro si no tiene objetivo; el gato y el ocelote según un control de movimiento que Ecotone no usa) y el motor no piensa en todos los ticks: no se agachaban nunca. Ahora se repite al final de cada tick.
+- Minecraft volvía a poner de pie a los cazadores en cada tick (el zorro si no tiene objetivo; el gato y el ocelote según un control de movimiento que Quickening no usa) y el motor no piensa en todos los ticks: no se agachaban nunca. Ahora se repite al final de cada tick.
 - Se agachaban a 12 bloques, pero el conejo los oye a 18: ya los había oído llegar. De ahí el alcance según el oído de la presa.
 - Al morir la presa, el cazador se quedaba parado recordándola; ahora la olvida y sigue con lo suyo.
 - Medido (conejo quieto, zorro acercándose): de pie lo detecta a 17 bloques de día y de noche (por el oído); agachado, a 10 de día (lo ve, sin reconocerlo, y se pone alerta) y a 9 de noche (por el olfato). Con el conejo alerta mirándolo, el zorro se para.
@@ -122,10 +122,10 @@ Arreglos y ajustes tras probarlo:
 ## 7 quater. Estado de R4 (6 de diciembre)
 
 Con el nado y vuelo en 3D del motor (0.21.0). Probado en servidor y entregado en la 0.22.0:
-- **Huida a quiebros en 3D** (`ecotone_wildlife:flee_dart`): bacalao, salmón, pez tropical, renacuajo y calamares salen disparados con quiebros a los lados y arriba o abajo, cada 0,5-1 s. Al empezar avisan a su banco a 8 bloques, que huye a la vez.
+- **Huida a quiebros en 3D** (`quickening_wildlife:flee_dart`): bacalao, salmón, pez tropical, renacuajo y calamares salen disparados con quiebros a los lados y arriba o abajo, cada 0,5-1 s. Al empezar avisan a su banco a 8 bloques, que huye a la vez.
 - **Bancos y bandadas:** bacalao, salmón, pez tropical, calamar, loro y delfín siguen al líder en su hueco (`trail_leader`, ya en 3D).
 - **Preferencias de camino en 3D:** los peces pequeños nadan entre algas y hierba marina; el calamar brillante prefiere lo hondo; murciélago y ajolote prefieren ir a cubierto.
-- **Pasear a cubierto** (`ecotone_wildlife:wander_cover`, nuevo): de seis sitios al azar elige el que más le gusta según sus `path_costs` (el bloque donde acaba y la luz del cielo que le llega, que bajo el agua baja con la profundidad). Lo usan bacalao, salmón, pez tropical, renacuajo, calamar, calamar brillante, ajolote y murciélago.
+- **Pasear a cubierto** (`quickening_wildlife:wander_cover`, nuevo): de seis sitios al azar elige el que más le gusta según sus `path_costs` (el bloque donde acaba y la luz del cielo que le llega, que bajo el agua baja con la profundidad). Lo usan bacalao, salmón, pez tropical, renacuajo, calamar, calamar brillante, ajolote y murciélago.
 - El murciélago y el calamar ya no tienen movimiento propio (lo quitó el motor); colgarse, la tinta, el salto del delfín y acompañar barcos siguen y funcionan con el movimiento nuevo.
 - Fuera, como en el motor: la tortuga (sigue con la navegación de Minecraft).
 
@@ -150,9 +150,9 @@ El autor probó el juego y vio que los lobos corrían todo el rato. Ahora los de
 
 ### Medición de rendimiento (R5, 0.26.0)
 
-**Prueba:** 110 animales en un cercado de 64 × 40 bloques con muros, vallas, una charca, un muro bajo y una colina de tres alturas, más un tanque de agua con algas, otro para los ajolotes y un corral del Nether con lava. Especies: 12 ovejas, 10 vacas, 10 cerdos, 12 gallinas, 8 conejos, 5 caballos, 5 cabras; 4 lobos y 4 zorros en su propio cercado (ven a las presas pero no llegan a ellas, para que no cambie el número de animales); 10 bacalaos, 4 calamares, 2 delfines, 4 ajolotes; 6 abejas con colmena y flores, 4 loros, 5 murciélagos; 3 striders y 2 hoglins. Un jugador falso en medio (los animales piensan según la distancia a él, como en el juego). 3 minutos de día y 3 de noche tras 30 s de arranque. Comparado con los mismos animales y la IA de Minecraft (las especies de Ecotone vaciadas en el mismo servidor). Se midió el tiempo de cada tick del servidor entero y el de cada animal.
+**Prueba:** 110 animales en un cercado de 64 × 40 bloques con muros, vallas, una charca, un muro bajo y una colina de tres alturas, más un tanque de agua con algas, otro para los ajolotes y un corral del Nether con lava. Especies: 12 ovejas, 10 vacas, 10 cerdos, 12 gallinas, 8 conejos, 5 caballos, 5 cabras; 4 lobos y 4 zorros en su propio cercado (ven a las presas pero no llegan a ellas, para que no cambie el número de animales); 10 bacalaos, 4 calamares, 2 delfines, 4 ajolotes; 6 abejas con colmena y flores, 4 loros, 5 murciélagos; 3 striders y 2 hoglins. Un jugador falso en medio (los animales piensan según la distancia a él, como en el juego). 3 minutos de día y 3 de noche tras 30 s de arranque. Comparado con los mismos animales y la IA de Minecraft (las especies de Quickening vaciadas en el mismo servidor). Se midió el tiempo de cada tick del servidor entero y el de cada animal.
 
-| Tanda | Ecotone media / p99 / máx. | Minecraft media / p99 / máx. | Media |
+| Tanda | Quickening media / p99 / máx. | Minecraft media / p99 / máx. | Media |
 | --- | --- | --- | --- |
 | 1, día | 3,55 / 9,2 / 28,0 ms | 3,27 / 7,9 / 25,9 ms | ×1,09 |
 | 1, noche | 3,67 / 9,7 / 37,7 ms | 2,83 / 5,5 / 15,6 ms | ×1,30 |
@@ -164,7 +164,7 @@ El autor probó el juego y vio que los lobos corrían todo el rato. Ahora los de
 - **Media:** entre 1,1 y 1,5 veces Minecraft. Dentro del objetivo (el doble como mucho).
 - **Picos:** el máximo es parecido al de Minecraft (24-38 ms frente a 16-30 ms), siempre por debajo de los 50 ms de un tick, así que no se notan tirones. El percentil 99 es de 1,2 a 2,6 veces el de Minecraft: vienen de las rutas del motor, sobre todo de noche (rutas más largas: 316-335 bloques explorados y 1,2-1,8 ms cada una, frente a 124-126 bloques y 0,6-0,8 ms de día).
 - **Rutas:** de día unas 36 por segundo (21-29 ms por segundo en total, 1,1-1,5 ms por tick); de noche 21-23 por segundo (25-40 ms por segundo).
-- **Lo que más cuesta:** por especie, las más numerosas (ovejas, vacas, caballos, gallinas y cerdos, 0,3-0,45 ms por tick cada grupo). Por animal, el caballo (55-70 µs por tick) y, de noche, el ajolote (120 µs). Por acción: beber (`ecotone:drink`, 45-70 µs: muchas vacas en una charca pequeña) y cazar del ajolote (`ecotone:hunt`, 200 µs: ve presas en el tanque de al lado y no puede llegar). Las dos son del motor; avisado: rehacen la ruta muchas veces cuando el destino no se alcanza.
+- **Lo que más cuesta:** por especie, las más numerosas (ovejas, vacas, caballos, gallinas y cerdos, 0,3-0,45 ms por tick cada grupo). Por animal, el caballo (55-70 µs por tick) y, de noche, el ajolote (120 µs). Por acción: beber (`quickening:drink`, 45-70 µs: muchas vacas en una charca pequeña) y cazar del ajolote (`quickening:hunt`, 200 µs: ve presas en el tanque de al lado y no puede llegar). Las dos son del motor; avisado: rehacen la ruta muchas veces cuando el destino no se alcanza.
 - **Arreglado en Wildlife:** `trail_leader` (seguir al líder) rehacía la ruta en cada tick cuando ya había llegado o el hueco detrás del líder no se alcanza (dentro de una valla o del agua): de 115-125 µs a 43-53 µs por tick. `wallow` (revolcarse del cerdo) pedía la ruta en cada tick hacia el centro de la charca, que no se alcanza: era la acción más cara (178 µs por tick) y ya no aparece entre las que más cuestan.
 - **Husk y allay:** no se quitan de Wildlife hasta que Nightfall los tenga, para que nunca pasen una temporada con la IA de Minecraft. El husk se muda en la fase 1 de Nightfall (docs/nightfall.md), que quitará `husk.json`, la parte del husk de `Hostiles.java` y su entrada en la etiqueta `horde` en la misma versión en que lo añada. El allay se muda en la etapa 8 de Nightfall, de la misma forma.
 

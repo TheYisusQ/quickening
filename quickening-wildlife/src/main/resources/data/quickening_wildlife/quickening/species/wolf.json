@@ -1,0 +1,729 @@
+{
+  "entity": "minecraft:wolf",
+  "social": "pack",
+  "perception": {
+    "sight": 24,
+    "fov": 200,
+    "hearing": 20,
+    "smell": 16,
+    "memory": 16,
+    "memory_half_life": 30,
+    "threat_half_life": 20
+  },
+  "need_rates": {
+    "quickening:hunger": 1.5,
+    "quickening:thirst": 1,
+    "quickening:social": 1.2,
+    "quickening:play": 1,
+    "quickening:craving": 0
+  },
+  "relations": {
+    "minecraft:sheep": "quickening:prey",
+    "minecraft:rabbit": "quickening:prey",
+    "minecraft:fox": "quickening:prey",
+    "minecraft:chicken": "quickening:prey",
+    "minecraft:llama": "quickening:threat",
+    "minecraft:trader_llama": "quickening:threat",
+    "minecraft:polar_bear": "quickening:threat"
+  },
+  "block_relations": {
+    "minecraft:water": "quickening:water"
+  },
+  "actions": [
+    {
+      "id": "quickening:idle",
+      "weight": 0.4,
+      "considerations": [
+        {
+          "name": "ahorra energia con hambre",
+          "input": {
+            "type": "need",
+            "need": "quickening:hunger"
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": 12,
+            "exponent": 0.65,
+            "x_shift": 0.8,
+            "y_shift": 0.375
+          }
+        }
+      ]
+    },
+    {
+      "id": "quickening_wildlife:prowl",
+      "weight": 0.3,
+      "considerations": [
+        {
+          "name": "actividad",
+          "input": {
+            "type": "trait",
+            "trait": "activity"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.6,
+            "y_shift": 0.4
+          }
+        },
+        {
+          "name": "ahorra energia",
+          "input": {
+            "type": "need",
+            "need": "quickening:hunger"
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": -10,
+            "x_shift": 0.75
+          }
+        }
+      ]
+    },
+    {
+      "id": "quickening_wildlife:roam",
+      "weight": 0.8,
+      "considerations": [
+        {
+          "name": "hambre",
+          "input": {
+            "type": "need",
+            "need": "quickening:hunger"
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": 10,
+            "x_shift": 0.5
+          }
+        },
+        {
+          "name": "sin fuerzas",
+          "input": {
+            "type": "need",
+            "need": "quickening:hunger"
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": -15,
+            "x_shift": 0.9
+          }
+        },
+        {
+          "name": "no ve presas",
+          "input": {
+            "type": "knows",
+            "kind": "quickening:prey"
+          },
+          "curve": "inverse"
+        },
+        {
+          "name": "no sigue a nadie",
+          "input": {
+            "type": "leader_far",
+            "range": 16
+          },
+          "curve": "inverse"
+        }
+      ]
+    },
+    {
+      "id": "quickening_wildlife:chase",
+      "weight": 1.5,
+      "inertia": 0.5,
+      "considerations": [
+        {
+          "name": "hambre",
+          "input": {
+            "type": "need",
+            "need": "quickening:hunger"
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": 10,
+            "x_shift": 0.45
+          }
+        },
+        {
+          "name": "hay presa",
+          "input": {
+            "type": "knows",
+            "kind": "quickening:prey"
+          }
+        },
+        {
+          "name": "cerca",
+          "input": {
+            "type": "proximity",
+            "kind": "quickening:prey",
+            "range": 32
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 0.5
+          }
+        },
+        {
+          "name": "valiente",
+          "input": {
+            "type": "trait",
+            "trait": "boldness"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.5,
+            "y_shift": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "quickening:drink",
+      "weight": 1.1,
+      "inertia": 0.3,
+      "considerations": [
+        {
+          "name": "sed",
+          "input": {
+            "type": "need",
+            "need": "quickening:thirst"
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 1.5
+          }
+        },
+        {
+          "name": "sabe donde hay agua",
+          "input": {
+            "type": "knows",
+            "kind": "quickening:water"
+          }
+        },
+        {
+          "name": "tranquilo",
+          "input": {
+            "type": "need",
+            "need": "quickening:safety"
+          },
+          "curve": "inverse"
+        }
+      ]
+    },
+    {
+      "id": "quickening_wildlife:retreat",
+      "weight": 2.0,
+      "inertia": 0.4,
+      "considerations": [
+        {
+          "name": "hay amenaza",
+          "input": {
+            "type": "knows",
+            "kind": "quickening:threat"
+          }
+        },
+        {
+          "name": "amenaza",
+          "input": {
+            "type": "stimulus",
+            "kind": "quickening:threat"
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": 15,
+            "x_shift": 0.35
+          }
+        },
+        {
+          "name": "cerca",
+          "input": {
+            "type": "proximity",
+            "kind": "quickening:threat",
+            "range": 24
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 0.5
+          }
+        },
+        {
+          "name": "miedo",
+          "input": {
+            "type": "trait",
+            "trait": "boldness"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": -0.8,
+            "y_shift": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "quickening:rest",
+      "weight": 0.8,
+      "considerations": [
+        {
+          "name": "cansancio",
+          "input": {
+            "type": "need",
+            "need": "quickening:fatigue"
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "quickening:sleep",
+      "weight": 1,
+      "inertia": 0.5,
+      "considerations": [
+        {
+          "name": "sueno",
+          "input": {
+            "type": "need",
+            "need": "quickening:sleep"
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 1.5
+          }
+        },
+        {
+          "name": "noche",
+          "input": {
+            "type": "night"
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": 10,
+            "x_shift": 0.6
+          }
+        },
+        {
+          "name": "tranquilo",
+          "input": {
+            "type": "need",
+            "need": "quickening:safety"
+          },
+          "curve": "inverse"
+        }
+      ]
+    },
+    {
+      "id": "quickening_wildlife:pack_follow",
+      "weight": 0.6,
+      "considerations": [
+        {
+          "name": "lejos del lider",
+          "input": {
+            "type": "leader_far",
+            "range": 16
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 0.7
+          }
+        },
+        {
+          "name": "sociable",
+          "input": {
+            "type": "trait",
+            "trait": "sociability"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.5,
+            "y_shift": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "quickening:socialize",
+      "weight": 0.6,
+      "considerations": [
+        {
+          "name": "soledad",
+          "input": {
+            "type": "need",
+            "need": "quickening:social"
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 1.5
+          }
+        },
+        {
+          "name": "ve a los suyos",
+          "input": {
+            "type": "knows",
+            "kind": "quickening:kin"
+          }
+        },
+        {
+          "name": "sociable",
+          "input": {
+            "type": "trait",
+            "trait": "sociability"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.6,
+            "y_shift": 0.4
+          }
+        }
+      ]
+    },
+    {
+      "id": "quickening:mate",
+      "weight": 1.6,
+      "inertia": 0.4,
+      "considerations": [
+        {
+          "name": "enamorado y con pareja cerca",
+          "input": {
+            "type": "in_love"
+          }
+        },
+        {
+          "name": "tranquilo",
+          "input": {
+            "type": "need",
+            "need": "quickening:safety"
+          },
+          "curve": "inverse"
+        }
+      ]
+    },
+    {
+      "id": "quickening:tempted",
+      "weight": 1.0,
+      "inertia": 0.3,
+      "considerations": [
+        {
+          "name": "alguien con su comida",
+          "input": {
+            "type": "tempted"
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 0.5
+          }
+        },
+        {
+          "name": "tranquilo",
+          "input": {
+            "type": "need",
+            "need": "quickening:safety"
+          },
+          "curve": "inverse"
+        },
+        {
+          "name": "curioso",
+          "input": {
+            "type": "trait",
+            "trait": "curiosity"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.6,
+            "y_shift": 0.4
+          }
+        }
+      ]
+    },
+    {
+      "id": "quickening:follow_parent",
+      "weight": 0.9,
+      "considerations": [
+        {
+          "name": "es una cria",
+          "input": {
+            "type": "is_baby"
+          }
+        },
+        {
+          "name": "hay un adulto cerca",
+          "input": {
+            "type": "has_parent_nearby"
+          }
+        }
+      ]
+    },
+    {
+      "id": "quickening_wildlife:baby_play",
+      "weight": 1.0,
+      "inertia": 0.5,
+      "considerations": [
+        {
+          "name": "es una cria",
+          "input": {
+            "type": "is_baby"
+          }
+        },
+        {
+          "name": "ganas de jugar",
+          "input": {
+            "type": "need",
+            "need": "quickening:play"
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 1.2
+          }
+        },
+        {
+          "name": "jugueton",
+          "input": {
+            "type": "trait",
+            "trait": "playfulness"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.6,
+            "y_shift": 0.4
+          }
+        },
+        {
+          "name": "tranquilo",
+          "input": {
+            "type": "need",
+            "need": "quickening:safety"
+          },
+          "curve": "inverse"
+        },
+        {
+          "name": "no acaba de intentarlo",
+          "input": {
+            "type": "cooldown",
+            "action": "quickening_wildlife:baby_play",
+            "seconds": 10
+          }
+        }
+      ]
+    },
+    {
+      "id": "quickening:defend",
+      "weight": 3.0,
+      "inertia": 0.5,
+      "considerations": [
+        {
+          "name": "le han atacado",
+          "input": {
+            "type": "hurt_recently"
+          }
+        },
+        {
+          "name": "agresivo",
+          "input": {
+            "type": "trait",
+            "trait": "aggression"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.6,
+            "y_shift": 0.4
+          }
+        },
+        {
+          "name": "valiente",
+          "input": {
+            "type": "trait",
+            "trait": "boldness"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.6,
+            "y_shift": 0.4
+          }
+        }
+      ]
+    },
+    {
+      "id": "quickening_wildlife:howl",
+      "weight": 1.0,
+      "inertia": 0.8,
+      "considerations": [
+        {
+          "name": "descansado de aullar",
+          "input": {
+            "type": "cooldown",
+            "action": "quickening_wildlife:howl",
+            "seconds": 120
+          }
+        },
+        {
+          "name": "noche, manada lejos o le oye aullar",
+          "input": {
+            "type": "any",
+            "inputs": [
+              {
+                "type": "night"
+              },
+              {
+                "type": "leader_far",
+                "range": 32
+              },
+              {
+                "type": "kin_doing",
+                "action": "quickening_wildlife:howl",
+                "range": 64
+              }
+            ]
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": 10,
+            "x_shift": 0.5
+          }
+        },
+        {
+          "name": "tranquilo",
+          "input": {
+            "type": "need",
+            "need": "quickening:safety"
+          },
+          "curve": "inverse"
+        },
+        {
+          "name": "sociable",
+          "input": {
+            "type": "trait",
+            "trait": "sociability"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.5,
+            "y_shift": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "quickening_wildlife:mark",
+      "weight": 0.5,
+      "inertia": 0.4,
+      "considerations": [
+        {
+          "name": "descansado de marcar",
+          "input": {
+            "type": "cooldown",
+            "action": "quickening_wildlife:mark",
+            "seconds": 90
+          }
+        },
+        {
+          "name": "tranquilo",
+          "input": {
+            "type": "need",
+            "need": "quickening:safety"
+          },
+          "curve": "inverse"
+        },
+        {
+          "name": "sin hambre",
+          "input": {
+            "type": "need",
+            "need": "quickening:hunger"
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": -10,
+            "x_shift": 0.6
+          }
+        }
+      ]
+    },
+    {
+      "id": "quickening_wildlife:avoid_marks",
+      "weight": 2.0,
+      "inertia": 0.6,
+      "considerations": [
+        {
+          "name": "huele a un rival",
+          "input": {
+            "type": "pheromone",
+            "pheromone": "quickening:mark",
+            "foreign": true
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": 10,
+            "x_shift": 0.4
+          }
+        },
+        {
+          "name": "sin fuerzas",
+          "input": {
+            "type": "need",
+            "need": "quickening:hunger"
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": -15,
+            "x_shift": 0.9
+          }
+        }
+      ]
+    },
+    {
+      "id": "quickening:investigate",
+      "weight": 1.1,
+      "inertia": 0.5,
+      "considerations": [
+        {
+          "name": "figura sin reconocer",
+          "input": {
+            "type": "stimulus",
+            "kind": "quickening:unknown"
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": 12,
+            "x_shift": 0.2
+          }
+        },
+        {
+          "name": "curioso",
+          "input": {
+            "type": "trait",
+            "trait": "curiosity"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.6,
+            "y_shift": 0.4
+          }
+        },
+        {
+          "name": "no acaba de mirar",
+          "input": {
+            "type": "cooldown",
+            "action": "quickening:investigate",
+            "seconds": 20
+          }
+        }
+      ]
+    }
+  ],
+  "locomotion": {
+    "turn_rate": 360,
+    "turn_rate_sprint": 180,
+    "acceleration": 2.5,
+    "pivot_when_stopped": false,
+    "strafe_speed": 0,
+    "backward_speed": 0.35,
+    "backward_max_distance": 3,
+    "separation": 0.5
+  },
+  "vision": {
+    "night_vision": 0.75
+  },
+  "path_costs": {
+    "threats": 4
+  }
+}

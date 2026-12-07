@@ -1,4 +1,15 @@
-# Cambios de Ecotone
+# Cambios de Quickening (antes Ecotone)
+
+## 0.28.0 (7 de diciembre de 2026)
+
+Hacen falta los tres .jar de esta versión y GeckoLib 5.5.7 o superior. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior. **Quita antes los .jar de Ecotone**: si se juntan con los de Quickening, las criaturas tendrían dos cerebros.
+
+**Todo el proyecto**
+- **Ecotone pasa a llamarse Quickening**, porque en CurseForge ya existe otro mod llamado "ECOTONE". Los mods son ahora Quickening API, Quickening: Wildlife y Quickening: Nightfall.
+- Cambian los ids de los mods (`quickening_api`, `quickening_wildlife`, `quickening_nightfall`), el espacio de nombres de los datapacks (`quickening:` en vez de `ecotone:`), el comando (`/quickening` en vez de `/ecotone`), las opciones de arranque de desarrollo (`-Dquickening.debug...`) y el archivo de configuración.
+- **Mundos de prueba:** los animales pierden lo que tenían guardado de Ecotone (hambre, recuerdos, manada) y empiezan de cero la primera vez que se cargan. La configuración anterior no se lee: hay que volver a ajustarla si se había cambiado.
+- Los datapacks o addons propios que usaran `ecotone:` deben pasar a `quickening:`.
+- No cambia nada del comportamiento.
 
 ## 0.27.3 (7 de diciembre de 2026)
 

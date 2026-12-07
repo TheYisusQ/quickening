@@ -1,6 +1,6 @@
 # Plan de comportamiento de los mobs hostiles
 
-Documento de diseño, sin código. Recoge cómo encajan los hostiles en el sistema unificado de Ecotone, qué hace cada especie y qué le falta a la API. Parte de lo que ya funciona en la 0.16.0 (el husk) y del orden de trabajo acordado. Las decisiones que siguen abiertas están al final.
+Documento de diseño, sin código. Recoge cómo encajan los hostiles en el sistema unificado de Quickening, qué hace cada especie y qué le falta a la API. Parte de lo que ya funciona en la 0.16.0 (el husk) y del orden de trabajo acordado. Las decisiones que siguen abiertas están al final.
 
 ## 1. Idea general
 
@@ -76,7 +76,7 @@ Esto se une a la visión realista ([vision-y-giros.md](vision-y-giros.md)): en l
 
 - **Hordas** (ya está): sin líder, se forman por el gemido. Acuden zombis, husks, ahogados y aldeanos zombi.
 - **Esqueletos:** no forman grupo, pero si hay varios se reparten para disparar desde ángulos distintos en vez de amontonarse.
-- **Patrullas y asaltos de illagers:** grupo con líder (el capitán con estandarte), usando el sistema de manadas con líder que ya tienen los animales. Si el capitán muere, el grupo duda y puede dispersarse. Los asaltos siguen siendo los de Minecraft (oleadas, campana, aldea), pero dentro del asalto cada illager decide con Ecotone: el vindicador carga, el saqueador cubre desde lejos, el invocador se queda detrás y la bruja cura a los suyos.
+- **Patrullas y asaltos de illagers:** grupo con líder (el capitán con estandarte), usando el sistema de manadas con líder que ya tienen los animales. Si el capitán muere, el grupo duda y puede dispersarse. Los asaltos siguen siendo los de Minecraft (oleadas, campana, aldea), pero dentro del asalto cada illager decide con Quickening: el vindicador carga, el saqueador cubre desde lejos, el invocador se queda detrás y la bruja cura a los suyos.
 - **Jinetes** (araña con esqueleto, gallina con zombi bebé, caballos zombi y esqueleto, camello con husk): **decide quien va encima** y la montura obedece, salvo para huir de algo que solo afecta a la montura.
 - **Entre especies:** los hostiles no se atacan entre sí, salvo los casos que ya existen en Minecraft (por ejemplo, el wither ataca a todo lo que no es no muerto). Solo cooperan por el gemido o en un asalto.
 
@@ -115,19 +115,19 @@ Ansia, ruidos, luces, gemido y horda, rompe puertas en Difícil, rodea el agua, 
 - **Pececillo de plata** (pasa a Wildlife, ver alcance.md): se esconde en la piedra; si uno es atacado, avisa con una llamada y salen los de alrededor (`Signals`, ya existe).
 
 ### Etapa 5: illagers
-Pasan a Ecotone: Folk (decidido el 4 de diciembre; ver [folk.md](folk.md)). Lo de aquí queda como referencia para su diseño allí.
+Pasan a Quickening: Folk (decidido el 4 de diciembre; ver [folk.md](folk.md)). Lo de aquí queda como referencia para su diseño allí.
 Saqueador, vindicador, invocador (con sus vex), devastador e ilusionista. Patrullas con capitán, asaltos, puestos y mansiones (territorio). Seres vivos: se retiran malheridos y se reagrupan.
 
 ### Etapa 6: océano y especiales
-- **Guardián:** territorial en su monumento; ataca con el rayo y mantiene distancia. El guardián anciano va a Ecotone: Bosses.
+- **Guardián:** territorial en su monumento; ataca con el rayo y mantiene distancia. El guardián anciano va a Quickening: Bosses.
 - **Breeze:** se mueve a saltos y devuelve proyectiles; mantiene su comportamiento de Minecraft dentro del sistema.
-- **Creaking:** su regla de no moverse si lo miran y su vínculo con el corazón se conservan tal cual; Ecotone solo decide adónde va.
+- **Creaking:** su regla de no moverse si lo miran y su vínculo con el corazón se conservan tal cual; Quickening solo decide adónde va.
 
 ### Etapa 7: Nether y End
-Solo los enemigos (reparto en [alcance.md](alcance.md)). Los piglins y piglins brutos van a Ecotone: Folk. Aquí: piglin zombificado (rencor de grupo, ya existe en Minecraft), zoglin, ghast, blaze, esqueleto wither, cubo de magma, endermite y shulker. El hoglin y el strider van a Wildlife: el hoglin sigue siendo presa de los piglins y temiendo los hongos distorsionados, solo que lo lleva el otro mod. Necesita su propio repaso de presión de depredadores por bioma del Nether.
+Solo los enemigos (reparto en [alcance.md](alcance.md)). Los piglins y piglins brutos van a Quickening: Folk. Aquí: piglin zombificado (rencor de grupo, ya existe en Minecraft), zoglin, ghast, blaze, esqueleto wither, cubo de magma, endermite y shulker. El hoglin y el strider van a Wildlife: el hoglin sigue siendo presa de los piglins y temiendo los hongos distorsionados, solo que lo lleva el otro mod. Necesita su propio repaso de presión de depredadores por bioma del Nether.
 
 ### Fuera del plan
-Los jefes (wither, dragón del End, warden y guardián anciano) irán en un mod propio, Ecotone: Bosses, después de terminar Wildlife, Nightfall y Folk. Hasta entonces siguen con su IA de Minecraft.
+Los jefes (wither, dragón del End, warden y guardián anciano) irán en un mod propio, Quickening: Bosses, después de terminar Wildlife, Nightfall y Folk. Hasta entonces siguen con su IA de Minecraft.
 
 ## 9. Combate
 
@@ -150,15 +150,15 @@ Los hostiles son muchos (hasta 70 por jugador en Minecraft) y aparecen y desapar
 
 ## 11. Lo que necesita la API
 
-Piezas nuevas en Ecotone API (LGPL, reutilizables por otros mods de monstruos):
+Piezas nuevas en Quickening API (LGPL, reutilizables por otros mods de monstruos):
 
 1. **Entrada `target_visibility`:** lo visible que es un objetivo (luz, agacharse, movimiento, invisibilidad, cabeza puesta).
 2. **Entrada `looked_at`:** el jugador me está mirando.
 3. **Entradas de entorno:** `difficulty`, `moon_phase`, `light_level` y `dimension`.
 4. **Entrada `spawn_reason`:** si vino de un generador, una cámara de pruebas, un asalto o una patrulla (los de la cámara de pruebas no se aletargan).
-5. **Comportamiento `ecotone:seek_shade`:** buscar sombra o refugio (sol, lluvia).
-6. **Comportamiento `ecotone:search`:** ir al último sitio conocido del objetivo y buscar alrededor.
-7. **Combate genérico:** `ecotone:melee`, `ecotone:ranged` (con proyectil configurable) y `ecotone:charged_ability` (preparar, cancelar, descanso).
+5. **Comportamiento `quickening:seek_shade`:** buscar sombra o refugio (sol, lluvia).
+6. **Comportamiento `quickening:search`:** ir al último sitio conocido del objetivo y buscar alrededor.
+7. **Combate genérico:** `quickening:melee`, `quickening:ranged` (con proyectil configurable) y `quickening:charged_ability` (preparar, cancelar, descanso).
 8. **Modos de movimiento:** trepar (arañas), teletransportarse (enderman), volar (phantom, ghast, vex, blaze, breeze), saltar (slime) y nadar (ahogado, guardián). El murciélago y el calamar ya abrieron este camino.
 9. **Monturas:** el jinete decide y la montura obedece.
 10. **Rencor:** recuerdo de un individuo concreto con duración propia por especie y reparto al grupo (con `Signals.share`).
@@ -174,16 +174,16 @@ Piezas nuevas en Ecotone API (LGPL, reutilizables por otros mods de monstruos):
 
 1. **Movimiento y visión, para todos los mobs:** rutas nuevas ([rutas.md](rutas.md)), giros progresivos y visión en dos pasos ([vision-y-giros.md](vision-y-giros.md)).
 2. **Rework de los animales** con eso en mente.
-3. **Mod nuevo para los hostiles:** el husk sale de Ecotone: Wildlife y se rehace en el nuevo mod.
+3. **Mod nuevo para los hostiles:** el husk sale de Quickening: Wildlife y se rehace en el nuevo mod.
 4. **Resto de hostiles**, por las etapas del apartado 8.
 
-## 14. El mod de los hostiles: Ecotone: Nightfall
+## 14. El mod de los hostiles: Quickening: Nightfall
 
 Nombre elegido por el autor el 4 de diciembre. Lleva los enemigos de las tres dimensiones; Wildlife lleva todo lo demás, incluido el Nether pasivo. "Bestiary" queda como nombre del paquete que agrupa Wildlife, Nightfall y futuros complementos. Detalle y reparto de mobs en [alcance.md](alcance.md); orden de trabajo del mod en [nightfall.md](nightfall.md).
 
 ## 15. Aparición (spawn): alternativas
 
-Ecotone de momento solo cambia el comportamiento, no cuántos hostiles aparecen ni dónde. Alternativas:
+Quickening de momento solo cambia el comportamiento, no cuántos hostiles aparecen ni dónde. Alternativas:
 
 **A. Como en Minecraft.** Sin cambios. Lo más seguro y compatible con otros mods. Pero con hostiles más peligrosos, el mismo número puede ser demasiado.
 
@@ -213,6 +213,6 @@ Riesgos: que las granjas de mobs dejen de funcionar como el jugador espera, y la
 
 Tomadas el 4 de diciembre: más peligrosos que en Minecraft; sombra al amanecer (salvo husk y con casco); las arañas cazan y tejen telarañas; los hostiles van en un mod aparte; los no muertos cazan a cualquier humano por oportunidad; orden de trabajo del apartado 13; rehacer el pathfinding ([rutas.md](rutas.md)).
 
-Tomadas también: el mod se llama Ecotone: Nightfall y Bestiary será el paquete (apartado 14); aparición como en Minecraft por ahora, con C o D más adelante (apartado 15).
+Tomadas también: el mod se llama Quickening: Nightfall y Bestiary será el paquete (apartado 14); aparición como en Minecraft por ahora, con C o D más adelante (apartado 15).
 
 El ghast feliz va en Nightfall. No queda nada abierto en este plan.

@@ -1,4 +1,4 @@
-// Proyecto raiz de Ecotone. Cada mod es un subproyecto con su propio build.gradle.
+// Proyecto raiz de Quickening. Cada mod es un subproyecto con su propio build.gradle.
 plugins {
     id 'net.neoforged.moddev' version '2.0.149' apply false
 }
@@ -8,11 +8,11 @@ plugins {
 def entregaVersion = providers.gradleProperty('mod_version').get()
 def entregaDir = layout.projectDirectory.dir("entregas/${entregaVersion}")
 tasks.register('entregar', Copy) {
-    group = 'ecotone'
+    group = 'quickening'
     description = 'Copia los .jar de esta version a entregas/<version>/'
-    from(project(':ecotone-api').tasks.named('jar'))
-    from(project(':ecotone-wildlife').tasks.named('jar'))
-    from(project(':ecotone-nightfall').tasks.named('jar'))
+    from(project(':quickening-api').tasks.named('jar'))
+    from(project(':quickening-wildlife').tasks.named('jar'))
+    from(project(':quickening-nightfall').tasks.named('jar'))
     from('CHANGELOG.md')
     into(entregaDir)
     def dirFile = entregaDir.asFile

@@ -160,7 +160,7 @@ def main(tex_path, out, out_png):
         'variable_placeholder_buttons': [],
         'timeline_setups': [],
         'unhandled_root_fields': {},
-        'geckolib_modid': 'ecotone_wildlife',
+        'geckolib_modid': 'quickening_wildlife',
         'geckolib_filepath_cache': {},
         'resolution': {'width': 64, 'height': 64},
         'elements': elements,

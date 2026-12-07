@@ -1,8 +1,8 @@
-# Diseño de Ecotone (resumen)
+# Diseño de Quickening (resumen)
 
 La versión completa y actualizada está en (documento de diseño privado)
 
-## Cerebro de cada criatura (Ecotone API)
+## Cerebro de cada criatura (Quickening API)
 
 1. **Percepción:** vista, oído y olfato, con memoria a corto plazo.
 2. **Necesidades:** hambre, sed, energía, sueño, seguridad, vida social y juego.

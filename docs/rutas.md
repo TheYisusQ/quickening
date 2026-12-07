@@ -2,7 +2,7 @@
 
 **Estado:** implementado en la 0.17.0 para los animales de tierra (pasos 1 a 3). Cómo se usa: [json-movimiento-vision.md](json-movimiento-vision.md). Nadar, volar y trepar quedan para después.
 
-Diseño. El autor pidió (4 de diciembre de 2026) rehacer el pathfinding de Minecraft además de los giros ([vision-y-giros.md](vision-y-giros.md)). Este documento explica qué falla en el de Minecraft y cómo sería el de Ecotone.
+Diseño. El autor pidió (4 de diciembre de 2026) rehacer el pathfinding de Minecraft además de los giros ([vision-y-giros.md](vision-y-giros.md)). Este documento explica qué falla en el de Minecraft y cómo sería el de Quickening.
 
 ## 1. Cómo lo hace Minecraft
 
@@ -31,7 +31,7 @@ El mundo de Minecraft es de bloques, así que **saber si se puede pisar** sigue 
 
 #### Correcciones a la clasificación de Minecraft
 
-- **Trampillas abiertas** (El autor): Minecraft las trata como suelo firme, y por eso los mobs caminan encima de una trampilla abierta y caen. En Ecotone una trampilla abierta en el suelo es un **hueco**: el mob la rodea o, si quiere bajar, la usa como bajada. Una trampilla abierta contra una pared no estorba el paso. **Se puede activar o desactivar en la configuración** (activado por defecto); desactivado, se comporta como en Minecraft y las granjas de siempre funcionan.
+- **Trampillas abiertas** (El autor): Minecraft las trata como suelo firme, y por eso los mobs caminan encima de una trampilla abierta y caen. En Quickening una trampilla abierta en el suelo es un **hueco**: el mob la rodea o, si quiere bajar, la usa como bajada. Una trampilla abierta contra una pared no estorba el paso. **Se puede activar o desactivar en la configuración** (activado por defecto); desactivado, se comporta como en Minecraft y las granjas de siempre funcionan.
 - Se irán añadiendo otros casos en que Minecraft se equivoque, con una prueba para cada uno.
 
 ### Capa 2: buscar la ruta (Theta\*)
@@ -68,15 +68,15 @@ La búsqueda de rutas es lo más caro de la IA, y Theta\* hace más comprobacion
 
 ## 6. Dónde va
 
-En **Ecotone API**, en el núcleo puro de Java sin Minecraft (como el resto del motor), con pruebas JUnit sobre mapas inventados: rutas rectas, esquinas, pasillos de un bloque, escalones y caídas. La parte que toca Minecraft solo lee los bloques y mueve al mob. Otros mods pueden usarla para sus criaturas.
+En **Quickening API**, en el núcleo puro de Java sin Minecraft (como el resto del motor), con pruebas JUnit sobre mapas inventados: rutas rectas, esquinas, pasillos de un bloque, escalones y caídas. La parte que toca Minecraft solo lee los bloques y mueve al mob. Otros mods pueden usarla para sus criaturas.
 
-Los mobs que no controla Ecotone siguen con el pathfinding de Minecraft.
+Los mobs que no controla Quickening siguen con el pathfinding de Minecraft.
 
 ## 7. Riesgos
 
 - **Es un trabajo grande**: es la pieza más delicada del motor, porque si falla los mobs se quedan atascados.
 - **Casos raros de bloques** (vallas, losas, escaleras, alfombras, nieve en capas, cristal, hojas, andamios). Por eso se usa la clasificación de Minecraft en vez de una propia, corrigiendo solo los casos en que se equivoca (ver "Correcciones" en el apartado 3).
-- **Granjas de mobs:** muchas granjas de jugadores se basan en errores de Minecraft, como las trampillas abiertas. Con Ecotone esas granjas dejarán de funcionar igual. Es coherente con mobs más listos, pero hay que avisarlo en las notas de la versión.
+- **Granjas de mobs:** muchas granjas de jugadores se basan en errores de Minecraft, como las trampillas abiertas. Con Quickening esas granjas dejarán de funcionar igual. Es coherente con mobs más listos, pero hay que avisarlo en las notas de la versión.
 - **Mobs atascados:** detector de atasco que, si no avanza, prueba a girar más rápido, recalcular o, como último recurso, la ruta de bloque a bloque.
 
 ## 8. Pasos

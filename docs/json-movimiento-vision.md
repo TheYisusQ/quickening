@@ -71,25 +71,25 @@ Cómo funciona la vista:
 
 - **Detectar** ("hay algo"): el alcance es `sight × (0,25 + 0,75 × luz)`, donde luz es la mayor entre la luz donde está lo que mira y su `night_vision`. Si se mueve, ×1,15; agachado, ×0,75. Llevar una antorcha (o cualquier bloque que dé luz) en la mano, arder o brillar cuenta como luz 1.
 - **Reconocer** ("es un jugador"): al momento si está a menos de `detectar × (0,3 + 0,4 × luz)`. Si tiene su misma silueta, esa distancia se reduce (hasta ×0,6 a oscuras). Más lejos, mirándolo se va reconociendo poco a poco. El olfato reconoce a menos de la mitad de `smell`, y a los suyos los reconoce también por el oído (dentro de `hearing`). Lo que ya ha reconocido no lo pierde por alejarse un poco.
-- Lo que ve sin reconocer queda en la memoria como **`ecotone:unknown`**. Se usa en las decisiones con la entrada de siempre: `{"type": "stimulus", "kind": "ecotone:unknown"}`. El comportamiento `ecotone:investigate` también va a mirar figuras sin reconocer (despacio y mirándolas).
+- Lo que ve sin reconocer queda en la memoria como **`quickening:unknown`**. Se usa en las decisiones con la entrada de siempre: `{"type": "stimulus", "kind": "quickening:unknown"}`. El comportamiento `quickening:investigate` también va a mirar figuras sin reconocer (despacio y mirándolas).
 
-**Ojo, Wildlife:** hasta que las especies tengan una acción para `ecotone:unknown` (quedarse alerta, mirar, alejarse un poco), de noche un animal no huirá de una amenaza que no ha reconocido: la ve como figura y sigue a lo suyo. Los valores de `night_vision` por especie también son cosa de Wildlife.
+**Ojo, Wildlife:** hasta que las especies tengan una acción para `quickening:unknown` (quedarse alerta, mirar, alejarse un poco), de noche un animal no huirá de una amenaza que no ha reconocido: la ve como figura y sigue a lo suyo. Los valores de `night_vision` por especie también son cosa de Wildlife.
 
 ## Rutas: qué hace el motor
 
-- Los animales de tierra que controla Ecotone usan las rutas nuevas: Theta\* (tramos rectos en cualquier ángulo), seguidas con el giro, la aceleración y la separación de su especie, y frenando antes de las curvas cerradas.
+- Los animales de tierra que controla Quickening usan las rutas nuevas: Theta\* (tramos rectos en cualquier ángulo), seguidas con el giro, la aceleración y la separación de su especie, y frenando antes de las curvas cerradas.
 - Al perseguir, solo se recalcula la ruta si el objetivo sale de un área alrededor del destino (más grande cuanto más lejos); a menos de 10 bloques y con camino recto libre va directo.
 - Saltos (0.24.0): solo salta al llegar al borde de un escalón más alto de lo que sube andando (`step_height` de Minecraft), si se puede subir de un salto (hasta 1,2 bloques: una valla no) y si cabe encima. Se mira la altura real del suelo, así que losas y escaleras se suben andando. Rozar una pared no hace saltar.
 - Si se atasca, recalcula; si sigue atascado, usa la ruta de Minecraft unos segundos y luego vuelve a la suya.
-- Una trampilla abierta en el suelo es un hueco (opción `open_trapdoors_are_holes`, activada por defecto). Las rutas nuevas se pueden apagar con `ecotone_paths` en `config/ecotone_api-synced.toml`.
+- Una trampilla abierta en el suelo es un hueco (opción `open_trapdoors_are_holes`, activada por defecto). Las rutas nuevas se pueden apagar con `quickening_paths` en `config/quickening_api-synced.toml`.
 - Quedan con la navegación de Minecraft, de momento: los que se mueven a saltos (conejo, slimes), la araña (trepa), el strider (lava), la tortuga y el creaking. Saltos, lava y trepar son los pasos siguientes.
-- `/ecotone paths` muestra lo que cuestan las rutas (y `/ecotone paths reset` pone los contadores a cero). `/ecotone inspect` enseña la ruta de un animal.
+- `/quickening paths` muestra lo que cuestan las rutas (y `/quickening paths reset` pone los contadores a cero). `/quickening inspect` enseña la ruta de un animal.
 
-Rendimiento medido (110 animales de 8 especies, con muros, vallas, agua y una trampilla): 3,3 ms por tick con las rutas de Ecotone frente a 2,7 ms con las de Minecraft. Las rutas cuestan unos 0,37 ms cada una y 0,7 ms por tick en total. Está dentro del límite (el doble como mucho).
+Rendimiento medido (110 animales de 8 especies, con muros, vallas, agua y una trampilla): 3,3 ms por tick con las rutas de Quickening frente a 2,7 ms con las de Minecraft. Las rutas cuestan unos 0,37 ms cada una y 0,7 ms por tick en total. Está dentro del límite (el doble como mucho).
 
 ## Nadar y volar en 3D (0.21.0)
 
-Los que nadan y los que vuelan también usan rutas de Ecotone, en 3D: tramos rectos en cualquier dirección del espacio, rodeando o pasando por encima de lo que estorbe. Se usan los mismos campos del JSON que en tierra; no hay campos nuevos.
+Los que nadan y los que vuelan también usan rutas de Quickening, en 3D: tramos rectos en cualquier dirección del espacio, rodeando o pasando por encima de lo que estorbe. Se usan los mismos campos del JSON que en tierra; no hay campos nuevos.
 
 | Cómo se mueve | Quién | Qué hace el motor |
 |---|---|---|
@@ -107,6 +107,6 @@ Los que nadan y los que vuelan también usan rutas de Ecotone, en 3D: tramos rec
 - Quedan fuera, de momento: la tortuga, el phantom, el ghast y el blaze (tienen su propio control de movimiento) y los que van montados.
 - `Movement.randomTarget` y `Movement.awayFrom` dan, a quien nada dentro del agua, sitios bajo el agua donde cabe su cuerpo (hasta 4 bloques arriba o abajo) (0.23.0).
 - Al final de la ruta se da por llegado dentro del radio de giro del animal (lo que avanza entre lo que gira; mínimo 0,5 y máximo 3 bloques), para que los rápidos que giran despacio no orbiten el punto (0.23.0).
-- Para probar: `/ecotone goto <entidades> <x y z>` manda ir a un punto y `/ecotone inspect` enseña la ruta.
+- Para probar: `/quickening goto <entidades> <x y z>` manda ir a un punto y `/quickening inspect` enseña la ruta.
 
 Rendimiento medido (23 animales nadando y volando en un tanque con una pared de lado a lado y junto a un muro): 1,8 ms por tick en total; las rutas cuestan unos 0,3 ms cada una y 3 ms por segundo en total. En agua o aire abiertos se comprueba antes si hay línea recta libre y no se busca nada. Cruzar una pared que corta todo el tanque es el caso caro (hasta unos 8 ms una sola búsqueda).
