@@ -29,6 +29,8 @@ public enum AnimAction {
             Map.entry("quickening_wildlife:graze_gentle", GRAZE),
             Map.entry("quickening_wildlife:nibble", GRAZE),
             Map.entry("quickening_wildlife:browse", GRAZE),
+            // Hozar (cerdo) o picotear: el cerdo lo anima con su clip de hozar (rol "graze")
+            Map.entry("quickening_wildlife:forage", GRAZE),
             Map.entry("quickening_wildlife:retreat", FLEE),
             Map.entry("quickening_wildlife:flee_zigzag", FLEE),
             Map.entry("quickening_wildlife:flee_dart", FLEE),

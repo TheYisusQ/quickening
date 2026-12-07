@@ -21,6 +21,9 @@ import java.util.regex.Pattern;
  *
  * <p>Uso: {@code java arte/herramientas/VistaPrevia.java <modelo.bbmodel> <salida.png> <giro> <cabeceo> [escala]}
  *
+ * <p>Cada cara usa la textura de su indice (las capas extra, lana o montura, son la segunda) y los
+ * cubos inflados se dibujan agrandados.
+ *
  * <p>Dibuja cada pixel de textura de cada cara como un cuadrado, con la rotacion de los huesos
  * (orden Z-Y-X, como GeckoLib y Blockbench). Ordena por profundidad (pintor), sin luces.
  */
@@ -34,9 +37,12 @@ public final class VistaPrevia {
 
         Map<String, Object> res = Json.obj(d.get("resolution"));
         int tw = Json.num(res.get("width")).intValue(), th = Json.num(res.get("height")).intValue();
-        String src = (String) Json.obj(Json.arr(d.get("textures")).get(0)).get("source");
-        BufferedImage tex = ImageIO.read(new ByteArrayInputStream(Base64.getDecoder().decode(src.substring(src.indexOf(',') + 1))));
-        double texScale = tex.getWidth() / (double) tw;
+        // Una o mas texturas (la segunda, si la hay, es la de la capa extra: lana o montura)
+        List<BufferedImage> texs = new ArrayList<>();
+        for (Object to : Json.arr(d.get("textures"))) {
+            String src = (String) Json.obj(to).get("source");
+            texs.add(ImageIO.read(new ByteArrayInputStream(Base64.getDecoder().decode(src.substring(src.indexOf(',') + 1)))));
+        }
 
         Map<String, Map<String, Object>> groups = new HashMap<>();
         for (Object g : Json.arr(d.get("groups"))) groups.put((String) Json.obj(g).get("uuid"), Json.obj(g));
@@ -48,9 +54,13 @@ public final class VistaPrevia {
         for (Object eo : Json.arr(d.get("elements"))) {
             Map<String, Object> e = Json.obj(eo);
             double[] f = vec(e.get("from")), t = vec(e.get("to"));
+            double inf = e.get("inflate") == null ? 0 : Json.num(e.get("inflate")).doubleValue();
+            for (int n = 0; n < 3; n++) { f[n] -= inf; t[n] += inf; }
             for (Map.Entry<String, Object> fe : Json.obj(e.get("faces")).entrySet()) {
                 Map<String, Object> face = Json.obj(fe.getValue());
                 if (face.get("texture") == null) continue;
+                BufferedImage tex = texs.get(Math.min(texs.size() - 1, Json.num(face.get("texture")).intValue()));
+                double texScale = tex.getWidth() / (double) tw;
                 double[] uv = vec(face.get("uv"));
                 double[][] g = faceGeo(f, t, fe.getKey());
                 double nu = Math.abs(uv[2] - uv[0]), nv = Math.abs(uv[3] - uv[1]);

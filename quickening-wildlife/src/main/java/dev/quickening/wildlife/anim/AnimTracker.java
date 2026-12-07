@@ -39,8 +39,8 @@ public final class AnimTracker {
     public static final Supplier<AttachmentType<AnimSync>> ANIM = TYPES.register("anim",
             () -> AttachmentType.builder(() -> AnimSync.NONE).sync(AnimSync.STREAM_CODEC).build());
 
-    /** Animales con animaciones de Quickening (por ahora, la vaca). */
-    private static final Set<EntityType<?>> ANIMATED = Set.of(EntityTypes.COW);
+    /** Animales con animaciones de Quickening (por ahora, la vaca, la oveja y el cerdo). */
+    private static final Set<EntityType<?>> ANIMATED = Set.of(EntityTypes.COW, EntityTypes.SHEEP, EntityTypes.PIG);
     /** Cada cuantos ticks se recalcula el resumen de cada animal. */
     private static final int PERIOD = 4;
     /** Confianza minima para que una amenaza o figura cuente. */

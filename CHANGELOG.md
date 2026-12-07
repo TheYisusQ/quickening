@@ -1,5 +1,22 @@
 # Cambios de Quickening (antes Ecotone)
 
+## 0.29.0 (7 de diciembre de 2026)
+
+Hacen falta los tres .jar de esta versión y GeckoLib 5.5.7 o superior. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.
+
+**Quickening: Wildlife**
+- **Ovejas y cerdos animados**, adultos y crías, con todo lo que tenía la vaca: orejas, párpados y pupilas propios, mirar sin girar el cuerpo, parpadeo, girar a pasos, terreno y escalones, inclinación, respiración, golpe, tumbarse y dormir, alerta, sobresalto y sacudida al salir del agua. Las crías son torpes como las de la vaca.
+- **Oveja:** la lana sigue a la cabeza, al cuerpo y a las patas. Sale del color de la oveja (también con `jeb_`), desaparece al esquilarla y deja ver la subcapa teñida. Al pastar baja la cabeza y arranca la hierba a tirones.
+- **Cerdo:** las tres variantes (templada, cálida y fría, con su abrigo) y la montura, que se mueve con el cerdo. En vez de pastar, hoza con el hocico pegado al suelo.
+- Las texturas se componen en el juego a partir de las de Minecraft o de tu paquete de recursos, como la de la vaca: el mod no lleva ninguna textura de Mojang.
+- **Recular y andar de lado** (vaca, oveja y cerdo, adultos y crías). Antes, al recular, las patas hacían el ciclo de ir hacia delante y con la zancada entera.
+  - Ahora, hacia atrás, el ciclo va al revés: el pie en el aire se coloca detrás y el apoyado se queda en su sitio mientras el cuerpo retrocede. Los pasos miden un tercio y se levantan poco.
+  - De lado, las patas se abren y se cruzan hacia el lado al que va, con pasos de la mitad.
+  - El ritmo se ajusta a la velocidad real para que el pie apoyado no patine.
+  - Reculando, el cuerpo se echa un poco atrás y la cabeza baja, mirando lo que tiene delante.
+- **Rendimiento:** con 50 animales a menos de 24 bloques, el fotograma tarda unos 0,8 ms más que con los modelos de Minecraft cuando están mezclados (3,4 ms frente a 2,6 ms). Con 50 de una especie, cuesta 0,5 ms la vaca, 0,4 ms el cerdo y 0,7 ms la oveja, que lleva la lana como capa aparte. El servidor no cambia.
+- **Quietud:** con 10 ovejas y 10 cerdos sueltos durante 5 minutos, los cerdos estuvieron quietos el 82 % del tiempo y las ovejas el 73 %. En las ovejas, buena parte del rato en movimiento son los pasos cortos que dan al pastar de una mata a otra.
+
 ## 0.28.0 (7 de diciembre de 2026)
 
 Hacen falta los tres .jar de esta versión y GeckoLib 5.5.7 o superior. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior. **Quita antes los .jar de Ecotone**: si se juntan con los de Quickening, las criaturas tendrían dos cerebros.

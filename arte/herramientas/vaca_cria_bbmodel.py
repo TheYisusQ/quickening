@@ -4,7 +4,7 @@ Uso: python arte/herramientas/vaca_cria_bbmodel.py <cow_temperate_baby.png> <sal
 
 La geometria es la de BabyCowModel.createBodyLayer() (26.3), copiada a mano en PIEZAS. La textura
 es la de la cria templada del jar del cliente (assets/minecraft/textures/entity/cow/cow_temperate_baby.png)
-con los cambios de textura_vaca.editar_cria (los mismos que la adulta): ojos en blanco, orejas
+con los cambios de textura_animal (tipo vaca_cria) (los mismos que la adulta): ojos en blanco, orejas
 pintadas convertidas en pelo, orejas modeladas con el dibujo en la cara interior, parpado y pupila.
 
 Piezas nuevas, cada una en su hueso hijo de head (como en la adulta):
@@ -27,7 +27,7 @@ import sys
 import uuid
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import textura_vaca  # noqa: E402
+import textura_animal as textura_vaca  # noqa: E402
 
 NS = uuid.UUID('6d1f5c2a-7b0e-4c55-9a1e-3c2b8f0a4d11')
 
@@ -111,7 +111,7 @@ def faces(u, v, w, h, d, mirror):
 def main(tex_path, out, out_png):
     with open(tex_path, 'rb') as f:
         ancho, alto, pix = textura_vaca.leer_png(f.read())
-    png = textura_vaca.escribir_png(*textura_vaca.editar('cria', ancho, alto, pix))
+    png = textura_vaca.escribir_png(*textura_vaca.editar('vaca_cria', ancho, alto, pix))
     with open(out_png, 'wb') as f:
         f.write(png)
     elements, groups, outliner = [], [], []

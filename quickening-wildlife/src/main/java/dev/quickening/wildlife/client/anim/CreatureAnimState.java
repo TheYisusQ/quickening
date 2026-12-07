@@ -68,12 +68,28 @@ public final class CreatureAnimState {
     public final float[] strideScale = {1f, 1f, 1f, 1f};
     /** Torpeza (crias): ruido en la zancada de cada pata, y giro extra de cada pata hacia delante (X) y hacia fuera (Z), en radianes. */
     public final float[] strideJitter = {1f, 1f, 1f, 1f}, legSwing = new float[4], legSplay = new float[4];
+    /** Altura del paso de los clips (1 = la del clip): menos al recular o de lado. */
+    public float liftScale = 1f;
+    /**
+     * Hacia donde van las patas: el vaiven de cada pata en X del clip se multiplica por swingX
+     * (1 hacia delante; negativo al recular, asi el ciclo va al reves: el pie en el aire va hacia
+     * atras y el apoyado hacia delante) y se pasa a Z por swingZ (de lado, el pie en el aire va
+     * hacia donde se mueve).
+     */
+    public float swingX = 1f, swingZ = 0f;
 
     // --- Estado interno -------------------------------------------------------------------------
     private float lastTime = Float.NaN, lastDt;
     private boolean failed;
     private float speed, accel, yawRate, exertion;
     private float prevSpeed;
+    /**
+     * Hacia donde va respecto al cuerpo dibujado: coseno del angulo entre la velocidad sobre el suelo
+     * y el frente (1 hacia delante, 0 de lado, -1 hacia atras) y {@code sideways} el seno (+ hacia
+     * su derecha), suavizados. {@code retro} es lo que tiene de marcha atras (0..1), y
+     * {@code strideMul} lo que mide la zancada respecto a la de ir hacia delante.
+     */
+    private float heading = 1f, sideways, retro, strideMul = 1f, retroLean;
     private final Spring lookYaw = new Spring(), lookPitch = new Spring();
     private final Spring pupilXs = new Spring(), pupilYs = new Spring(), lidSpring = new Spring();
     private final Spring earR = new Spring(), earL = new Spring(), earTurn = new Spring();
@@ -139,6 +155,18 @@ public final class CreatureAnimState {
             accel += ((speed - prevSpeed) / dt - accel) * (1f - (float) Math.exp(-dt * 4f));
         }
         prevSpeed = speed;
+        if (raw > 0.05f) {
+            float yaw = (Float.isNaN(renderBody) ? bodyRot : renderBody) * Mth.DEG_TO_RAD;
+            double len = Math.sqrt(dx * dx + dz * dz);
+            float c = (float) ((-dx * Mth.sin(yaw) + dz * Mth.cos(yaw)) / len);
+            // Derecha del animal: (-cos, -sin)
+            float sd = (float) ((-dx * Mth.cos(yaw) - dz * Mth.sin(yaw)) / len);
+            float kh = 1f - (float) Math.exp(-dt * 8f);
+            heading += (c - heading) * kh;
+            sideways += (sd - sideways) * kh;
+            float n = (float) Math.sqrt(heading * heading + sideways * sideways);
+            if (n > 1e-3f) { heading /= n; sideways /= n; }
+        }
         exertion += (Math.min(1f, speed / 5f) - exertion) * (1f - (float) Math.exp(-dt / 4f));
 
         AnimAction action = sync.actionKind();
@@ -148,6 +176,7 @@ public final class CreatureAnimState {
         stepT = p.stepTime * (1f - p.clumsyQuickSteps * clumsy);
         updateLying(sync.has(AnimSync.LYING), dt, p);
         chooseBase(action, sync, p);
+        retroLean += (retro - retroLean) * (1f - (float) Math.exp(-dt * 5f));
         oneShots(entity, sync);
         turnBody(bodyRot, p, dt);
         if (dt > 0f) yawRate += (bodyDelta / dt - yawRate) * k;
@@ -236,6 +265,8 @@ public final class CreatureAnimState {
     private void chooseBase(AnimAction action, AnimSync sync, AnimProfile p) {
         baseRate = 1f;
         chewing = false;
+        strideMul = liftScale = swingX = 1f;
+        swingZ = retro = 0f;
         switch (lying) {
             case DOWN -> { baseRole = "lie_down"; baseRate = lieRate(p); return; }
             case UP -> { baseRole = "get_up"; return; }
@@ -253,8 +284,14 @@ public final class CreatureAnimState {
         if (g >= 0) {
             AnimProfile.Gait gt = p.gaits.get(g);
             baseRole = gt.clip();
+            // Recular o ir de lado: pasos mucho mas cortos y bajos, y mas seguidos para no patinar.
+            swingX = heading >= 0f ? heading : heading * p.backwardStride;
+            swingZ = sideways * p.lateralStride * SIDE_SIGN;
+            strideMul = Math.max(0.2f, (float) Math.sqrt(swingX * swingX + swingZ * swingZ));
+            liftScale = reverseScale(p.backwardLift, p.lateralLift);
+            retro = Mth.clamp(-heading, 0f, 1f);
             // Un ciclo del clip (length segundos) avanza stride bloques: velocidad = v * length / stride
-            baseRate = Mth.clamp(speed / gt.stride() * gt.length(), 0.35f, 3f);
+            baseRate = Mth.clamp(speed / (gt.stride() * strideMul) * gt.length(), 0.35f, 3f);
             // Cria: ritmo irregular
             if (clumsy > 0f) baseRate *= 1f + clumsy * p.clumsyRhythm * noise(lastTime * 1.7f, 0);
             gaitPhase = (gaitPhase + lastDt * baseRate / Math.max(0.05f, gt.length())) % 1f;
@@ -268,6 +305,14 @@ public final class CreatureAnimState {
             // Rumia a ratos cuando esta quieta.
             chewing = ((int) (lastTime / 15f) + System.identityHashCode(this)) % 3 == 0;
         }
+    }
+
+    /** Signo que lleva el vaiven del clip (pie adelante) al giro en Z que lleva el pie a la derecha. */
+    private static final float SIDE_SIGN = 1f;
+
+    /** Escala segun hacia donde va: 1 hacia delante, {@code lateral} de lado, {@code backward} hacia atras. */
+    private float reverseScale(float backward, float lateral) {
+        return heading >= 0f ? Mth.lerp(1f - heading, 1f, lateral) : Mth.lerp(-heading, lateral, backward);
     }
 
     private int pickGait(AnimProfile p) {
@@ -352,6 +397,8 @@ public final class CreatureAnimState {
         float sp = lookPitch.update(pitchClamped * pitchWeight, p.lookStiffness, damping, dt);
         headYaw = -sy * Mth.DEG_TO_RAD;
         headPitch = -sp * Mth.DEG_TO_RAD;
+        // Reculando, la cabeza algo baja, mirando lo que tiene delante.
+        headPitch -= retroLean * p.backwardHead * Mth.DEG_TO_RAD;
 
         // Los ojos miran de verdad: apuntan a lo que quiere mirar (sin esperar a la fijacion de la
         // cabeza) respecto a hacia donde apunta la cabeza ahora. Asi se adelantan a la cabeza, cubren
@@ -680,6 +727,8 @@ public final class CreatureAnimState {
             rollT = Mth.clamp(rollT, -p.leanMaxRoll, p.leanMaxRoll);
         }
         float pitchT = lying == Lying.STAND ? Mth.clamp(p.leanAccel * accel, -p.leanMaxPitch, p.leanMaxPitch) : 0f;
+        // Reculando, el cuerpo se echa un poco hacia atras.
+        if (lying == Lying.STAND) pitchT += retroLean * p.backwardLean;
         float lDamp = p.leanDamping * (1f - p.clumsyBalance * clumsy);
         modelRoll += leanRoll.update(rollT, p.leanStiffness, lDamp, dt);
         modelPitch += leanPitch.update(pitchT, p.leanStiffness, lDamp, dt);

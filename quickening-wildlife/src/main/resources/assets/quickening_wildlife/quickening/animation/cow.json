@@ -100,6 +100,14 @@
     "full": 24,
     "medium": 48
   },
+  "reverse": {
+    "backward_stride": 0.33,
+    "backward_lift": 0.35,
+    "lateral_stride": 0.5,
+    "lateral_lift": 0.5,
+    "backward_lean": 3,
+    "backward_head": 8
+  },
   "gaits": [
     { "clip": "walk",   "from": 0.15, "to": 3.2,  "stride": 1.23, "length": 1.0 },
     { "clip": "trot",   "from": 3.2,  "to": 4.6,  "stride": 1.9,  "length": 0.7 },

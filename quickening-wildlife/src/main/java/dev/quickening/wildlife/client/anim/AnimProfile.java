@@ -48,6 +48,8 @@ public final class AnimProfile {
      * sube el borde de arriba con el ojo abierto del todo.
      */
     public float lidRaise = 0.15f, lidDroop = 0.3f, lidAlert2 = 0.5f, lidAlert3 = 1f;
+    /** Alto del ojo (pixeles) y cuanto tapa el parpado en reposo (la vaca: 2 y 1; la oveja y el cerdo, ojo de 1). */
+    public float eyeHeight = 2, lidRest = 1;
     /** Lo que los ojos alcanzan mas alla del giro maximo de la cabeza (grados). */
     public float eyeReach = 12;
     // Parpadeo
@@ -70,6 +72,13 @@ public final class AnimProfile {
     public float turnAfter = 1.2f, turnFarLag = 100;
     public float pivotRate = 0.4f, pivotDeadZone = 4, stepTime = 0.36f, stepLiftFront = 2.2f, stepLiftHind = 1.4f;
     public float stepMaxShift = 3.5f, legLength = 12, strideBias = 0.35f, pivotLean = 2.5f;
+    /**
+     * Recular y paso de lado: escala de la zancada y de la altura del paso respecto a ir hacia
+     * delante (la frecuencia sube para no patinar); reculando, el cuerpo se echa atras lean grados y
+     * la cabeza baja head grados.
+     */
+    public float backwardStride = 0.33f, backwardLift = 0.35f, lateralStride = 0.5f, lateralLift = 0.5f;
+    public float backwardLean = 3f, backwardHead = 8f;
     // Orejas
     public float earStiffness = 160, earDamping = 22, earInertia = 0.05f, flickMin = 3, flickMax = 9;
     /** Empujon de la sacudida de una oreja (radianes por segundo). */
@@ -182,9 +191,20 @@ public final class AnimProfile {
             strideBias = f(tu, "stride_bias", strideBias);
             pivotLean = f(tu, "pivot_lean", pivotLean);
         }
+        JsonObject rv = obj(o, "reverse");
+        if (rv != null) {
+            backwardStride = f(rv, "backward_stride", backwardStride);
+            backwardLift = f(rv, "backward_lift", backwardLift);
+            lateralStride = f(rv, "lateral_stride", lateralStride);
+            lateralLift = f(rv, "lateral_lift", lateralLift);
+            backwardLean = f(rv, "backward_lean", backwardLean);
+            backwardHead = f(rv, "backward_head", backwardHead);
+        }
         JsonObject bl = obj(o, "blink");
         if (bl != null) {
             lidRaise = f(bl, "lid_raise", lidRaise);
+            eyeHeight = f(bl, "eye_height", eyeHeight);
+            lidRest = f(bl, "lid_rest", lidRest);
             lidDroop = f(bl, "lid_droop", lidDroop);
             lidAlert2 = f(bl, "lid_open_alert", lidAlert2);
             lidAlert3 = f(bl, "lid_open_startle", lidAlert3);

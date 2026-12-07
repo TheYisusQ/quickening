@@ -14,15 +14,16 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Lo que GeckoLib anima en lugar de la vaca de Minecraft (la entidad sigue siendo la de siempre y
- * su IA la de Quickening). Hay una instancia para todas las vacas adultas y otra para las crias (cada
- * una con su modelo y su perfil); el estado de cada vaca va en su {@link CreatureAnimState}.
+ * Lo que GeckoLib anima en lugar de un animal de Minecraft (vaca, oveja o cerdo: la entidad sigue
+ * siendo la de siempre y su IA la de Quickening). Hay una instancia por modelo animado ({@code cow},
+ * {@code cow_baby}, {@code sheep}...), cada una con sus clips y su perfil, compartida por todos los
+ * animales de ese modelo; el estado de cada animal va en su {@link CreatureAnimState}.
  *
  * <p>Capas: "base" (locomocion o accion, con respingo y sacudida como disparos), "mouth" (rumiar,
  * aditiva) y "ears" (mover una oreja, aditiva). Lo procedural va despues, en el renderizador.
  */
-public final class CowAnimatable implements GeoReplacedEntity {
-    public static final CowAnimatable ADULT = new CowAnimatable(), BABY = new CowAnimatable();
+public final class CreatureAnimatable implements GeoReplacedEntity {
+    private static final Map<String, CreatureAnimatable> BY_NAME = new java.util.concurrent.ConcurrentHashMap<>();
     public static final DataTicket<CreatureAnimState> STATE = DataTicket.create("quickening_wildlife_anim_state", CreatureAnimState.class);
 
     public static final String BASE = "base", MOUTH = "mouth";
@@ -33,7 +34,21 @@ public final class CowAnimatable implements GeoReplacedEntity {
     private volatile AnimProfile profile = new AnimProfile();
     private volatile Map<String, RawAnimation> raw = new HashMap<>();
 
-    private CowAnimatable() {}
+    private final String name;
+
+    private CreatureAnimatable(String name) {
+        this.name = name;
+    }
+
+    /** La instancia del modelo {@code name} (la misma para todos sus animales). */
+    public static CreatureAnimatable of(String name) {
+        return BY_NAME.computeIfAbsent(name, CreatureAnimatable::new);
+    }
+
+    /** Nombre del modelo, de sus clips y de su perfil. */
+    public String name() {
+        return name;
+    }
 
     public AnimProfile profile() {
         return profile;
@@ -60,17 +75,17 @@ public final class CowAnimatable implements GeoReplacedEntity {
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         AnimProfile p = profile;
-        controllers.add(new AnimationController<CowAnimatable>(BASE, 5, this::base).receiveTriggeredAnimations()
+        controllers.add(new AnimationController<CreatureAnimatable>(BASE, 5, this::base).receiveTriggeredAnimations()
                 .triggerableAnim("startle", RawAnimation.begin().thenPlay(p.clip("startle")))
                 .triggerableAnim("shake", RawAnimation.begin().thenPlay(p.clip("shake"))));
-        controllers.add(new AnimationController<CowAnimatable>(MOUTH, 6, this::mouth).additiveAnimations());
+        controllers.add(new AnimationController<CreatureAnimatable>(MOUTH, 6, this::mouth).additiveAnimations());
     }
 
-    private PlayState base(AnimationTest<CowAnimatable> test) {
+    private PlayState base(AnimationTest<CreatureAnimatable> test) {
         // Respingo y sacudida se disparan encima. Mientras suenan, se dejan sonar; al acabar hay
         // que soltarlos a mano: GeckoLib no vuelve solo al clip de antes y el controlador se
         // quedaba parado (la vaca, tiesa) tras el respingo de un golpe.
-        AnimationController<CowAnimatable> controller = test.controller();
+        AnimationController<CreatureAnimatable> controller = test.controller();
         if (controller.isPlayingTriggeredAnimation()) {
             test.setControllerSpeed(1f);
             return PlayState.CONTINUE;
@@ -82,7 +97,7 @@ public final class CowAnimatable implements GeoReplacedEntity {
         return test.setAndContinue(anim(st.baseRole));
     }
 
-    private PlayState mouth(AnimationTest<CowAnimatable> test) {
+    private PlayState mouth(AnimationTest<CreatureAnimatable> test) {
         CreatureAnimState st = test.getData(STATE);
         if (st == null || !st.chewing || st.lod == CreatureAnimState.LOD_CLIPS) return PlayState.STOP;
         return test.setAndContinue(anim("chew"));

@@ -1,0 +1,298 @@
+package dev.quickening.wildlife.client.anim;
+
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.state.BoneSnapshot;
+import com.geckolib.cache.model.BakedGeoModel;
+import com.geckolib.cache.model.GeoBone;
+import com.geckolib.constant.DataTickets;
+import com.geckolib.renderer.GeoReplacedEntityRenderer;
+import com.geckolib.renderer.base.BoneSnapshots;
+import com.geckolib.renderer.base.RenderPassInfo;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import dev.quickening.wildlife.anim.AnimSync;
+import dev.quickening.wildlife.anim.AnimTracker;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Mob;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Renderizador GeckoLib de un animal animado (vaca, oveja, cerdo), en lugar del de Minecraft. La
+ * adulta y la cria (que en 26.3 tienen otro modelo y otra textura) tienen cada una su modelo, sus
+ * clips y su perfil: el renderizador que se registra es el de la adulta y pasa las crias a uno propio
+ * ({@link #baby}). Las subclases dicen de donde sale la textura, la geometria de cada variante y las
+ * capas extra (lana, montura).
+ *
+ * <p>Orden por fotograma: el estado del animal ({@link CreatureAnimState}) elige los clips; GeckoLib
+ * los aplica; despues, en {@link #adjustModelBonesForRender} y {@link #adjustRenderPose}, se suman
+ * los modificadores procedurales.
+ *
+ * <p>Los huesos de las capas extra ({@link #LAYER_PREFIXES}) no se dibujan en la pasada normal: los
+ * dibuja aparte su capa ({@link PartLayer}) con su textura, en la pose del hueso.
+ */
+public abstract class CreatureGeoRenderer<E extends Mob, S extends LivingEntityRenderState>
+        extends GeoReplacedEntityRenderer<CreatureAnimatable, E, S> {
+    /** Prefijos de los huesos de capas extra (hijos del hueso al que siguen). */
+    public static final String[] LAYER_PREFIXES = {"wool_", "saddle_"};
+
+    protected final CreatureAnimatable anim;
+    protected final boolean isBaby;
+    private final EntityRenderer<? super E, S> vanilla;
+    /** Renderizador de las crias (null en el propio de las crias). */
+    private final CreatureGeoRenderer<E, S> baby;
+    /** x, z de cada pata (pixeles del modelo), en el orden de {@link AnimProfile#legs}. */
+    private float[] feet;
+    private BakedGeoModel feetModel;
+    private BakedGeoModel layerModel;
+    private List<GeoBone> layerBones = List.of();
+
+    /**
+     * @param name    modelo de la adulta ({@code cow}); el de la cria es {@code <name>_baby}
+     * @param vanilla renderizador de Minecraft, para cuando GeckoLib no tiene al animal (null en la cria)
+     */
+    protected CreatureGeoRenderer(EntityRendererProvider.Context context, String name, boolean isBaby,
+                                  EntityRenderer<? super E, S> vanilla) {
+        super(context, new CreatureGeoModel(isBaby ? name + "_baby" : name), CreatureAnimatable.of(isBaby ? name + "_baby" : name));
+        this.anim = CreatureAnimatable.of(isBaby ? name + "_baby" : name);
+        this.isBaby = isBaby;
+        this.vanilla = vanilla;
+        this.baby = isBaby ? null : createBaby(context);
+        this.shadowRadius = isBaby ? 0.35f : 0.7f;
+    }
+
+    /** El renderizador de las crias de esta especie. */
+    protected abstract CreatureGeoRenderer<E, S> createBaby(EntityRendererProvider.Context context);
+
+    protected abstract S newState();
+
+    /** Rellena lo propio de la especie (variante, color de la lana, montura...). */
+    protected abstract void extractSpecies(E entity, S state, float partialTick);
+
+    /** Textura editada del cuerpo para este animal (null: sin textura todavia). */
+    protected abstract Identifier texture(S state);
+
+    /** Otra geometria con los mismos huesos para esta variante, o null para la de siempre. */
+    protected Identifier modelFor(S state) {
+        return null;
+    }
+
+    @Override
+    public S createRenderState(CreatureAnimatable animatable, E entity) {
+        return newState();
+    }
+
+    @Override
+    public void extractRenderState(E entity, S state, float partialTick) {
+        if (baby != null && entity.isBaby()) {
+            baby.extractRenderState(entity, state, partialTick);
+            return;
+        }
+        extractSpecies(entity, state, partialTick);
+        super.extractRenderState(entity, state, partialTick);
+        // El cuerpo se dibuja con su propio giro (suave, a pasos), no con el de Minecraft.
+        CreatureAnimState st = state.getGeckolibData(CreatureAnimatable.STATE);
+        if (st != null && !Float.isNaN(st.renderBody)) {
+            state.bodyRot = st.renderBody;
+            state.addGeckolibData(DataTickets.ENTITY_BODY_YAW, st.renderBody);
+        }
+    }
+
+    @Override
+    public void submit(S state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
+        if (baby != null && state.isBaby) baby.submit(state, poseStack, collector, camera);
+        else if (vanilla != null && !state.hasGeckolibData(DataTickets.ANIMATABLE_MANAGER)) vanilla.submit(state, poseStack, collector, camera);
+        else super.submit(state, poseStack, collector, camera);
+    }
+
+    @Override
+    public void addRenderData(CreatureAnimatable animatable, E entity, S state, float partialTick) {
+        if (entity == null) return;
+        AnimProfile profile = animatable.profile();
+        AnimatableManager<?> manager = state.getGeckolibData(DataTickets.ANIMATABLE_MANAGER);
+        if (manager == null) return;
+        CreatureAnimState st = manager.getAnimatableData(CreatureAnimatable.STATE);
+        if (st == null) {
+            st = new CreatureAnimState();
+            manager.setAnimatableData(CreatureAnimatable.STATE, st);
+        }
+        AnimSync sync = entity.getExistingDataOrNull(AnimTracker.ANIM.get());
+        try {
+            st.update(entity, sync == null ? AnimSync.NONE : sync, state.bodyRot, state.yRot, state.xRot,
+                    state.distanceToCameraSq, partialTick, profile, feet(profile));
+        } catch (RuntimeException e) {
+            // Un fallo de la capa procedural no puede parar los clips: se queda sin ella.
+            st.fail(e);
+        }
+        state.addGeckolibData(CreatureAnimatable.STATE, st);
+        Identifier model = modelFor(state);
+        if (model != null) state.addGeckolibData(CreatureGeoModel.MODEL, model);
+        Identifier texture = texture(state);
+        if (texture != null) state.addGeckolibData(CreatureGeoModel.TEXTURE, texture);
+        if (st.triggerBase != null) manager.tryTriggerAnimation(CreatureAnimatable.BASE, st.triggerBase);
+    }
+
+    private float[] feet(AnimProfile profile) {
+        BakedGeoModel model = getGeoModel().getBakedModel(getGeoModel().getModelResource(null));
+        if (feet == null || model != feetModel) {
+            float[] f = {4, -5, -4, -5, 4, 7, -4, 7};
+            for (int i = 0; i < 4 && i < profile.legs.length; i++) {
+                var bone = model.getBone(profile.legs[i]);
+                if (bone.isPresent()) {
+                    f[i * 2] = bone.get().pivotX();
+                    f[i * 2 + 1] = bone.get().pivotZ();
+                }
+            }
+            feet = f;
+            feetModel = model;
+        }
+        return feet;
+    }
+
+    /** Huesos de capas extra del modelo (se calculan una vez por modelo). */
+    List<GeoBone> layerBones(BakedGeoModel model) {
+        if (model != layerModel) {
+            List<GeoBone> out = new ArrayList<>();
+            for (GeoBone bone : model.boneLookup().get().values()) {
+                for (String prefix : LAYER_PREFIXES) {
+                    if (bone.name().startsWith(prefix)) out.add(bone);
+                }
+            }
+            layerBones = out;
+            layerModel = model;
+        }
+        return layerBones;
+    }
+
+    /** Cuerpo entero: cabeceo y alabeo por el terreno y la inercia, y bajada. */
+    @Override
+    public void adjustRenderPose(RenderPassInfo<S> info) {
+        super.adjustRenderPose(info);
+        CreatureAnimState st = info.getGeckolibData(CreatureAnimatable.STATE);
+        if (st == null || st.lod != CreatureAnimState.LOD_FULL) return;
+        if (st.modelPitch == 0f && st.modelRoll == 0f && st.modelDrop == 0f) return;
+        PoseStack pose = info.poseStack();
+        float pivot = anim.profile().terrainPivotY / 16f;
+        pose.translate(0f, st.modelDrop / 16f + pivot, 0f);
+        pose.rotateDegrees(Axis.XP, st.modelPitch);
+        pose.rotateDegrees(Axis.ZP, st.modelRoll);
+        pose.translate(0f, -pivot, 0f);
+    }
+
+    /** Modificadores procedurales sobre la pose que dejan los clips. */
+    @Override
+    public void adjustModelBonesForRender(RenderPassInfo<S> info, BoneSnapshots snapshots) {
+        // Las capas extra se dibujan aparte (PartLayer)
+        for (GeoBone bone : layerBones(info.model())) {
+            BoneSnapshot s = snapshots.get(bone);
+            if (s != null) s.skipRender(true);
+        }
+        CreatureAnimState st = info.getGeckolibData(CreatureAnimatable.STATE);
+        if (st == null || st.lod == CreatureAnimState.LOD_CLIPS) return;
+        try {
+            applyProcedural(info, snapshots, st);
+        } catch (RuntimeException e) {
+            st.fail(e);
+        }
+    }
+
+    private void applyProcedural(RenderPassInfo<S> info, BoneSnapshots snapshots, CreatureAnimState st) {
+        AnimProfile p = anim.profile();
+        BakedGeoModel model = info.model();
+
+        BoneSnapshot head = snap(model, snapshots, p.head);
+        if (head != null) {
+            head.setRotY(head.getRotY() + st.headYaw);
+            head.setRotX(head.getRotX() + st.headPitch + st.flinch * p.flinchHead * Mth.DEG_TO_RAD);
+            head.setTranslateY(head.getTranslateY() - st.flinch * p.flinchDrop);
+        }
+        // Parpado: 1 pixel de alto con el pivote en su borde de arriba (el de arriba del ojo), que se
+        // estira hasta cubrir lo que toque. Medidas desde el fondo del ojo (eyeHeight pixeles de alto):
+        // en reposo tapa lidRest pixeles; abrir (lidOpen) sube el borde de abajo y el de arriba sube
+        // raise; cerrar (parpadeo, sueno) baja el de abajo hasta el fondo del ojo.
+        float raise = p.lidRaise * Math.max(0f, st.lidOpen);
+        float top = p.eyeHeight + raise;
+        float bottom = p.eyeHeight - p.lidRest + st.lidOpen;
+        bottom = Mth.lerp(st.blink, bottom, 0f);
+        float height = Math.max(0.001f, top - bottom);
+        for (String lid : p.eyelids) {
+            BoneSnapshot s = snap(model, snapshots, lid);
+            if (s == null) continue;
+            s.setScaleY(s.getScaleY() * height);
+            if (raise != 0f) s.setTranslateY(s.getTranslateY() + raise);
+        }
+        if (p.pupils.length >= 2) {
+            // En el modelo las pupilas estan en la columna de fuera del ojo; se centran en el blanco
+            // y desde ahi miran. Derecha: hacia la nariz es -X; izquierda: +X.
+            BoneSnapshot r = snap(model, snapshots, p.pupils[0]), l = snap(model, snapshots, p.pupils[1]);
+            moveX(r, -p.pupilCenterX + st.pupilX);
+            moveX(l, p.pupilCenterX + st.pupilX);
+            if (st.pupilY != 0f) {
+                if (r != null) r.setTranslateY(r.getTranslateY() + st.pupilY);
+                if (l != null) l.setTranslateY(l.getTranslateY() + st.pupilY);
+            }
+        }
+        if (p.ears.length >= 2) {
+            BoneSnapshot r = snap(model, snapshots, p.ears[0]), l = snap(model, snapshots, p.ears[1]);
+            if (r != null) { r.setRotY(r.getRotY() + st.earYaw); r.setRotZ(r.getRotZ() + st.earRight); limitEar(r, p, 1); }
+            if (l != null) { l.setRotY(l.getRotY() + st.earYaw); l.setRotZ(l.getRotZ() + st.earLeft); limitEar(l, p, -1); }
+        }
+        if (st.lod != CreatureAnimState.LOD_FULL) return;
+        BoneSnapshot body = snap(model, snapshots, p.body);
+        if (body != null) {
+            float b = 1f + st.breath;
+            body.setScale(body.getScaleX() * b, body.getScaleY(), body.getScaleZ() * b);
+            body.setTranslateY(body.getTranslateY() - st.flinch * p.flinchDrop);
+        }
+        for (int i = 0; i < 4 && i < p.legs.length; i++) {
+            BoneSnapshot leg = snap(model, snapshots, p.legs[i]);
+            if (leg == null) continue;
+            // Zancada mas larga por fuera al girar en marcha (y, en las crias, irregular)
+            // Recular (swingX negativo: el ciclo va al reves) o de lado (el vaiven pasa a Z)
+            float stride = st.strideScale[i] * st.strideJitter[i];
+            float swing = leg.getRotX() * stride;
+            leg.setRotX(swing * st.swingX + st.legSwing[i]);
+            // Paso de giro: el pie se va de lado girando la pata desde la cadera (Z+ lo lleva a la derecha);
+            // las crias, ademas, abren las patas
+            float side = st.legSplay[i] + swing * st.swingZ;
+            if (st.footShift[i] != 0f) side += (float) Math.atan2(st.footShift[i], p.legLength);
+            if (side != 0f) leg.setRotZ(leg.getRotZ() + side);
+            // Reculando o de lado el clip levanta menos el pie (liftScale)
+            float up = st.legOffset[i] + st.footLift[i];
+            if (up != 0f || st.liftScale != 1f) leg.setTranslateY(leg.getTranslateY() * st.liftScale + up);
+        }
+    }
+
+    private static BoneSnapshot snap(BakedGeoModel model, BoneSnapshots snapshots, String name) {
+        if (name == null) return null;
+        GeoBone bone = model.boneLookup().get().get(name);
+        return bone == null ? null : snapshots.get(bone);
+    }
+
+    /** Mueve un hueso en X (pixeles, convenio interno: + es la derecha del animal). */
+    private static void moveX(BoneSnapshot s, float dx) {
+        // BoneSnapshot invierte X al trasladar
+        if (s != null && dx != 0f) s.setTranslateX(s.getTranslateX() - dx);
+    }
+
+    /**
+     * Limite duro de una oreja (side 1 derecha, -1 izquierda): la rotacion sumada a la de reposo no
+     * pasa de {@code earMaxOut} grados hacia fuera, atras o adelante ni de {@code earMaxIn} hacia la
+     * cabeza. Sentidos medidos en el modelo (arte/herramientas/orejas_dentro.py): en los dos lados X
+     * positiva mete la punta; Z negativa mete la derecha y positiva la izquierda; en Y, positiva
+     * mete la derecha y negativa la izquierda. Todas las orejas tienen la misma rotacion de reposo.
+     */
+    private static void limitEar(BoneSnapshot b, AnimProfile p, int side) {
+        float out = p.earMaxOut * Mth.DEG_TO_RAD, in = p.earMaxIn * Mth.DEG_TO_RAD;
+        b.setRotX(Mth.clamp(b.getRotX(), -out, in));
+        b.setRotY(side > 0 ? Mth.clamp(b.getRotY(), -out, in) : Mth.clamp(b.getRotY(), -in, out));
+        b.setRotZ(side > 0 ? Mth.clamp(b.getRotZ(), -in, out) : Mth.clamp(b.getRotZ(), -out, in));
+    }
+}

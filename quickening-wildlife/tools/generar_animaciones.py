@@ -1,9 +1,15 @@
-"""Escribe los clips de la vaca (GeckoLib, formato de animacion de Bedrock 1.8.0).
+"""Escribe los clips de los animales animados (GeckoLib, formato de animacion de Bedrock 1.8.0):
+vaca, oveja y cerdo, adultos y crias.
 
-Uso: python quickening-wildlife/tools/generar_animaciones_vaca.py
-Salida: quickening-wildlife/src/main/resources/assets/quickening_wildlife/geckolib/animations/entity/cow.animation.json
-y cow_baby.animation.json (la cria: los mismos clips con las posiciones a escala de su tamano,
-ESCALA_CRIA; los angulos no cambian).
+Uso: python quickening-wildlife/tools/generar_animaciones.py
+Salida: quickening-wildlife/src/main/resources/assets/quickening_wildlife/geckolib/animations/entity/
+<modelo>.animation.json para cada modelo de MODELOS.
+
+Los clips se escriben en "pixeles de vaca" (patas de 12) y cada modelo los recibe con las posiciones
+a escala de sus patas (ESCALA: el cerdo, patas de 6, a la mitad; las crias, a la de las suyas); los
+angulos no cambian. Lo que cambia de una especie a otra: cuanto baja al tumbarse, como pasta (la vaca
+arranca la hierba con la cabeza baja; la oveja, como la de Minecraft, baja la cabeza 9 pixeles y da
+tirones cortos; el cerdo hoza: empuja con el hocico y lo levanta) y como bebe.
 
 Los ciclos de las patas se muestrean de una funcion (apoyo lento y vuelo rapido con la pata
 levantada); el resto son poses clave escritas a mano.
@@ -19,12 +25,17 @@ import json
 import math
 import os
 
-OUT = os.path.join(os.path.dirname(__file__), '..', 'src', 'main', 'resources', 'assets', 'quickening_wildlife',
-                   'geckolib', 'animations', 'entity', 'cow.animation.json')
+DIR = os.path.join(os.path.dirname(__file__), '..', 'src', 'main', 'resources', 'assets', 'quickening_wildlife',
+                   'geckolib', 'animations', 'entity')
 
-OUT_CRIA = OUT.replace('cow.animation.json', 'cow_baby.animation.json')
-# Patas de la cria: 6 pixeles (la adulta 12)
-ESCALA_CRIA = 0.5
+# modelo: (especie, escala de las posiciones = patas / 12)
+MODELOS = {
+    'cow': ('vaca', 1.0), 'cow_baby': ('vaca', 0.5),
+    'sheep': ('oveja', 1.0), 'sheep_baby': ('oveja', 5 / 12),
+    'pig': ('cerdo', 0.5), 'pig_baby': ('cerdo', 2 / 12),
+}
+# Cuanto baja todo al tumbarse (pixeles de vaca): el cuerpo queda a 1-3 pixeles del suelo
+BAJADA = {'vaca': -9.0, 'oveja': -10.0, 'cerdo': -10.0}
 
 LEGS = ['right_front_leg', 'left_front_leg', 'right_hind_leg', 'left_hind_leg']
 ALL_ROOT = ['head', 'body'] + LEGS
@@ -107,15 +118,17 @@ def keyed(length, tracks, loop=False):
 
 
 # --- Poses de tumbada -------------------------------------------------------------------------
-DOWN = -9.0  # cuanto baja todo al tumbarse (pixeles)
-LIE = {
-    'body': {'position': [0, DOWN, 0]},
-    'head': {'position': [0, DOWN, 0], 'rotation': [8, 0, 0]},
-    'right_front_leg': {'position': [0, DOWN, 0], 'rotation': [90, 0, 0]},
-    'left_front_leg': {'position': [0, DOWN, 0], 'rotation': [90, 0, 0]},
-    'right_hind_leg': {'position': [0, DOWN, 0], 'rotation': [-90, 0, -8]},
-    'left_hind_leg': {'position': [0, DOWN, 0], 'rotation': [-90, 0, 8]},
-}
+def lie_pose(down):
+    return {
+        'body': {'position': [0, down, 0]},
+        'head': {'position': [0, down, 0], 'rotation': [8, 0, 0]},
+        'right_front_leg': {'position': [0, down, 0], 'rotation': [90, 0, 0]},
+        'left_front_leg': {'position': [0, down, 0], 'rotation': [90, 0, 0]},
+        'right_hind_leg': {'position': [0, down, 0], 'rotation': [-90, 0, -8]},
+        'left_hind_leg': {'position': [0, down, 0], 'rotation': [-90, 0, 8]},
+    }
+
+
 STAND = {b: {'position': [0, 0, 0], 'rotation': [0, 0, 0]} for b in ALL_ROOT}
 
 
@@ -148,8 +161,67 @@ def with_(pose, **changes):
     return out
 
 
-def main():
+def pastar_vaca():
+    """Pastar: cabeza al suelo, mordiscos y, de vez en cuando, un paso adelante."""
+    L = 3.2
+    gz = {'head': {'rotation': [], 'position': []}}
+    for t, x, z in [(0, 58, 0), (0.35, 64, 3), (0.5, 57, -2), (0.9, 60, 0), (1.2, 65, -3), (1.35, 57, 2),
+                    (1.9, 59, 0), (2.3, 63, 2), (2.45, 57, 0), (3.2, 58, 0)]:
+        gz['head']['rotation'].append((t, [x, 0, z]))
+    for t, y, zz in [(0, -9, -1.5), (1.6, -9.3, -1.5), (2.5, -9, -2.5), (3.2, -9, -1.5)]:
+        gz['head']['position'].append((t, [0, y, zz]))
+    gz['body'] = {'rotation': [(0, [2, 0, 0]), (3.2, [2, 0, 0])], 'position': [(0, [0, -0.3, 0]), (3.2, [0, -0.3, 0])]}
+    gz['right_front_leg'] = {'rotation': [(0, [0, 0, 0]), (2.2, [0, 0, 0]), (2.45, [-18, 0, 0]), (2.7, [-6, 0, 0]), (3.2, [0, 0, 0])],
+                             'position': [(0, [0, 0, 0]), (2.2, [0, 0, 0]), (2.35, [0, 1, 0]), (2.6, [0, 0, 0]), (3.2, [0, 0, 0])]}
+    return keyed(L, gz, loop=True)
+
+
+def pastar_oveja():
+    """Pastar de la oveja, desde el comer hierba de Minecraft: la cabeza baja 9 pixeles con unos 36
+    grados y da tirones cortos (arranca la hierba: el hocico sube y vuelve), en tandas con pausas,
+    y de vez en cuando un paso adelante."""
+    L = 4.0
+    rot, pos = [(0, [38, 0, 0])], [(0, [0, -9, -1])]
+    # tandas de tirones: (inicio, numero)
+    for t0, n in [(0.3, 3), (1.9, 4)]:
+        for i in range(n):
+            t = t0 + i * 0.28
+            lado = 3 if i % 2 else -3
+            rot += [(t, [46, 0, lado]), (t + 0.1, [30, 0, -lado * 0.5]), (t + 0.22, [38, 0, 0])]
+        pos += [(t0, [0, -9.4, -1]), (t0 + n * 0.28, [0, -9, -1])]
+    rot.append((L, [38, 0, 0]))
+    pos.append((L, [0, -9, -1]))
+    gz = {'head': {'rotation': rot, 'position': pos}}
+    gz['body'] = {'rotation': [(0, [2, 0, 0]), (L, [2, 0, 0])], 'position': [(0, [0, -0.3, 0]), (L, [0, -0.3, 0])]}
+    gz['left_front_leg'] = {'rotation': [(0, [0, 0, 0]), (3.2, [0, 0, 0]), (3.45, [-18, 0, 0]), (3.7, [-6, 0, 0]), (L, [0, 0, 0])],
+                            'position': [(0, [0, 0, 0]), (3.2, [0, 0, 0]), (3.35, [0, 1, 0]), (3.6, [0, 0, 0]), (L, [0, 0, 0])]}
+    return keyed(L, gz, loop=True)
+
+
+def hozar_cerdo():
+    """Hozar: el hocico al suelo empuja hacia delante (la cabeza baja y avanza), levanta tierra con un
+    golpe hacia arriba y de lado, y vuelve; a veces da un paso para seguir."""
+    L = 3.0
+    rot = [(0, [42, 0, 0])]
+    pos = [(0, [0, -8, -1])]
+    for t0, lado in [(0.2, 1), (0.95, -1), (1.7, 1)]:
+        rot += [(t0, [50, 4 * lado, 0]), (t0 + 0.25, [52, 6 * lado, 2 * lado]), (t0 + 0.38, [28, -4 * lado, -5 * lado]),
+                (t0 + 0.6, [42, 0, 0])]
+        pos += [(t0, [0, -8.6, -2.5]), (t0 + 0.25, [0, -8.8, -3.5]), (t0 + 0.38, [0, -7.2, -1.5]), (t0 + 0.6, [0, -8, -1])]
+    rot.append((L, [42, 0, 0]))
+    pos.append((L, [0, -8, -1]))
+    gz = {'head': {'rotation': rot, 'position': pos}}
+    gz['body'] = {'rotation': [(0, [3, 0, 0]), (0.45, [4, 0, 0]), (1.2, [4, 0, 0]), (1.95, [4, 0, 0]), (L, [3, 0, 0])],
+                  'position': [(0, [0, -0.3, 0]), (0.45, [0, -0.3, -1]), (0.6, [0, -0.3, 0]), (L, [0, -0.3, 0])]}
+    gz['right_front_leg'] = {'rotation': [(0, [0, 0, 0]), (2.4, [0, 0, 0]), (2.6, [-20, 0, 0]), (2.8, [-6, 0, 0]), (L, [0, 0, 0])],
+                             'position': [(0, [0, 0, 0]), (2.4, [0, 0, 0]), (2.5, [0, 1.5, 0]), (2.7, [0, 0, 0]), (L, [0, 0, 0])]}
+    return keyed(L, gz, loop=True)
+
+
+def construir(especie):
     anims = {}
+    DOWN = BAJADA[especie]
+    LIE = lie_pose(DOWN)
 
     # Quieta: el peso pasa muy despacio de una pata a otra.
     L = 6.0
@@ -174,18 +246,12 @@ def main():
         0.55, {'left_hind_leg': 0.0, 'right_hind_leg': 0.08, 'left_front_leg': 0.5, 'right_front_leg': 0.58},
         duty=0.38, amp=50, lift=2.5, bob=1.2, head_nod=8, body_pitch=6, bob_per_cycle=1)}
 
-    # Pastar: cabeza al suelo, mordiscos y, de vez en cuando, un paso adelante.
-    L = 3.2
-    gz = {'head': {'rotation': [], 'position': []}}
-    for t, x, z in [(0, 58, 0), (0.35, 64, 3), (0.5, 57, -2), (0.9, 60, 0), (1.2, 65, -3), (1.35, 57, 2),
-                    (1.9, 59, 0), (2.3, 63, 2), (2.45, 57, 0), (3.2, 58, 0)]:
-        gz['head']['rotation'].append((t, [x, 0, z]))
-    for t, y, zz in [(0, -9, -1.5), (1.6, -9.3, -1.5), (2.5, -9, -2.5), (3.2, -9, -1.5)]:
-        gz['head']['position'].append((t, [0, y, zz]))
-    gz['body'] = {'rotation': [(0, [2, 0, 0]), (3.2, [2, 0, 0])], 'position': [(0, [0, -0.3, 0]), (3.2, [0, -0.3, 0])]}
-    gz['right_front_leg'] = {'rotation': [(0, [0, 0, 0]), (2.2, [0, 0, 0]), (2.45, [-18, 0, 0]), (2.7, [-6, 0, 0]), (3.2, [0, 0, 0])],
-                             'position': [(0, [0, 0, 0]), (2.2, [0, 0, 0]), (2.35, [0, 1, 0]), (2.6, [0, 0, 0]), (3.2, [0, 0, 0])]}
-    anims['graze'] = keyed(L, gz, loop=True)
+    if especie == 'oveja':
+        anims['graze'] = pastar_oveja()
+    elif especie == 'cerdo':
+        anims['root'] = hozar_cerdo()
+    else:
+        anims['graze'] = pastar_vaca()
 
     # Rumiar (aditivo, solo cabeza): el modelo no tiene mandibula, asi que solo un cabeceo minimo al
     # cerrar la boca. Nada de vaiven lateral: se lee como una cabeza que tiembla.
@@ -259,9 +325,14 @@ def main():
         anims[name] = {'loop': False, 'animation_length': 0.4, 'bones': {bone: {'rotation': channel(
             [(0, [0, 0, 0]), (0.07, [-10, 0, 38 * sign]), (0.16, [4, 0, -8 * sign]), (0.26, [0, 0, 6 * sign]), (0.4, [0, 0, 0])])}}}
 
-    escribir(OUT, anims)
-    escribir(OUT_CRIA, escalar(anims, ESCALA_CRIA))
-    print('ok:', ', '.join(anims))
+    return anims
+
+
+def main():
+    for modelo, (especie, k) in MODELOS.items():
+        anims = construir(especie)
+        escribir(os.path.join(DIR, modelo + '.animation.json'), anims if k == 1 else escalar(anims, k))
+        print('ok:', modelo, ', '.join(anims))
 
 
 def escalar(anims, k):

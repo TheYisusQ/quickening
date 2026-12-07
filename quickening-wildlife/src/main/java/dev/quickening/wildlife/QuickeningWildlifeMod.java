@@ -56,10 +56,15 @@ public final class QuickeningWildlifeMod {
         Escape.registerAll();
         Pace.registerAll();
         Grazers.registerAll();
-        // La vaca animada sube los escalones de un bloque andando, sin saltar (como el caballo de
-        // Minecraft); el cliente reparte la subida en una zancada (CreatureAnimState.climbStep).
-        modBus.addListener((net.neoforged.neoforge.event.entity.EntityAttributeModificationEvent e) ->
-                e.add(net.minecraft.world.entity.EntityTypes.COW, net.minecraft.world.entity.ai.attributes.Attributes.STEP_HEIGHT, 1.0));
+        // Los animales animados (vaca, oveja, cerdo) suben los escalones de un bloque andando, sin
+        // saltar (como el caballo de Minecraft); el cliente reparte la subida en una zancada
+        // (CreatureAnimState.climbStep).
+        modBus.addListener((net.neoforged.neoforge.event.entity.EntityAttributeModificationEvent e) -> {
+            for (var type : java.util.List.of(net.minecraft.world.entity.EntityTypes.COW, net.minecraft.world.entity.EntityTypes.SHEEP,
+                    net.minecraft.world.entity.EntityTypes.PIG)) {
+                e.add(type, net.minecraft.world.entity.ai.attributes.Attributes.STEP_HEIGHT, 1.0);
+            }
+        });
         Cover.registerAll();
         Nether.registerAll();
         NeoForge.EVENT_BUS.addListener(Nether::onTick);

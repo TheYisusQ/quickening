@@ -114,6 +114,14 @@
     "full": 24,
     "medium": 48
   },
+  "reverse": {
+    "backward_stride": 0.33,
+    "backward_lift": 0.35,
+    "lateral_stride": 0.5,
+    "lateral_lift": 0.5,
+    "backward_lean": 2.5,
+    "backward_head": 7
+  },
   "gaits": [
     {
       "clip": "walk",

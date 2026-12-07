@@ -1,6 +1,7 @@
-# Animaciones de Quickening (vaca primero)
+# Animaciones de Quickening (vaca, oveja y cerdo)
 
-Estado: diseño, 2026-12-07. Primera especie: la vaca (`arte/blockbench/vaca/`).
+Estado: 2026-12-07. Animadas: la vaca (0.27.0), la oveja y el cerdo (0.29.0), adultos y crías
+(`arte/blockbench/vaca/`, `oveja/`, `cerdo/` y sus crías).
 
 ## 1. Qué hace Book of Dragons (investigación)
 
@@ -99,7 +100,7 @@ Las alturas del suelo se recalculan como mucho cada 2 tics por animal.
 La textura de Minecraft no se puede repartir dentro del mod. La solución es componerla en
 tiempo de ejecución:
 
-1. Al cargar recursos, el mod lee la textura de vaca que tenga el juego (la de Minecraft
+1. Al cargar recursos, el mod lee la textura del animal que tenga el juego (la de Minecraft
    o la de un paquete de recursos).
 2. Le aplica nuestros cambios: ojos en blanco, orejas pintadas convertidas en pelo, y
    orejas, párpado y pupila copiados a su sitio nuevo.
@@ -157,21 +158,22 @@ API ahora mismo y así no chocamos. Se mueve a la API en A4.
 
 - Modelo y clips: `geckolib/models/entity/cow.geo.json` y
   `geckolib/animations/entity/cow.animation.json`. Los clips se generan con
-  `tools/generar_animaciones_vaca.py` (curvas en código, no a mano en Blockbench).
+  `tools/generar_animaciones.py` (curvas en código, no a mano en Blockbench).
 - Perfil de la especie: `quickening/animation/cow.json` (huesos, límites, muelles, LOD, giro).
 - Servidor: `anim/AnimTracker` resume el cerebro (acción, a quién mira, alerta) en un
   *attachment* sincronizado que solo se envía cuando cambia.
 - Cliente: `client/anim/CreatureAnimState` (estado y capa procedural por animal) y
-  `CowGeoRenderer` (aplica los modificadores sobre la pose de los clips).
+  `CreatureGeoRenderer` (aplica los modificadores sobre la pose de los clips; `CowGeoRenderer`,
+  `SheepGeoRenderer` y `PigGeoRenderer` solo ponen lo de cada especie).
 
 **Decisiones:**
 
 - **Las crías tienen su propio modelo** (`cow_baby.geo.json`, el `BabyCowModel` de 26.3 con
-  orejas, párpados y pupilas), su textura compuesta (`CowTextureEdit.applyBaby`), los mismos
+  orejas, párpados y pupilas), su textura compuesta (`AnimalTextureEdit.Kind.COW_BABY`), los mismos
   clips con los desplazamientos a la mitad (`cow_baby.animation.json`, lo escribe
-  `tools/generar_animaciones_vaca.py`) y su perfil (`quickening/animation/cow_baby.json`:
-  zancadas a la mitad, patas de 6 px, pupila solo en vertical). `CowGeoRenderer` delega las
-  crías en un segundo renderizador con `CowAnimatable.BABY`.
+  `tools/generar_animaciones.py`) y su perfil (`quickening/animation/cow_baby.json`:
+  zancadas a la mitad, patas de 6 px, pupila solo en vertical). `CreatureGeoRenderer` delega las
+  crías en un segundo renderizador con su propio `CreatureAnimatable`.
 - **Las crías son torpes** (sección `clumsy` del perfil, `CreatureAnimState.clumsy`): la
   torpeza va de `amount` al nacer a `grown` al ir a crecer. El servidor manda la edad en
   `AnimSync.growth` (de 0 a 15, así que solo cambia unas pocas veces). Todo es capa procedural
@@ -212,3 +214,69 @@ API ahora mismo y así no chocamos. Se mueve a la API en A4.
 **Rendimiento:** con 50 vacas a menos de 24 bloques, la media fue de 514 FPS con el
 renderizador de Minecraft y 458 FPS con las animaciones. Eso es unos 0,23 ms más por
 fotograma, unos 4,6 µs por vaca. El servidor no cambia.
+
+## 11. Oveja y cerdo (0.29.0) y decisiones
+
+**Código común.** Lo de la vaca pasó a clases de cualquier animal:
+
+- `CreatureGeoRenderer` (toda la capa procedural) con una subclase por especie (`CowGeoRenderer`,
+  `SheepGeoRenderer`, `PigGeoRenderer`) que solo dice qué textura, qué modelo y qué capas lleva.
+- `CreatureAnimatable.of(nombre)` (uno por modelo: `cow`, `cow_baby`, `sheep`, `sheep_baby`,
+  `pig`, `pig_baby`), `CreatureGeoModel` (con un `DataTicket` para cambiar de modelo, el cerdo
+  frío) y `CreatureTextures`.
+- `AnimalTextureEdit` (antes `CowTextureEdit`) con un `Kind` por textura, los mismos datos que
+  `arte/herramientas/textura_animal.py`. Las pruebas comparan las dos para cada variante.
+- `PartLayer`: capa que dibuja los cubos de algunos huesos del mismo modelo con otra textura y
+  otro color (lana, subcapa de lana, montura). Como son huesos del modelo, la capa sigue a la
+  cabeza, al cuerpo y a las patas con todo lo procedural. En la pasada normal esos huesos se
+  ocultan (`skipRender`).
+
+**Oveja.**
+
+- Modelos: `sheep.geo.json` (`SheepModel` de 26.3, con la lana de `SheepFurModel` en huesos
+  `wool_*` hijos de cada pieza) y `sheep_baby.geo.json`.
+- Lana: se tiñe con el color de la oveja (también `jeb_`) y no se dibuja si está esquilada. La
+  subcapa (`sheep_wool_undercoat`) va sobre el cuerpo como en Minecraft, también esquilada.
+- Orejas nuevas en el lado de la cabeza (las pintadas pasan a lana de la cara); la cría no tiene
+  orejas pintadas y le pusimos unas de 1x1x2 de piel de la cara, con el rosa de la nariz dentro.
+- Clip `graze`: cabeza abajo unos 38° con tirones cortos (la oveja arranca la hierba).
+- La pupila de la adulta se mueve en horizontal (ojo de 2x1); la de la cría solo parpadea.
+
+**Cerdo.**
+
+- Modelos: `pig.geo.json`, `pig_cold.geo.json` (el frío lleva el abrigo como cubo de 0,5) y
+  `pig_baby.geo.json`. La variante templada, cálida o fría elige la textura y, la fría, el modelo.
+- Montura: es el modelo entero inflado 0,5 en huesos `saddle_*`; la textura sale de los recursos
+  de equipamiento (`pig_saddle`), así que respeta paquetes de recursos. Las crías no la llevan.
+- Clip `root` en vez de `graze`: hozar, el hocico pegado al suelo empujando adelante y atrás.
+- Orejas en el lado de la cabeza (la cálida y la fría las tienen pintadas más grandes: se
+  convierten en pelo todas las de cualquier variante).
+
+**Perfiles.** `sheep.json`, `pig.json` y sus crías salen de los de la vaca, con los píxeles
+escalados por el largo de la pata, el pivote del terreno a su altura y giros más rápidos
+(270°/s la adulta). La torpeza de las crías es la misma, con los botes a su tamaño.
+
+**Recular y paso lateral (las tres especies).** El cliente mira hacia dónde se mueve el animal
+respecto al cuerpo dibujado (el vector de la velocidad sobre el suelo en ejes del cuerpo, suavizado
+y normalizado: adelante y a la derecha). El vaivén de cada pata que da el clip (su giro en X) se
+reparte en esos dos ejes:
+
+- **Hacia atrás** se multiplica por `-reverse.backward_stride` (un tercio): el ciclo va al revés.
+  El pie en el aire va hacia atrás y el apoyado se desliza hacia delante respecto al cuerpo, que es
+  lo que lo deja quieto en el suelo. La altura del paso baja al 35 % (`backward_lift`).
+- **De lado** el vaivén pasa al giro en Z, por `lateral_stride` (la mitad): las patas se abren y
+  se cruzan hacia el lado del movimiento, con el pie en el aire yendo hacia ese lado
+  (`lateral_lift` para la altura).
+- Entre medias se mezcla (en diagonal hay algo de cada uno).
+
+El ritmo del clip sube en la proporción en que se acorta la zancada, así que el pie apoyado no
+patina. Comprobado registrando el giro de una pata en cada fotograma, con la vaca empujada a
+1 bloque/s: el pie apoyado barre a 1,47 rad/s hacia atrás al ir adelante, a 1,43 rad/s hacia
+delante al recular y a 1,50 rad/s hacia el lado contrario al ir de lado (en el aire, al revés).
+Reculando, el cuerpo se echa un poco atrás (`backward_lean`, grados) y la cabeza baja un poco
+(`backward_head`), mirando lo que tiene delante.
+
+**Rendimiento (0.29.0):** 50 animales mezclados a menos de 24 bloques: 3,4 ms por fotograma con
+las animaciones y 2,6 ms con los renderizadores de Minecraft (unos 16 µs por animal). Con 50 de una
+especie: vaca +0,5 ms, cerdo +0,4 ms y oveja +0,7 ms. La capa de lana se dibuja hueso a hueso
+(`PartLayer`) y es lo que más cuesta; si hiciera falta, se puede juntar en una sola pasada.

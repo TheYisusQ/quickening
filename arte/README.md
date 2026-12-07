@@ -51,10 +51,39 @@ párpado es un cubo en la esquina, con pivote en el borde de arriba) y
 en box UV en (0,40) y (8,40) con el dibujo en la cara interior, párpado en (16,40)-(17,40) y
 pupila en (18,40).
 
-`herramientas/textura_vaca.py` hace los cambios de textura de la adulta y de la cría (solo con
-la biblioteca estándar de Python, sin Pillow) y es lo que usan `vaca_ojos_orejas.py` y
-`vaca_cria_bbmodel.py`. Son los mismos que hace el mod en el juego (`CowTextureEdit.java`);
-si se cambia uno hay que cambiar el otro (las pruebas lo comprueban).
+`herramientas/textura_animal.py` (antes `textura_vaca.py`) hace los cambios de textura de
+todos los animales animados (solo con la biblioteca estándar de Python, sin Pillow) y es lo que
+usan `vaca_ojos_orejas.py`, `vaca_cria_bbmodel.py` y `animal_bbmodel.py`. Son los mismos que hace
+el mod en el juego (`AnimalTextureEdit.java`); si se cambia uno hay que cambiar el otro (las
+pruebas lo comprueban).
 
 **Licencia:** `vaca_cria.png` y el modelo de partida son de Mojang/Minecraft. Están aquí como
 referencia en este repo privado y **no se reparten** dentro del mod.
+
+## Oveja y cría de oveja
+
+`blockbench/oveja/oveja.bbmodel` es `SheepModel` de 26.3 con la lana de `SheepFurModel` en
+huesos hijos (`wool_head`, `wool_body`, `wool_*_leg`) y una segunda textura para ella
+(`oveja_sublana.png` es la subcapa de lana editada, de referencia). `blockbench/oveja_cria/`
+es la cría (`BabySheepModel`). Como la vaca: orejas, párpados y pupilas en huesos hijos de
+`head`, orejas pintadas convertidas en lana de la cara, ojos en blanco y orejas, párpado y
+pupila en (0,40), (8,40), (16,40) y (18,40). La cría no tiene orejas pintadas: las suyas
+(1x1x2) son de piel de la cara con el rosa de la nariz dentro.
+
+## Cerdo y cría de cerdo
+
+`blockbench/cerdo/cerdo.bbmodel` es `PigModel` de 26.3 con la montura (el modelo inflado 0,5)
+en huesos `saddle_*`; `cerdo_frio.bbmodel` añade el abrigo del cerdo frío. `cerdo.png`,
+`cerdo_calido.png` y `cerdo_frio.png` son las tres variantes editadas. `blockbench/cerdo_cria/`
+es la cría (`BabyPigModel`, textura de 32x32 ampliada a 64x64 con la zona nueva abajo). Los
+cambios son los de la vaca; las orejas pintadas cambian de tamaño según la variante, así que se
+convierte en pelo la zona de todas.
+
+`herramientas/animal_bbmodel.py <tipo> <textura.png> <salida.bbmodel> <salida.png> [<capa.png>]`
+genera estos .bbmodel (tipos `oveja`, `oveja_cria`, `cerdo`, `cerdo_frio`, `cerdo_cria`) a partir
+de la geometría de Java y la textura de Minecraft, y `VistaPrevia.java` ya lee varias texturas
+e `inflate`.
+
+**Licencia:** las texturas y los modelos de partida de la oveja y el cerdo son de Mojang/Minecraft.
+Están aquí como referencia en este repo privado y **no se reparten** dentro del mod: el mod los
+compone en tiempo de ejecución.

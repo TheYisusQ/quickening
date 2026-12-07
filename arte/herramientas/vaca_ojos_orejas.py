@@ -3,17 +3,17 @@ pupilas ya puestos a mano) la textura editada y los huesos propios de esas pieza
 
 Uso: python arte/herramientas/vaca_ojos_orejas.py <entrada.bbmodel> <salida.bbmodel> <salida.png>
 
-Los cambios de textura estan en textura_vaca.py (editar_adulta), que comparte con la cria; sin
+Los cambios de textura estan en textura_animal.py (tipo vaca), que comparte con la cria; sin
 dependencias fuera de la biblioteca estandar.
 """
 import json, base64, uuid, copy, sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import textura_vaca
+import textura_animal as textura_vaca
 
 src, out_model, out_png = sys.argv[1:4]
 d = json.load(open(src))
 ancho, alto, pix = textura_vaca.leer_png(base64.b64decode(d['textures'][0]['source'].split(',', 1)[1]))
-png = textura_vaca.escribir_png(*textura_vaca.editar('adulta', ancho, alto, pix))
+png = textura_vaca.escribir_png(*textura_vaca.editar('vaca', ancho, alto, pix))
 
 def box_faces(ox, oy, w, h, dd):
     return {
