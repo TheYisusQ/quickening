@@ -108,6 +108,21 @@ public final class AnimProfile {
     public float tailStiffness = 90, tailDamping = 9, tailSoft = 0.8f;
     public float tailLiftMin = -2, tailLiftMax = 70, tailSideLimit = 40, tailLiftSign = -1;
     public boolean tailSideY;
+    /**
+     * Crin (caballos): tramos de la raiz a la punta que se van de lado (giro en Y) con la inercia
+     * del giro (turn, por grado/s, hasta turn_max), botan con la marcha (bounce, por bloque/s hasta
+     * bounce_max) y vuelven con un muelle (stiffness, damping; soft: mas blando hacia la punta).
+     * Limite duro: +-side_max grados.
+     */
+    public String[] maneBones = new String[0];
+    public float maneTurn = 0.06f, maneTurnMax = 14, maneBounce = 2.5f, maneBounceMax = 9, maneStiffness = 70;
+    public float maneDamping = 7, maneSoft = 0.6f, maneSideLimit = 16;
+    /** Encabritarse: grados que gira el modelo sobre las patas de atras con el encabritado entero (0: no se encabrita). */
+    public float rearAngle = 0f;
+    /** Escala del modelo (el burro y la mula de Minecraft son un caballo escalado). */
+    public float modelScale = 1f;
+    /** Pupilas en los lados de la cabeza (caballos): se mueven en Z, adelante y atras, en vez de en X. */
+    public boolean pupilSide;
     // Respiracion
     public float breathRest = 0.28f, breathRun = 0.9f, breathAmount = 0.015f;
     // Golpe
@@ -304,6 +319,21 @@ public final class AnimProfile {
             tailLiftSign = f(ta, "lift_sign", tailLiftSign);
             tailSideY = "y".equals(str(ta, "side_axis", "z"));
         }
+        JsonObject mn = obj(o, "mane");
+        if (mn != null) {
+            maneBones = strs(mn, "bones", maneBones);
+            maneTurn = f(mn, "turn", maneTurn);
+            maneTurnMax = f(mn, "turn_max", maneTurnMax);
+            maneBounce = f(mn, "bounce", maneBounce);
+            maneBounceMax = f(mn, "bounce_max", maneBounceMax);
+            maneStiffness = f(mn, "stiffness", maneStiffness);
+            maneDamping = f(mn, "damping", maneDamping);
+            maneSoft = f(mn, "soft", maneSoft);
+            maneSideLimit = f(mn, "side_max", maneSideLimit);
+        }
+        modelScale = f(o, "scale", modelScale);
+        rearAngle = f(o, "rear_angle", rearAngle);
+        if (l != null) pupilSide = "z".equals(str(l, "pupil_axis", "x"));
         JsonObject br = obj(o, "breath");
         if (br != null) {
             breathRest = f(br, "rate_rest", breathRest);

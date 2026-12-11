@@ -34,6 +34,21 @@ public final class CreatureAnimState {
     public int lod = LOD_FULL;
     /** Papel del clip de la capa base (idle, walk, graze, lie_down...) y su velocidad de reproduccion. */
     public String baseRole = "idle";
+    /**
+     * Lo que fija la especie antes de cada fotograma (ver CreatureGeoRenderer#beforeUpdate): tumbarse
+     * (o sentarse: el camello) aunque el cerebro no lo pida, y un clip de base que manda sobre todo
+     * menos tumbarse (comer del caballo, encabritarse...), con su velocidad.
+     */
+    public boolean forceLie;
+    public String forceRole;
+    public float forceRate = 1f;
+    /** Encabritarse (0-1): todo el modelo gira sobre las patas de atras (ver AnimProfile#rearAngle). */
+    public float rear;
+    /** Un latigazo de cola ya (lo pide la especie: el caballo de Minecraft mueve la cola a ratos). */
+    public boolean swatNow;
+    /** Crin: giro de lado de cada tramo (radianes, relativo al anterior). */
+    public float[] maneSide = new float[0];
+    private Spring[] maneS = new Spring[0];
     public float baseRate = 1f;
     public boolean chewing;
     /** Animaciones disparadas para este fotograma (o null). */
@@ -184,7 +199,7 @@ public final class CreatureAnimState {
         // Torpeza: mucha al nacer, casi nada al crecer.
         clumsy = p.clumsy > 0f ? Mth.lerp(sync.youth(), p.clumsyGrown, p.clumsy) : 0f;
         stepT = p.stepTime * (1f - p.clumsyQuickSteps * clumsy);
-        updateLying(sync.has(AnimSync.LYING), dt, p);
+        updateLying(sync.has(AnimSync.LYING) || forceLie, dt, p);
         chooseBase(action, sync, p);
         retroLean += (retro - retroLean) * (1f - (float) Math.exp(-dt * 5f));
         oneShots(entity, sync);
@@ -211,11 +226,13 @@ public final class CreatureAnimState {
             breathPhase = (breathPhase + dt * Mth.lerp(exertion, p.breathRest, p.breathRun)) % 1f;
             breath = p.breathAmount * (1f + exertion) * Mth.sin(breathPhase * Mth.TWO_PI);
             tail(sync, action, p, dt, sleeping);
+            mane(p, dt);
             if (entity.hurtTime > lastHurtTime) flinchSpring.kick(9f);
             flinch = Mth.clamp(flinchSpring.update(0f, p.flinchStiffness, p.flinchDamping, dt), -0.3f, 1.2f);
         } else {
             modelPitch = modelRoll = modelDrop = breath = flinch = shiver = 0f;
             for (int i = 0; i < tailLift.length; i++) { tailLift[i] = 0f; tailSide[i] = 0f; }
+            for (int i = 0; i < maneSide.length; i++) { maneSide[i] = 0f; maneS[i].snap(0f); }
             for (Spring sp : tailLiftS) sp.snap(0f);
             for (Spring sp : tailSideS) sp.snap(0f);
             for (int i = 0; i < 4; i++) legOffset[i] = 0f;
@@ -292,6 +309,11 @@ public final class CreatureAnimState {
                 return;
             }
             default -> {}
+        }
+        if (forceRole != null) {
+            baseRole = forceRole;
+            baseRate = forceRate;
+            return;
         }
         // Locomocion: el clip y su velocidad siguen a la velocidad real (sin patinar).
         int g = pickGait(p);
@@ -763,6 +785,8 @@ public final class CreatureAnimState {
         side += p.tailSway * (1f - 0.7f * tense) * Mth.sin(swayPhase * Mth.TWO_PI);
         if (!standing) lift = sleeping ? p.tailLieLift : p.tailLieLift + 0.3f * lift;
         // Espantar moscas: quieta, pastando o tumbada despierta; casi nunca corriendo o con miedo
+        if (swatNow && swatT < 0f && !sleeping) swatTimer = 0f;
+        swatNow = false;
         if (!sleeping && !fear) {
             swatTimer -= dt * (moving > 0.5f ? 0.25f : sync.has(AnimSync.EATING) ? 1.4f : 1f);
             if (swatTimer <= 0f && swatT < 0f) {
@@ -799,6 +823,29 @@ public final class CreatureAnimState {
             tailSide[i] = b - prevSide;
             prevLift = a;
             prevSide = b;
+        }
+    }
+
+    /** Crin: se queda atras al girar y bota con la marcha; cada tramo sigue al anterior con retraso. */
+    private void mane(AnimProfile p, float dt) {
+        int n = p.maneBones.length;
+        if (n == 0) return;
+        if (maneSide.length != n) {
+            maneSide = new float[n];
+            maneS = new Spring[n];
+            for (int i = 0; i < n; i++) maneS[i] = new Spring();
+        }
+        float side = Mth.clamp(-p.maneTurn * yawRate, -p.maneTurnMax, p.maneTurnMax);
+        // Bote de la marcha: de lado a lado, una vez por ciclo de patas
+        float bounce = Math.min(p.maneBounceMax, p.maneBounce * speed);
+        if (bounce > 0f) side += bounce * Mth.sin(gaitPhase * Mth.TWO_PI);
+        float prev = 0f;
+        for (int i = 0; i < n; i++) {
+            float soft = 1f / (1f + p.maneSoft * i);
+            float a = maneS[i].update(prev + side * Mth.DEG_TO_RAD / n * (i + 1), p.maneStiffness * soft,
+                    p.maneDamping * (float) Math.sqrt(soft), dt);
+            maneSide[i] = a - prev;
+            prev = a;
         }
     }
 

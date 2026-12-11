@@ -1,0 +1,663 @@
+{
+	"format_version": "1.12.0",
+	"minecraft:geometry": [
+		{
+			"description": {
+				"identifier": "geometry.horse_baby",
+				"texture_width": 64,
+				"texture_height": 64,
+				"visible_bounds_width": 4,
+				"visible_bounds_height": 3.5,
+				"visible_bounds_offset": [
+					0,
+					1.25,
+					0
+				]
+			},
+			"bones": [
+				{
+					"name": "right_front_leg",
+					"pivot": [
+						-2.4,
+						8,
+						-5.4
+					],
+					"cubes": [
+						{
+							"origin": [
+								-3.9,
+								0,
+								-6.9
+							],
+							"size": [
+								3,
+								9,
+								3
+							],
+							"uv": [
+								0,
+								34
+							]
+						}
+					]
+				},
+				{
+					"name": "right_hind_leg",
+					"pivot": [
+						-2.4,
+						8,
+						5.4
+					],
+					"cubes": [
+						{
+							"origin": [
+								-3.9,
+								0,
+								3.9
+							],
+							"size": [
+								3,
+								9,
+								3
+							],
+							"uv": [
+								0,
+								46
+							]
+						}
+					]
+				},
+				{
+					"name": "left_hind_leg",
+					"pivot": [
+						2.4,
+						8,
+						5.4
+					],
+					"cubes": [
+						{
+							"origin": [
+								0.9,
+								0,
+								3.9
+							],
+							"size": [
+								3,
+								9,
+								3
+							],
+							"uv": [
+								12,
+								46
+							]
+						}
+					]
+				},
+				{
+					"name": "head",
+					"pivot": [
+						0,
+						14,
+						-6
+					],
+					"cubes": [
+						{
+							"origin": [
+								-2,
+								12,
+								-8
+							],
+							"size": [
+								4,
+								8,
+								4
+							],
+							"uv": [
+								30,
+								0
+							]
+						}
+					],
+					"rotation": [
+						35.002,
+						0,
+						0
+					]
+				},
+				{
+					"name": "skull",
+					"pivot": [
+						0,
+						20.0516,
+						-6.2951
+					],
+					"cubes": [
+						{
+							"origin": [
+								-3,
+								20,
+								-13.0001
+							],
+							"size": [
+								6,
+								4,
+								9
+							],
+							"uv": [
+								0,
+								0
+							]
+						}
+					],
+					"parent": "head"
+				},
+				{
+					"name": "right_ear",
+					"pivot": [
+						-2,
+						23.8,
+						-4.65
+					],
+					"parent": "skull"
+				},
+				{
+					"name": "right_ear_shape",
+					"pivot": [
+						-2,
+						24.3,
+						-4.6501
+					],
+					"cubes": [
+						{
+							"origin": [
+								-3,
+								23.8,
+								-5.1501
+							],
+							"size": [
+								2,
+								3,
+								1
+							],
+							"uv": [
+								0,
+								0
+							]
+						}
+					],
+					"rotation": [
+						0,
+						0,
+						-15
+					],
+					"parent": "right_ear"
+				},
+				{
+					"name": "left_ear",
+					"pivot": [
+						2,
+						23.8,
+						-4.35
+					],
+					"parent": "skull"
+				},
+				{
+					"name": "left_ear_shape",
+					"pivot": [
+						2,
+						24.3,
+						-4.35
+					],
+					"cubes": [
+						{
+							"origin": [
+								1,
+								23.8,
+								-5.15
+							],
+							"size": [
+								2,
+								3,
+								1
+							],
+							"uv": [
+								0,
+								4
+							]
+						}
+					],
+					"rotation": [
+						0,
+						0,
+						15
+					],
+					"parent": "left_ear"
+				},
+				{
+					"name": "body",
+					"pivot": [
+						0,
+						11.5,
+						0
+					],
+					"cubes": [
+						{
+							"origin": [
+								-4,
+								8,
+								-7
+							],
+							"size": [
+								8,
+								7,
+								14
+							],
+							"uv": [
+								0,
+								13
+							]
+						}
+					]
+				},
+				{
+					"name": "tail",
+					"pivot": [
+						0,
+						12.5,
+						7
+					],
+					"cubes": [
+						{
+							"origin": [
+								-1.5,
+								11,
+								6
+							],
+							"size": [
+								3,
+								3,
+								8
+							],
+							"uv": [
+								24,
+								34
+							]
+						}
+					],
+					"parent": "body",
+					"rotation": [
+						-42.502,
+						0,
+						0
+					]
+				},
+				{
+					"name": "left_front_leg",
+					"pivot": [
+						2.4,
+						8,
+						-5.4
+					],
+					"cubes": [
+						{
+							"origin": [
+								0.9,
+								0,
+								-6.9
+							],
+							"size": [
+								3,
+								9,
+								3
+							],
+							"uv": [
+								12,
+								34
+							]
+						}
+					]
+				},
+				{
+					"name": "right_eyelid",
+					"pivot": [
+						-3.1,
+						23,
+						-7
+					],
+					"cubes": [
+						{
+							"origin": [
+								-3.2,
+								22,
+								-8
+							],
+							"size": [
+								0.2,
+								1,
+								2
+							],
+							"uv": {
+								"north": {
+									"uv": [
+										32,
+										13
+									],
+									"uv_size": [
+										1,
+										1
+									]
+								},
+								"south": {
+									"uv": [
+										32,
+										13
+									],
+									"uv_size": [
+										1,
+										1
+									]
+								},
+								"east": {
+									"uv": [
+										32,
+										13
+									],
+									"uv_size": [
+										2,
+										1
+									]
+								},
+								"west": {
+									"uv": [
+										32,
+										13
+									],
+									"uv_size": [
+										2,
+										1
+									]
+								},
+								"up": {
+									"uv": [
+										34,
+										14
+									],
+									"uv_size": [
+										-2,
+										-1
+									]
+								},
+								"down": {
+									"uv": [
+										34,
+										14
+									],
+									"uv_size": [
+										-2,
+										-1
+									]
+								}
+							}
+						}
+					],
+					"parent": "skull"
+				},
+				{
+					"name": "right_pupil",
+					"pivot": [
+						-3.05,
+						22.5,
+						-6.5
+					],
+					"cubes": [
+						{
+							"origin": [
+								-3.1,
+								22,
+								-7
+							],
+							"size": [
+								0.1,
+								1,
+								1
+							],
+							"uv": {
+								"north": {
+									"uv": [
+										35,
+										13
+									],
+									"uv_size": [
+										1,
+										1
+									]
+								},
+								"south": {
+									"uv": [
+										35,
+										13
+									],
+									"uv_size": [
+										1,
+										1
+									]
+								},
+								"east": {
+									"uv": [
+										35,
+										13
+									],
+									"uv_size": [
+										1,
+										1
+									]
+								},
+								"west": {
+									"uv": [
+										35,
+										13
+									],
+									"uv_size": [
+										1,
+										1
+									]
+								},
+								"up": {
+									"uv": [
+										36,
+										14
+									],
+									"uv_size": [
+										-1,
+										-1
+									]
+								},
+								"down": {
+									"uv": [
+										36,
+										14
+									],
+									"uv_size": [
+										-1,
+										-1
+									]
+								}
+							}
+						}
+					],
+					"parent": "skull"
+				},
+				{
+					"name": "left_eyelid",
+					"pivot": [
+						3.1,
+						23,
+						-7
+					],
+					"cubes": [
+						{
+							"origin": [
+								3,
+								22,
+								-8
+							],
+							"size": [
+								0.2,
+								1,
+								2
+							],
+							"uv": {
+								"north": {
+									"uv": [
+										32,
+										13
+									],
+									"uv_size": [
+										1,
+										1
+									]
+								},
+								"south": {
+									"uv": [
+										32,
+										13
+									],
+									"uv_size": [
+										1,
+										1
+									]
+								},
+								"east": {
+									"uv": [
+										32,
+										13
+									],
+									"uv_size": [
+										2,
+										1
+									]
+								},
+								"west": {
+									"uv": [
+										32,
+										13
+									],
+									"uv_size": [
+										2,
+										1
+									]
+								},
+								"up": {
+									"uv": [
+										34,
+										14
+									],
+									"uv_size": [
+										-2,
+										-1
+									]
+								},
+								"down": {
+									"uv": [
+										34,
+										14
+									],
+									"uv_size": [
+										-2,
+										-1
+									]
+								}
+							}
+						}
+					],
+					"parent": "skull"
+				},
+				{
+					"name": "left_pupil",
+					"pivot": [
+						3.05,
+						22.5,
+						-6.5
+					],
+					"cubes": [
+						{
+							"origin": [
+								3,
+								22,
+								-7
+							],
+							"size": [
+								0.1,
+								1,
+								1
+							],
+							"uv": {
+								"north": {
+									"uv": [
+										35,
+										13
+									],
+									"uv_size": [
+										1,
+										1
+									]
+								},
+								"south": {
+									"uv": [
+										35,
+										13
+									],
+									"uv_size": [
+										1,
+										1
+									]
+								},
+								"east": {
+									"uv": [
+										35,
+										13
+									],
+									"uv_size": [
+										1,
+										1
+									]
+								},
+								"west": {
+									"uv": [
+										35,
+										13
+									],
+									"uv_size": [
+										1,
+										1
+									]
+								},
+								"up": {
+									"uv": [
+										36,
+										14
+									],
+									"uv_size": [
+										-1,
+										-1
+									]
+								},
+								"down": {
+									"uv": [
+										36,
+										14
+									],
+									"uv_size": [
+										-1,
+										-1
+									]
+								}
+							}
+						}
+					],
+					"parent": "skull"
+				}
+			]
+		}
+	]
+}

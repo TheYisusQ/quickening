@@ -41,7 +41,7 @@ public final class AnimTracker {
 
     /** Animales con animaciones de Quickening. */
     public static final Set<EntityType<?>> ANIMATED = Set.of(EntityTypes.COW, EntityTypes.SHEEP, EntityTypes.PIG,
-            EntityTypes.MOOSHROOM);
+            EntityTypes.MOOSHROOM, EntityTypes.GOAT, EntityTypes.HORSE, EntityTypes.DONKEY, EntityTypes.MULE, EntityTypes.LLAMA, EntityTypes.TRADER_LLAMA, EntityTypes.CAMEL);
     /** Cada cuantos ticks se recalcula el resumen de cada animal. */
     private static final int PERIOD = 4;
     /** Confianza minima para que una amenaza o figura cuente. */

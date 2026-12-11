@@ -280,3 +280,110 @@ Reculando, el cuerpo se echa un poco atrás (`backward_lean`, grados) y la cabez
 las animaciones y 2,6 ms con los renderizadores de Minecraft (unos 16 µs por animal). Con 50 de una
 especie: vaca +0,5 ms, cerdo +0,4 ms y oveja +0,7 ms. La capa de lana se dibuja hueso a hueso
 (`PartLayer`) y es lo que más cuesta; si hiciera falta, se puede juntar en una sola pasada.
+
+## 12. Tanda 1: champiñaca, cabra, caballos, llamas y camello (0.30.0) y decisiones
+
+**Herramientas.** Los modelos de las especies nuevas ya no se dibujan a mano en Blockbench:
+
+- `arte/herramientas/VolcarModelos.java` vuelca cada capa de modelo de Minecraft 26.3 (cubos,
+  pivotes, giros, inflado) a un JSON local. Ese volcado sale de Minecraft y no va al repositorio.
+- `tools/geo_vanilla.py` lo convierte en `*.geo.json` con los arreglos de cada especie (orejas
+  sacadas a su hueso con el pivote en la raíz, párpados y pupilas, colas nuevas o en tramos, capas
+  de equipo como huesos con prefijo). Los modelos sí van en el mod.
+- `tools/perfiles.py` saca los perfiles (`quickening/animation/*.json`) de los de la vaca,
+  escalando por el largo de la pata, y les suma lo propio de cada especie.
+- `tools/colas.py` pone las colas de vaca, oveja y cerdo.
+- `tools/generar_animaciones.py` genera los clips de todas.
+
+**Comunes nuevos.**
+
+- `CreatureGeoRenderer` tiene tres ganchos para las especies:
+  - `beforeUpdate`: estado de Minecraft que manda en la animación, como sentarse, comer,
+    encabritarse o embestir.
+  - `speciesBones`: ocultar huesos, como un cuerno perdido o los cofres.
+  - `extractSpecies`.
+- El perfil puede llevar `scale`, la escala del modelo de Minecraft (caballo 1,1, burro 0,87 y
+  mula 0,92).
+- `rear_angle` gira todo el modelo sobre las patas de atrás al encabritarse.
+- `mane`: crin en tramos con muelle. Se queda atrás al girar y bota con la marcha.
+- `look.pupil_axis: "z"`: pupilas en ojos laterales.
+- `CreatureTextures` compone una segunda textura encima de la original antes de editarla. Así salen
+  las marcas del caballo: una textura por combinación de pelaje y marcas, en caché.
+
+**Colas 3D en todas.** Cada cola tiene su propio hueso, con el pivote en la raíz, inercia (muelle) y
+límites duros:
+
+- Espanta moscas a ratos.
+- Se levanta en alerta, en el miedo y a la carrera.
+- Se queda atrás al girar.
+
+| Especie | Cola |
+|---|---|
+| Vaca | Dos tramos con borla oscura. |
+| Oveja | Corta, con lana. |
+| Cerdo | Rizada en dos tramos. |
+| Cabra | Corta y levantada. |
+| Caballos | La de Minecraft partida en tres tramos. |
+| Llama | Nueva, corta y lanuda. |
+| Camello | La de Minecraft (un plano) en dos tramos. |
+
+El caballo además sacude la cola cuando Minecraft lo pide (`tailCounter`).
+
+**Por especie.**
+
+- **Champiñaca:**
+  - Modelo de la vaca.
+  - Las setas, roja o marrón, son huesos que siguen a la cabeza y al lomo, como en Minecraft.
+- **Cabra:**
+  - Orejas en su hueso.
+  - Párpados sobre el ojo de un píxel; sin pupila, porque no cabe.
+  - Cada cuerno se oculta si la cabra lo ha perdido.
+  - La embestida de Minecraft baja la cabeza.
+- **Caballo, burro y mula** (adultos y crías):
+  - El hueso `head` es el cuello y la cabeza es `skull`.
+  - Ojos laterales con párpado; pupila en el adulto y en el potro, solo párpado en las crías de
+    burro y mula (ojo de un píxel).
+  - Crin en dos tramos (las crías no tienen).
+  - Pelajes y marcas.
+  - Silla de cada uno y armadura del caballo con su tinte. Son huesos `saddle_*` y `armor_*`, con
+    la textura del equipo, así que respetan los paquetes de recursos.
+  - Los cofres del burro y la mula solo se ven si los lleva.
+  - Comer usa el clip de pastar.
+  - Encabritarse: el modelo gira 40° sobre las patas de atrás y las de delante patalean.
+- **Llama y llama ambulante:**
+  - Orejas en su hueso.
+  - Párpados sobre el ojo de 2×2. La pupila pintada se queda: una 3D no cabe.
+  - Alfombra (solo adultas) y adornos de la ambulante en huesos `decor_*`, como en Minecraft.
+  - Cofres si los lleva.
+- **Camello:**
+  - El ojo es una raya que dobla la esquina de la cabeza, y el párpado lleva las dos caras.
+  - En reposo tiene el párpado medio caído, como un camello.
+  - Silla, bridas y riendas en huesos `saddle_*`.
+  - **Sentarse** es el de Minecraft: la pose, los tiempos y la caja de choque no cambian. Solo se
+    dibuja con el tumbarse común (patas dobladas, cuerpo al suelo) y con el cuello alto.
+  - La embestida corre con el galope más rápido.
+
+**Decisiones.**
+
+- **No se puede montar** (`WildlifeConfig`, sincronizada con el servidor y activada por defecto)
+  en ninguna de estas especies:
+  - caballo, burro, mula, caballos esqueleto y zombi;
+  - llama, llama ambulante, camello y camello momificado (camel husk);
+  - cerdo, strider y los nautilos.
+
+  Se puede cambiar en la configuración del mod. Cofres, alfombras, sillas y comida siguen
+  funcionando. Llegará un sistema de monta común.
+- Sin pupila 3D donde el ojo mide 1 píxel de ancho o de alto: cabra, camello y crías de burro y
+  mula. Tampoco en la llama: su ojo de 2×2 ya trae la pupila pintada.
+- Los caballos esqueleto y zombi, y el camello momificado, siguen con el renderizador de Minecraft:
+  no están en esta tanda.
+
+**Rendimiento (0.30.0).** 50 animales de esta tanda mezclados (caballos, burros, mulas, llamas,
+cabras, camellos y champiñacas, la cuarta parte crías) andando libres a menos de 20 bloques:
+
+| Renderizador | Media por fotograma |
+|---|---|
+| Animaciones | 5,0 ms |
+| Minecraft | 4,2 ms |
+
+Son unos 16 µs por animal, lo mismo que en 0.29.0. El servidor no cambia.

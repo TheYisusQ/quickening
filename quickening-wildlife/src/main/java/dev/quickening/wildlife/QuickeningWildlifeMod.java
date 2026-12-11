@@ -72,6 +72,9 @@ public final class QuickeningWildlifeMod {
         Silverfish.registerAll();
         NeoForge.EVENT_BUS.addListener(Silverfish::onDamage);
         Behaviors.register(Browse.ID, new Browse());
+        // Sin montura (provisional, configurable) hasta el sistema de monta universal.
+        container.registerConfig(net.neoforged.fml.config.ModConfig.Type.SYNCED, WildlifeConfig.SPEC);
+        dev.quickening.wildlife.ride.NoRiding.register();
         // Animaciones: el servidor resume el cerebro para el cliente (ver docs/animaciones.md).
         dev.quickening.wildlife.anim.AnimTracker.register(modBus);
         // La domesticacion se configura por animal en Quickening API (ver TamingRules y QuickeningConfig).

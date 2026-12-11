@@ -49,14 +49,14 @@ public final class AnimalTextureEdit {
                 .ears(new int[] {8, 11, 6, 1}, new int[][] {{0, 40, 1, 3, 3, 4, 4, 9}, {8, 40, 1, 3, 3, 8, 15, 9}})
                 .lid(8, 9, 9, 9).pupil()
                 // Cola: de la piel de la cara
-                .box(20, 40, 2, 4, 2, 8, 11, 6, 1, 100)),
+                .box(20, 40, 2, 3, 1, 8, 11, 6, 1, 100)),
         /** Cria de oveja (BabySheepModel): ojo de 1 pixel; no tiene orejas pintadas. */
         SHEEP_BABY(new Recipe(64).whites(5, 7, 9, 7)
                 .ears(new int[] {6, 7, 3, 1}, new int[][] {{0, 40, 1, 1, 2, 3, 7, 8}, {8, 40, 1, 1, 2, 8, 7, 8}})
                 .lid(5, 6, 5, 6).pupil()
                 .box(20, 40, 1, 2, 1, 6, 7, 3, 1, 100)),
         /** Lana (adulta): se agranda y lleva la lana de la cola, del lomo. */
-        SHEEP_WOOL(new Recipe(64).box(20, 40, 2, 4, 2, 42, 14, 6, 8, 100)),
+        SHEEP_WOOL(new Recipe(64).box(20, 40, 2, 3, 1, 42, 14, 6, 8, 100)),
         /** Lana de la cria. */
         SHEEP_WOOL_BABY(new Recipe(64).box(20, 40, 1, 2, 1, 15, 10, 6, 4, 100)),
         /** Subcapa de lana: se tapan los huecos de las orejas pintadas. */
@@ -73,7 +73,30 @@ public final class AnimalTextureEdit {
                 .painted(new int[][] {{2, 22, 3, 3, 2, 25, 1}, {14, 22, 3, 3, 14, 25, 1}, {26, 10, 4, 3, 26, 13, 1}})
                 .ears(new int[] {7, 16, 5, 3}, new int[][] {{0, 40, 1, 3, 3, 4, 2, 22}, {8, 40, 1, 3, 3, 8, 14, 22}})
                 .lid(7, 22, 7, 22).pupil()
-                .box(20, 40, 1, 1, 1, 7, 16, 5, 3, 100).box(24, 40, 1, 1, 1, 7, 16, 5, 3, 100));
+                .box(20, 40, 1, 1, 1, 7, 16, 5, 3, 100).box(24, 40, 1, 1, 1, 7, 16, 5, 3, 100)),
+        /**
+         * Cabra adulta (GoatModel): ojo de 1x2 (negro sobre blanco) en los lados del hocico; solo
+         * parpado, del pelo de encima. Cola corta (no esta en Minecraft) en la zona libre (52,17).
+         */
+        GOAT(new Recipe(64).lid(37, 57).lidAt(52, 22).box(52, 17, 2, 3, 1, 20, 18, 8, 4, 100)),
+        /** Cria de cabra (BabyGoatModel): ojo de 1 pixel en los lados de la cabeza. */
+        GOAT_BABY(new Recipe(64).lid(2, 6).lidAt(40, 40).box(44, 40, 1, 2, 1, 21, 7, 6, 2, 100)),
+        /**
+         * Caballo, burro y mula adultos (AbstractEquineModel; el caballo, con sus marcas ya encima): ojo
+         * de 2x1 en los lados de la cabeza, blanco detras y negro delante. El negro pasa a la pupila;
+         * parpado y pupila en la zona libre de arriba.
+         */
+        HORSE(new Recipe(64).whites(4, 21, 15, 21).lid(3, 20, 4, 20).lidAt(0, 0).pupilAt(4, 0)),
+        /** Cria de caballo (BabyHorseModel): como la adulta, en la fila 10. */
+        HORSE_BABY(new Recipe(64).whites(3, 10, 20, 10).lid(2, 9, 3, 9).lidAt(32, 13).pupilAt(35, 13)),
+        /** Cria de burro y de mula (BabyDonkeyModel): ojo negro de un pixel; solo parpado. */
+        DONKEY_BABY(new Recipe(64).lid(3, 9).lidAt(50, 13)),
+        /** Llama (128x64): parpado de pelo sobre el ojo de 2x2 y cola corta nueva, de lana del lomo. */
+        LLAMA(new Recipe(128).lid(7, 20, 8, 20).lidAt(80, 0).box(84, 0, 2, 3, 1, 40, 14, 8, 6, 100)),
+        LLAMA_BABY(new Recipe(64).lid(5, 4).lidAt(32, 0).box(36, 0, 1, 2, 1, 14, 21, 8, 6, 100)),
+        /** Camello (128x128): parpado de la raya del ojo, dos pixeles de lado y uno delante. */
+        CAMEL(new Recipe(128).lid(26, 7, 27, 7, 28, 7).lidAt(16, 0)),
+        CAMEL_BABY(new Recipe(64).lid(3, 5, 4, 5).lidAt(16, 0));
 
         public final int ref;
         final Recipe recipe;

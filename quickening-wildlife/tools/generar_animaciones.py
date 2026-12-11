@@ -33,9 +33,15 @@ MODELOS = {
     'cow': ('vaca', 1.0), 'cow_baby': ('vaca', 0.5),
     'sheep': ('oveja', 1.0), 'sheep_baby': ('oveja', 5 / 12),
     'pig': ('cerdo', 0.5), 'pig_baby': ('cerdo', 2 / 12),
+    'goat': ('cabra', 10 / 12), 'goat_baby': ('cabra', 5 / 12),
+    'horse': ('caballo', 11 / 12), 'horse_baby': ('caballo', 9 / 12),
+    'donkey': ('caballo', 11 / 12), 'donkey_baby': ('caballo', 8 / 12),
+    'mule': ('caballo', 11 / 12), 'mule_baby': ('caballo', 8 / 12),
+    'llama': ('llama', 14 / 12), 'llama_baby': ('llama', 7.5 / 12),
+    'camel': ('camello', 21 / 12), 'camel_baby': ('camello', 12.5 / 12),
 }
 # Cuanto baja todo al tumbarse (pixeles de vaca): el cuerpo queda a 1-3 pixeles del suelo
-BAJADA = {'vaca': -9.0, 'oveja': -10.0, 'cerdo': -10.0}
+BAJADA = {'vaca': -9.0, 'oveja': -10.0, 'cerdo': -10.0, 'cabra': -8.0, 'caballo': -11.0, 'llama': -13.0, 'camello': -11.0}
 
 LEGS = ['right_front_leg', 'left_front_leg', 'right_hind_leg', 'left_hind_leg']
 ALL_ROOT = ['head', 'body'] + LEGS
@@ -218,10 +224,43 @@ def hozar_cerdo():
     return keyed(L, gz, loop=True)
 
 
+def pastar_caballo():
+    """Pastar del caballo: el cuello (hueso head) baja hasta el suelo, arranca con los labios (cabeceos
+    cortos y de lado) y avanza un paso de vez en cuando."""
+    L = 3.6
+    rot = [(0, [68, 0, 0])]
+    for t, x, z in [(0.4, 72, 3), (0.55, 65, -2), (1.0, 69, 0), (1.5, 73, -3), (1.65, 66, 2), (2.2, 68, 0),
+                    (2.6, 72, 2), (2.75, 66, 0)]:
+        rot.append((t, [x, 0, z]))
+    rot.append((L, [68, 0, 0]))
+    gz = {'head': {'rotation': rot, 'position': [(0, [0, -2, -1]), (L, [0, -2, -1])]}}
+    gz['body'] = {'rotation': [(0, [2, 0, 0]), (L, [2, 0, 0])], 'position': [(0, [0, -0.3, 0]), (L, [0, -0.3, 0])]}
+    gz['right_front_leg'] = {'rotation': [(0, [0, 0, 0]), (2.9, [0, 0, 0]), (3.1, [-16, 0, 0]), (3.3, [-5, 0, 0]), (L, [0, 0, 0])],
+                             'position': [(0, [0, 0, 0]), (2.9, [0, 0, 0]), (3.0, [0, 1, 0]), (3.25, [0, 0, 0]), (L, [0, 0, 0])]}
+    return keyed(L, gz, loop=True)
+
+
+def encabritarse():
+    """Encabritado (caballos): el modelo entero gira sobre las patas de atras (lo pone el renderizador);
+    aqui, las de delante encogidas y pataleando, las de atras derechas contra el giro y el cuello alto."""
+    L = 0.8
+    tr = {
+        'right_front_leg': {'rotation': [(0, [-55, 0, 0]), (0.2, [-30, 0, 0]), (0.4, [-55, 0, 0]), (0.6, [-35, 0, 0]), (L, [-55, 0, 0])]},
+        'left_front_leg': {'rotation': [(0, [-35, 0, 0]), (0.2, [-58, 0, 0]), (0.4, [-35, 0, 0]), (0.6, [-55, 0, 0]), (L, [-35, 0, 0])]},
+        'right_hind_leg': {'rotation': [(0, [40, 0, 0]), (L, [40, 0, 0])]},
+        'left_hind_leg': {'rotation': [(0, [40, 0, 0]), (L, [40, 0, 0])]},
+        'head': {'rotation': [(0, [-20, 0, 0]), (0.4, [-26, 0, 4]), (L, [-20, 0, 0])]},
+    }
+    return keyed(L, tr, loop=True)
+
+
 def construir(especie):
     anims = {}
     DOWN = BAJADA[especie]
     LIE = lie_pose(DOWN)
+    if especie == 'camello':
+        # Sentado, el camello lleva el cuello alto
+        LIE['head'] = {'position': [0, DOWN, 0], 'rotation': [-6, 0, 0]}
 
     # Quieta: el peso pasa muy despacio de una pata a otra.
     L = 6.0
@@ -246,10 +285,17 @@ def construir(especie):
         0.55, {'left_hind_leg': 0.0, 'right_hind_leg': 0.08, 'left_front_leg': 0.5, 'right_front_leg': 0.58},
         duty=0.38, amp=50, lift=2.5, bob=1.2, head_nod=8, body_pitch=6, bob_per_cycle=1)}
 
-    if especie == 'oveja':
+    if especie in ('oveja', 'cabra'):
+        # La cabra arranca la hierba a tirones, como la oveja
         anims['graze'] = pastar_oveja()
     elif especie == 'cerdo':
         anims['root'] = hozar_cerdo()
+    elif especie in ('llama', 'camello'):
+        # Las llamas de Minecraft no pastan; si alguna vez lo hacen, bajan el cuello como el caballo
+        anims['graze'] = pastar_caballo()
+    elif especie == 'caballo':
+        anims['graze'] = pastar_caballo()
+        anims['rear'] = encabritarse()
     else:
         anims['graze'] = pastar_vaca()
 
@@ -263,8 +309,10 @@ def construir(especie):
     # Beber: cabeza baja y lengüetazos rapidos.
     L = 2.0
     dr = {}
-    merge(dr, 'head', 'rotation', wave(L, lambda u: [48 + 4 * max(0.0, math.sin(8 * math.pi * u)), 0, 0], 16))
-    merge(dr, 'head', 'position', [(0, [0, -8, -2]), (L, [0, -8, -2])])
+    # Los caballos llegan al agua con el cuello (que es su hueso head)
+    baja, pos = {'caballo': (66, [0, -2, -1]), 'llama': (80, [0, -1, -2])}.get(especie, (48, [0, -8, -2]))
+    merge(dr, 'head', 'rotation', wave(L, lambda u: [baja + 4 * max(0.0, math.sin(8 * math.pi * u)), 0, 0], 16))
+    merge(dr, 'head', 'position', [(0, pos), (L, pos)])
     merge(dr, 'body', 'rotation', [(0, [3, 0, 0]), (L, [3, 0, 0])])
     merge(dr, 'right_front_leg', 'rotation', [(0, [-6, 0, 0]), (L, [-6, 0, 0])])
     merge(dr, 'left_front_leg', 'rotation', [(0, [-6, 0, 0]), (L, [-6, 0, 0])])
@@ -289,7 +337,11 @@ def construir(especie):
     anims['get_up'] = keyed(1.6, poses_to_tracks([(0, LIE), (0.7, rump_up), (0.85, rump_up), (1.6, STAND)]))
 
     # Dormir: tumbada con la cabeza apoyada de lado.
-    sleep = with_(LIE, head={'position': [0, DOWN - 2.5, 1.5], 'rotation': [22, 55, -12]})
+    if especie == 'camello':
+        # El camello dormita sentado con el cuello alto: solo cabecea un poco
+        sleep = with_(LIE, head={'position': [0, DOWN - 1, 0], 'rotation': [12, 15, -4]})
+    else:
+        sleep = with_(LIE, head={'position': [0, DOWN - 2.5, 1.5], 'rotation': [22, 55, -12]})
     anims['sleep'] = static(sleep, 5.0)
 
     # Alerta: cabeza alta y quieta (los vistazos los pone la capa procedural, por fijaciones).

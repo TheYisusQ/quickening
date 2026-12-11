@@ -1,0 +1,197 @@
+{
+  "_comment": "Camello (AdultCamelModel / BabyCamelModel). El hueso head es cuello y cabeza a la vez. Sin pupila (el ojo es una raya): parpado pesado, medio caido en reposo. Sentarse es lo de Minecraft dibujado con el tumbarse comun. La cola de Minecraft es un plano en dos tramos. Ver cow.json.",
+  "bones": {
+    "head": "head",
+    "body": "body",
+    "eyelids": [
+      "right_eyelid",
+      "left_eyelid"
+    ],
+    "pupils": [],
+    "ears": [
+      "right_ear",
+      "left_ear"
+    ],
+    "legs": [
+      "right_front_leg",
+      "left_front_leg",
+      "right_hind_leg",
+      "left_hind_leg"
+    ],
+    "tail": null
+  },
+  "look": {
+    "max_yaw": 40,
+    "max_pitch_up": 20,
+    "max_pitch_down": 30,
+    "stiffness": 70,
+    "damping": 18,
+    "pupil_lead": 0.6,
+    "pupil_range_x": 0,
+    "pupil_range_y": 0,
+    "pupil_center_x": 0,
+    "pupil_saturate": 20,
+    "eye_reach": 12,
+    "ear_turn": 10,
+    "dead_zone": 6,
+    "hold_min": 1.0,
+    "hold_max": 4.0,
+    "shift": 30,
+    "filter": 0.25,
+    "alert_hold_factor": 0.5
+  },
+  "turn": {
+    "_comment": "rate y rate_sprint copian turn_rate y turn_rate_sprint de locomotion en la especie (grados por segundo).",
+    "rate": 110,
+    "rate_sprint": 60,
+    "max_lag": 70,
+    "ease": 6,
+    "turn_after": 1.2,
+    "far_lag": 100,
+    "pivot_rate": 0.4,
+    "pivot_dead_zone": 4,
+    "step_time": 0.36,
+    "step_lift_front": 3.85,
+    "step_lift_hind": 2.45,
+    "step_max_shift": 6.125,
+    "leg_length": 21.0,
+    "stride_bias": 0.35,
+    "pivot_lean": 2.5
+  },
+  "blink": {
+    "min_interval": 2.0,
+    "max_interval": 8.0,
+    "duration": 0.18,
+    "alert_interval_factor": 0.45,
+    "resting_closed": 0.35,
+    "lid_raise": 0.15,
+    "lid_droop": 0.3,
+    "lid_open_alert": 0.5,
+    "lid_open_startle": 1.0,
+    "eye_height": 1,
+    "lid_rest": 0.45
+  },
+  "terrain": {
+    "max_pitch": 22,
+    "max_roll": 12,
+    "leg_up": 7.0,
+    "leg_down": 2.625,
+    "pivot_y": 20,
+    "stiffness": 60,
+    "damping": 14
+  },
+  "lean": {
+    "turn": 0.035,
+    "max_roll": 8,
+    "accel": 3.0,
+    "max_pitch": 5,
+    "stiffness": 45,
+    "damping": 11
+  },
+  "ears": {
+    "stiffness": 160,
+    "damping": 22,
+    "inertia": 0.05,
+    "flick_kick": 2,
+    "max_out": 20,
+    "max_in": 1.5,
+    "flick_min_interval": 3.0,
+    "flick_max_interval": 9.0
+  },
+  "tail": {
+    "_comment": "Cola plana de Minecraft en dos tramos, colgando. Latigazos lentos contra las moscas.",
+    "bones": [
+      "tail",
+      "tail2"
+    ],
+    "weights": [
+      1,
+      0.6
+    ],
+    "hang": 0,
+    "alert_lift": 6,
+    "fear_lift": 20,
+    "speed_lift": 4,
+    "speed_max": 25,
+    "accel_lift": 1,
+    "turn": 0.05,
+    "turn_max": 18,
+    "sway": 3,
+    "sway_rate": 0.25,
+    "lie_lift": 0,
+    "swat": 30,
+    "swat_min": 5,
+    "swat_max": 12,
+    "swat_time": 0.7,
+    "swat_lift": 5,
+    "shiver_chance": 0.2,
+    "stiffness": 70,
+    "damping": 8,
+    "soft": 0.8,
+    "lift_min": -5,
+    "lift_max": 45,
+    "side_max": 35,
+    "side_axis": "z",
+    "lift_sign": -1
+  },
+  "breath": {
+    "rate_rest": 0.28,
+    "rate_run": 0.9,
+    "amount": 0.015
+  },
+  "flinch": {
+    "stiffness": 140,
+    "damping": 9,
+    "drop": 2.1,
+    "head": 14
+  },
+  "lod": {
+    "full": 24,
+    "medium": 48
+  },
+  "reverse": {
+    "backward_stride": 0.33,
+    "backward_lift": 0.35,
+    "lateral_stride": 0.5,
+    "lateral_lift": 0.5,
+    "backward_lean": 3,
+    "backward_head": 8
+  },
+  "gaits": [
+    {
+      "clip": "walk",
+      "from": 0.15,
+      "to": 3.2,
+      "stride": 2.152,
+      "length": 1.0
+    },
+    {
+      "clip": "trot",
+      "from": 3.2,
+      "to": 4.6,
+      "stride": 3.325,
+      "length": 0.7
+    },
+    {
+      "clip": "gallop",
+      "from": 4.6,
+      "to": 99,
+      "stride": 5.775,
+      "length": 0.55
+    }
+  ],
+  "gait_hysteresis": 0.3,
+  "clips": {
+    "idle": "idle",
+    "graze": "graze",
+    "chew": "chew",
+    "drink": "drink",
+    "lie_down": "lie_down",
+    "lie": "lie",
+    "get_up": "get_up",
+    "sleep": "sleep",
+    "alert": "alert",
+    "startle": "startle",
+    "shake": "shake"
+  }
+}

@@ -1,4 +1,11 @@
 {
   "subtitles.quickening_wildlife.entity.wolf.howl": "Wolf howls",
-  "subtitles.quickening_wildlife.entity.rabbit.thump": "Rabbit thumps"
+  "subtitles.quickening_wildlife.entity.rabbit.thump": "Rabbit thumps",
+  "quickening_wildlife.configuration.title": "Quickening: Wildlife configuration",
+  "quickening_wildlife.configuration.riding": "Riding animals",
+  "quickening_wildlife.configuration.riding.tooltip": "Until the universal riding system arrives, mounts are disabled. Food, chests, carpets and saddles still work.",
+  "quickening_wildlife.configuration.riding.no_riding": "No riding",
+  "quickening_wildlife.configuration.riding.no_riding.tooltip": "On: the listed animals can't be ridden. Off: as in Minecraft.",
+  "quickening_wildlife.configuration.riding.no_riding_list": "Animals that can't be ridden",
+  "quickening_wildlife.configuration.riding.no_riding_list.tooltip": "Ids of the animals that can't be ridden (other mods too)."
 }

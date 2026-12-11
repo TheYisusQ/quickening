@@ -1,4 +1,11 @@
 {
   "subtitles.quickening_wildlife.entity.wolf.howl": "Lobo aúlla",
-  "subtitles.quickening_wildlife.entity.rabbit.thump": "Conejo golpea el suelo"
+  "subtitles.quickening_wildlife.entity.rabbit.thump": "Conejo golpea el suelo",
+  "quickening_wildlife.configuration.title": "Configuración de Quickening: Wildlife",
+  "quickening_wildlife.configuration.riding": "Montar animales",
+  "quickening_wildlife.configuration.riding.tooltip": "Mientras llega el sistema de monta universal, los montables vienen desactivados. Comida, cofres, alfombras y sillas siguen igual.",
+  "quickening_wildlife.configuration.riding.no_riding": "Sin montura",
+  "quickening_wildlife.configuration.riding.no_riding.tooltip": "Activado: los animales de la lista no se pueden montar. Desactivado: como en Minecraft.",
+  "quickening_wildlife.configuration.riding.no_riding_list": "Animales sin montura",
+  "quickening_wildlife.configuration.riding.no_riding_list.tooltip": "Ids de los animales que no se pueden montar (también de otros mods)."
 }

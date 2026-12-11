@@ -41,7 +41,7 @@ import java.util.List;
 public abstract class CreatureGeoRenderer<E extends Mob, S extends LivingEntityRenderState>
         extends GeoReplacedEntityRenderer<CreatureAnimatable, E, S> {
     /** Prefijos de los huesos de capas extra (hijos del hueso al que siguen). */
-    public static final String[] LAYER_PREFIXES = {"wool_", "saddle_"};
+    public static final String[] LAYER_PREFIXES = {"wool_", "saddle_", "armor_", "decor_"};
 
     protected final CreatureAnimatable anim;
     protected final boolean isBaby;
@@ -78,6 +78,15 @@ public abstract class CreatureGeoRenderer<E extends Mob, S extends LivingEntityR
 
     /** Textura editada del cuerpo para este animal (null: sin textura todavia). */
     protected abstract Identifier texture(S state);
+
+    /**
+     * Antes de cada fotograma: lo que la especie fija desde la entidad de Minecraft (sentarse,
+     * comer, encabritarse...) en {@code st.forceLie}, {@code st.forceRole} y {@code st.forceRate}.
+     */
+    protected void beforeUpdate(E entity, CreatureAnimState st) {}
+
+    /** Ultimo retoque de los huesos (cuernos que faltan, embestida...); se llama en todos los LOD. */
+    protected void speciesBones(S state, BakedGeoModel model, BoneSnapshots snapshots, CreatureAnimState st) {}
 
     /** Otra geometria con los mismos huesos para esta variante, o null para la de siempre. */
     protected Identifier modelFor(S state) {
@@ -125,6 +134,11 @@ public abstract class CreatureGeoRenderer<E extends Mob, S extends LivingEntityR
         }
         AnimSync sync = entity.getExistingDataOrNull(AnimTracker.ANIM.get());
         try {
+            st.forceLie = false;
+            st.forceRole = null;
+            st.forceRate = 1f;
+            st.rear = 0f;
+            beforeUpdate(entity, st);
             st.update(entity, sync == null ? AnimSync.NONE : sync, state.bodyRot, state.yRot, state.xRot,
                     state.distanceToCameraSq, partialTick, profile, feet(profile));
         } catch (RuntimeException e) {
@@ -175,7 +189,17 @@ public abstract class CreatureGeoRenderer<E extends Mob, S extends LivingEntityR
     @Override
     public void adjustRenderPose(RenderPassInfo<S> info) {
         super.adjustRenderPose(info);
+        float scale = anim.profile().modelScale;
+        if (scale != 1f) info.poseStack().scale(scale, scale, scale);
         CreatureAnimState st = info.getGeckolibData(CreatureAnimatable.STATE);
+        if (st != null && st.rear > 0f && anim.profile().rearAngle != 0f && feet != null) {
+            // Encabritarse: gira todo sobre la linea de las patas de atras
+            PoseStack pose = info.poseStack();
+            float z = (feet[5] + feet[7]) / 2f / 16f;
+            pose.translate(0f, 0f, z);
+            pose.rotateDegrees(Axis.XP, anim.profile().rearAngle * st.rear);
+            pose.translate(0f, 0f, -z);
+        }
         if (st == null || st.lod != CreatureAnimState.LOD_FULL) return;
         if (st.modelPitch == 0f && st.modelRoll == 0f && st.modelDrop == 0f) return;
         PoseStack pose = info.poseStack();
@@ -195,9 +219,10 @@ public abstract class CreatureGeoRenderer<E extends Mob, S extends LivingEntityR
             if (s != null) s.skipRender(true);
         }
         CreatureAnimState st = info.getGeckolibData(CreatureAnimatable.STATE);
-        if (st == null || st.lod == CreatureAnimState.LOD_CLIPS) return;
+        if (st == null) return;
         try {
-            applyProcedural(info, snapshots, st);
+            if (st.lod != CreatureAnimState.LOD_CLIPS) applyProcedural(info, snapshots, st);
+            speciesBones(info.renderState(), info.model(), snapshots, st);
         } catch (RuntimeException e) {
             st.fail(e);
         }
@@ -232,8 +257,16 @@ public abstract class CreatureGeoRenderer<E extends Mob, S extends LivingEntityR
             // En el modelo las pupilas estan en la columna de fuera del ojo; se centran en el blanco
             // y desde ahi miran. Derecha: hacia la nariz es -X; izquierda: +X.
             BoneSnapshot r = snap(model, snapshots, p.pupils[0]), l = snap(model, snapshots, p.pupils[1]);
-            moveX(r, -p.pupilCenterX + st.pupilX);
-            moveX(l, p.pupilCenterX + st.pupilX);
+            if (p.pupilSide) {
+                // Ojos a los lados (caballos): la pupila esta en el borde de detras del ojo y va hacia
+                // delante (-Z) a centrarse; mirar a la derecha la lleva atras en el ojo derecho y
+                // adelante en el izquierdo.
+                if (r != null) r.setTranslateZ(r.getTranslateZ() - p.pupilCenterX + st.pupilX);
+                if (l != null) l.setTranslateZ(l.getTranslateZ() - p.pupilCenterX - st.pupilX);
+            } else {
+                moveX(r, -p.pupilCenterX + st.pupilX);
+                moveX(l, p.pupilCenterX + st.pupilX);
+            }
             if (st.pupilY != 0f) {
                 if (r != null) r.setTranslateY(r.getTranslateY() + st.pupilY);
                 if (l != null) l.setTranslateY(l.getTranslateY() + st.pupilY);
@@ -253,6 +286,11 @@ public abstract class CreatureGeoRenderer<E extends Mob, S extends LivingEntityR
             if (st.shiver != 0f) body.setRotZ(body.getRotZ() + st.shiver);
         }
         tail(model, snapshots, st, p);
+        float maneMax = p.maneSideLimit * Mth.DEG_TO_RAD;
+        for (int i = 0; i < Math.min(p.maneBones.length, st.maneSide.length); i++) {
+            BoneSnapshot s = snap(model, snapshots, p.maneBones[i]);
+            if (s != null) s.setRotY(Mth.clamp(s.getRotY() + st.maneSide[i], -maneMax, maneMax));
+        }
         for (int i = 0; i < 4 && i < p.legs.length; i++) {
             BoneSnapshot leg = snap(model, snapshots, p.legs[i]);
             if (leg == null) continue;
@@ -287,7 +325,7 @@ public abstract class CreatureGeoRenderer<E extends Mob, S extends LivingEntityR
         }
     }
 
-    private static BoneSnapshot snap(BakedGeoModel model, BoneSnapshots snapshots, String name) {
+    static BoneSnapshot snap(BakedGeoModel model, BoneSnapshots snapshots, String name) {
         if (name == null) return null;
         GeoBone bone = model.boneLookup().get().get(name);
         return bone == null ? null : snapshots.get(bone);

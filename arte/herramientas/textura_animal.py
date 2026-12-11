@@ -143,7 +143,7 @@ ESPECIES = {
                   pelo=(8, 11, 6, 1),
                   orejas=[(0, 40, 1, 3, 3, 4, 4, 9), (8, 40, 1, 3, 3, 8, 15, 9)],
                   parpado=[(8, 9), (9, 9)], pupila=True,
-                  cajas=[(20, 40, 2, 4, 2, 8, 11, 6, 1, 100)]),
+                  cajas=[(20, 40, 2, 3, 1, 8, 11, 6, 1, 100)]),
     # Cria de oveja (BabySheepModel, cabeza 5x5x5 en (0,0)): ojo de 1 pixel (5,7) y (9,7); no
     # tiene orejas pintadas: las nuevas son de 1x1x2, de la piel de la cara, con el rosa de la
     # nariz por dentro.
@@ -155,7 +155,7 @@ ESPECIES = {
                        parpado=[(5, 6), (5, 6)], pupila=True,
                        cajas=[(20, 40, 1, 2, 1, 6, 7, 3, 1, 100)]),
     # Lana de la oveja (adulta y cria): solo se agranda a 64x64.
-    'oveja_lana': dict(ref=64, cajas=[(20, 40, 2, 4, 2, 42, 14, 6, 8, 100)]),
+    'oveja_lana': dict(ref=64, cajas=[(20, 40, 2, 3, 1, 42, 14, 6, 8, 100)]),
     'oveja_lana_cria': dict(ref=64, cajas=[(20, 40, 1, 2, 1, 15, 10, 6, 4, 100)]),
     # Subcapa de lana (SheepWoolUndercoatLayer, la geometria de la oveja): tiene huecos donde estaban
     # las orejas pintadas; se rellenan de lana para que no se vea la piel blanca debajo.

@@ -1,5 +1,18 @@
 # Cambios de Quickening (antes Ecotone)
 
+## 0.30.0 (11 de diciembre de 2026)
+
+Hacen falta los tres .jar de esta versión y GeckoLib 5.5.7 o superior. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.
+
+**Quickening: Wildlife**
+- Modelos y animaciones nuevos (adultos y crías) para la champiñaca, la cabra, el caballo, el burro, la mula, la llama, la llama ambulante y el camello, con la misma capa procedural que la vaca: mirada, ojos, giros a pasos, terreno, recular, respiración, sobresaltos y crías torpes.
+- Colas 3D con inercia en todos los animales animados: espantan moscas y siguen el ánimo. Las vacas, ovejas, cerdos y cabras las estrenan.
+- Caballos: pelajes, marcas, silla, armadura teñida, crin con inercia, comer y encabritarse. Burro y mula: silla y cofres.
+- Llamas: alfombra, adornos de la ambulante y cofres. Cabras: cuernos que se pierden y embestida. Camellos: silla, sentarse y embestida.
+- No se puede montar caballos, burros, mulas, llamas, camellos, cerdos, striders ni nautilos (opción `riding.no_riding`, activada por defecto). Llegará un sistema de monta común.
+- Pantalla de configuración en el menú Mods.
+
+
 ## 0.29.3 (7 de diciembre de 2026)
 
 Hacen falta los tres .jar de esta versión y GeckoLib 5.5.7 o superior. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior. Solo cambia un enlace del menú Mods.
