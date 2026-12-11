@@ -1,10 +1,10 @@
 # Quickening
 
-*Quickening* es, en inglés, el momento en que algo cobra vida. Antes se llamaba Ecotone; cambió de nombre en la 0.28.0 porque ya existía otro mod con ese nombre en CurseForge.
+*Quickening* es, en inglés, el momento en que algo cobra vida.
 
-Quickening reemplaza la IA de las criaturas de Minecraft para que se comporten como animales de verdad. Van en manada o solas, forman cadenas alimenticias, se defienden y toleran a otras criaturas. Comen, beben, descansan, duermen, juegan y luchan. Sus animaciones reaccionan al entorno.
+Quickening reemplaza la IA de las criaturas de Minecraft para que se comporten como animales de verdad. Van en manada o solas, forman cadenas alimenticias, se defienden y, en general, buscan "sobrevivir". Comen, beben, descansan, duermen, juegan y luchan.
 
-Estado: beta (0.29.x). Quickening: Wildlife controla 41 especies de animales del Overworld y el Nether con un único sistema, cada una con un instinto de peligro acorde a su entorno: comen, beben, duermen, van en grupo, cazan y huyen. La vaca, la oveja y el cerdo ya tienen modelo y animaciones propias con GeckoLib. Las abejas usan el sistema de feromonas de la API (rastro, alarma, hogar). La domesticación está desactivada (configurable por animal) hasta su rework.
+Estado: beta (0.29.x). Quickening: Wildlife controla 41 especies de animales del Overworld y el Nether con un único sistema, cada una con un instinto de peligro acorde a su entorno: comen, beben, duermen, van en grupo, cazan y huyen.
 
 ## Compilar
 
@@ -30,16 +30,16 @@ org.gradle.jvmargs=-Xmx2G -Djavax.net.ssl.trustStoreType=Windows-ROOT
 | `quickening-wildlife/` | Quickening: Wildlife | Aplica el motor a las criaturas de Minecraft | GPL-3.0 |
 | `quickening-nightfall/` | Quickening: Nightfall | Los enemigos de las tres dimensiones y los gólems (de momento, solo la base; plan en `docs/nightfall.md`) | GPL-3.0 |
 
-Las criaturas de otros mods tendrán compatibilidad opcional, mediante datapacks o addons. La idea es que la comunidad pueda crear sus propios addons y, con el tiempo, incluir soporte nativo para los mods más importantes.
+Las criaturas de otros mods tendrán compatibilidad opcional, mediante datapacks o addons. La idea es que la comunidad pueda crear sus propios addons y, con el tiempo, incluir soporte nativo para los mods más grandes.
 
 ## Otras carpetas
 
-- `docs/`: diseño y decisiones.
-- `arte/`: modelos y texturas de Blockbench, en estilo Minecraft.
+- `docs/`: diseño y planes.
+- `arte/`: modelos y texturas.
 - `docs/curseforge/cambios/`: registro de cambios de cada versión publicada.
 
 ## Enlaces
 
 - Quickening API en CurseForge: https://www.curseforge.com/minecraft/mc-mods/quickening-api
 - Quickening: Wildlife en CurseForge: https://www.curseforge.com/minecraft/mc-mods/quickening-wildlife
-- Errores e ideas: https://github.com/TheYisusQ/quickening/issues
+- Errores y comentarios: https://github.com/TheYisusQ/quickening/issues
