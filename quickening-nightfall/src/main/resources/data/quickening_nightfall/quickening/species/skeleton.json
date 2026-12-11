@@ -1,13 +1,13 @@
 {
-  "entity": "minecraft:husk",
+  "entity": "minecraft:skeleton",
   "social": "solitary",
   "perception": {
     "sight": 16,
     "fov": 200,
-    "hearing": 24,
-    "smell": 16,
+    "hearing": 12,
+    "smell": 4,
     "memory": 12,
-    "memory_half_life": 40,
+    "memory_half_life": 30,
     "threat_half_life": 8
   },
   "senses": [
@@ -28,16 +28,11 @@
     "minecraft:player": "quickening:prey",
     "minecraft:villager": "quickening:prey",
     "minecraft:wandering_trader": "quickening:prey",
-    "minecraft:sheep": "quickening:prey",
-    "minecraft:cow": "quickening:prey",
-    "minecraft:pig": "quickening:prey",
-    "minecraft:chicken": "quickening:prey",
-    "minecraft:rabbit": "quickening:prey",
-    "minecraft:goat": "quickening:prey",
-    "minecraft:camel": "quickening:prey",
-    "minecraft:armadillo": "quickening:prey",
-    "minecraft:iron_golem": "quickening:threat",
-    "#quickening_wildlife:horde": "quickening:kin"
+    "minecraft:witch": "quickening:prey",
+    "#minecraft:illager": "quickening:prey",
+    "minecraft:iron_golem": "quickening:prey",
+    "minecraft:wolf": "quickening_nightfall:bane",
+    "#minecraft:skeletons": "quickening:kin"
   },
   "actions": [
     {
@@ -71,7 +66,7 @@
       ]
     },
     {
-      "id": "quickening_wildlife:lethargy",
+      "id": "quickening_nightfall:lethargy",
       "weight": 0.45,
       "inertia": 0.6,
       "considerations": [
@@ -152,7 +147,7 @@
     },
     {
       "id": "quickening:explore",
-      "weight": 0.7,
+      "weight": 0.6,
       "considerations": [
         {
           "name": "mucha ansia",
@@ -177,42 +172,8 @@
       ]
     },
     {
-      "id": "quickening_wildlife:groan",
-      "weight": 3.0,
-      "inertia": 1.0,
-      "considerations": [
-        {
-          "name": "ve una presa",
-          "input": {
-            "type": "knows",
-            "kind": "quickening:prey"
-          }
-        },
-        {
-          "name": "cerca",
-          "input": {
-            "type": "proximity",
-            "kind": "quickening:prey",
-            "range": 16
-          },
-          "curve": {
-            "type": "polynomial",
-            "exponent": 0.5
-          }
-        },
-        {
-          "name": "no acaba de gemir",
-          "input": {
-            "type": "cooldown",
-            "action": "quickening_wildlife:groan",
-            "seconds": 25
-          }
-        }
-      ]
-    },
-    {
-      "id": "quickening_wildlife:undead_hunt",
-      "weight": 1.8,
+      "id": "quickening_nightfall:skeleton_ranged",
+      "weight": 2.0,
       "inertia": 0.6,
       "considerations": [
         {
@@ -220,6 +181,17 @@
           "input": {
             "type": "knows",
             "kind": "quickening:prey"
+          }
+        },
+        {
+          "name": "no le ha perdido el rastro",
+          "input": {
+            "type": "not",
+            "input": {
+              "type": "lost",
+              "kind": "quickening:prey",
+              "seconds": 3
+            }
           }
         },
         {
@@ -245,27 +217,83 @@
             "slope": 0.5,
             "y_shift": 0.5
           }
+        },
+        {
+          "name": "impulsivo",
+          "input": {
+            "type": "any",
+            "inputs": [
+              {
+                "type": "is_baby"
+              },
+              {
+                "type": "trait",
+                "trait": "aggression"
+              }
+            ]
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.6,
+            "y_shift": 0.4
+          }
+        },
+        {
+          "name": "con arco",
+          "input": {
+            "type": "holding_ranged"
+          }
+        },
+        {
+          "name": "de noche, o la presa cerca",
+          "input": {
+            "type": "any",
+            "inputs": [
+              {
+                "type": "not",
+                "input": {
+                  "type": "daylight_burns"
+                }
+              },
+              {
+                "type": "proximity",
+                "kind": "quickening:prey",
+                "range": 8
+              }
+            ]
+          }
         }
       ]
     },
     {
-      "id": "quickening:flee",
-      "weight": 1.2,
-      "inertia": 0.4,
+      "id": "quickening:melee",
+      "weight": 1.6,
+      "inertia": 0.6,
       "considerations": [
         {
-          "name": "golem cerca",
+          "name": "hay presa",
           "input": {
             "type": "knows",
-            "kind": "quickening:threat"
+            "kind": "quickening:prey"
+          }
+        },
+        {
+          "name": "no le ha perdido el rastro",
+          "input": {
+            "type": "not",
+            "input": {
+              "type": "lost",
+              "kind": "quickening:prey",
+              "seconds": 3
+            }
           }
         },
         {
           "name": "cerca",
           "input": {
             "type": "proximity",
-            "kind": "quickening:threat",
-            "range": 10
+            "kind": "quickening:prey",
+            "range": 40
           },
           "curve": {
             "type": "polynomial",
@@ -273,12 +301,147 @@
           }
         },
         {
-          "name": "va solo",
+          "name": "ansia",
+          "input": {
+            "type": "need",
+            "need": "quickening:craving"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.5,
+            "y_shift": 0.5
+          }
+        },
+        {
+          "name": "impulsivo",
+          "input": {
+            "type": "any",
+            "inputs": [
+              {
+                "type": "is_baby"
+              },
+              {
+                "type": "trait",
+                "trait": "aggression"
+              }
+            ]
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.6,
+            "y_shift": 0.4
+          }
+        },
+        {
+          "name": "sin arco",
+          "input": {
+            "type": "not",
+            "input": {
+              "type": "holding_ranged"
+            }
+          }
+        },
+        {
+          "name": "de noche, o la presa cerca",
+          "input": {
+            "type": "any",
+            "inputs": [
+              {
+                "type": "not",
+                "input": {
+                  "type": "daylight_burns"
+                }
+              },
+              {
+                "type": "proximity",
+                "kind": "quickening:prey",
+                "range": 8
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "quickening:search",
+      "weight": 1.4,
+      "inertia": 0.6,
+      "considerations": [
+        {
+          "name": "le ha perdido el rastro",
+          "input": {
+            "type": "lost",
+            "kind": "quickening:prey",
+            "seconds": 3
+          }
+        },
+        {
+          "name": "ansia",
+          "input": {
+            "type": "need",
+            "need": "quickening:craving"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.5,
+            "y_shift": 0.5
+          }
+        },
+        {
+          "name": "de noche",
+          "input": {
+            "type": "not",
+            "input": {
+              "type": "daylight_burns"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "quickening_nightfall:avoid_bane",
+      "weight": 2.2,
+      "inertia": 0.4,
+      "considerations": [
+        {
+          "name": "lo que le destruye",
           "input": {
             "type": "knows",
-            "kind": "quickening:kin"
+            "kind": "quickening_nightfall:bane"
+          }
+        },
+        {
+          "name": "cerca",
+          "input": {
+            "type": "proximity",
+            "kind": "quickening_nightfall:bane",
+            "range": 8
           },
-          "curve": "inverse"
+          "curve": {
+            "type": "polynomial",
+            "exponent": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "quickening:seek_shade",
+      "weight": 2.6,
+      "inertia": 0.4,
+      "considerations": [
+        {
+          "name": "el sol le quema",
+          "input": {
+            "type": "daylight_burns"
+          }
+        },
+        {
+          "name": "no acaba de fallar",
+          "input": {
+            "type": "cooldown",
+            "action": "quickening:seek_shade",
+            "seconds": 10
+          }
         }
       ]
     }
@@ -292,5 +455,9 @@
     "backward_speed": 0.5,
     "backward_max_distance": 0,
     "separation": 0.4
+  },
+  "vision": {
+    "night_vision": 0.75,
+    "silhouette": "humanoid"
   }
 }

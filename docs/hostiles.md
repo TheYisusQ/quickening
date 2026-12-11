@@ -96,7 +96,7 @@ Antes de la etapa 2 va el nuevo orden de trabajo (apartado 13). Cada una con lo 
 ### Etapa 1 (hecha): husk
 Ansia, ruidos, luces, gemido y horda, rompe puertas en Difícil, rodea el agua, huye del gólem si va solo.
 
-### Etapa 2: zombi, ahogado y esqueleto
+### Etapa 2 (hecha, 0.31.0): zombi, ahogado y esqueleto
 - **Zombi:** igual que el husk, pero se quema al sol y busca sombra. Persigue a aldeanos con prioridad y los convierte. Los bebés son más rápidos y más impulsivos (personalidad).
 - **Aldeano zombi** (pasa a Folk, ver alcance.md): como el zombi; curarlo sigue igual.
 - **Ahogado:** caza desde el agua; de noche o con lluvia sale a la orilla. Con tridente ataca desde lejos y mantiene distancia. Oye a los jugadores que nadan o reman en barca encima.
@@ -154,11 +154,11 @@ Piezas nuevas en Quickening API (LGPL, reutilizables por otros mods de monstruos
 
 1. **Entrada `target_visibility`:** lo visible que es un objetivo (luz, agacharse, movimiento, invisibilidad, cabeza puesta).
 2. **Entrada `looked_at`:** el jugador me está mirando.
-3. **Entradas de entorno:** `difficulty`, `moon_phase`, `light_level` y `dimension`.
+3. **Entradas de entorno** (hechas, 0.31.0): `difficulty`, `moon_phase`, `light_level` y `dimension`.
 4. **Entrada `spawn_reason`:** si vino de un generador, una cámara de pruebas, un asalto o una patrulla (los de la cámara de pruebas no se aletargan).
-5. **Comportamiento `quickening:seek_shade`:** buscar sombra o refugio (sol, lluvia).
-6. **Comportamiento `quickening:search`:** ir al último sitio conocido del objetivo y buscar alrededor.
-7. **Combate genérico:** `quickening:melee`, `quickening:ranged` (con proyectil configurable) y `quickening:charged_ability` (preparar, cancelar, descanso).
+5. **Comportamiento `quickening:seek_shade`** (hecho, 0.31.0): buscar sombra o refugio (sol, lluvia).
+6. **Comportamiento `quickening:search`** (hecho, 0.31.0): ir al último sitio conocido del objetivo y buscar alrededor.
+7. **Combate genérico:** `quickening:melee` y `quickening:ranged` (con proyectil configurable; hechos en la 0.31.0) y `quickening:charged_ability` (preparar, cancelar, descanso).
 8. **Modos de movimiento:** trepar (arañas), teletransportarse (enderman), volar (phantom, ghast, vex, blaze, breeze), saltar (slime) y nadar (ahogado, guardián). El murciélago y el calamar ya abrieron este camino.
 9. **Monturas:** el jinete decide y la montura obedece.
 10. **Rencor:** recuerdo de un individuo concreto con duración propia por especie y reparto al grupo (con `Signals.share`).
@@ -167,7 +167,7 @@ Piezas nuevas en Quickening API (LGPL, reutilizables por otros mods de monstruos
 
 ## 12. Configuración
 
-- Un interruptor por especie hostil, como el de la domesticación, para quien quiera dejar algún hostil con la IA de Minecraft.
+- Un interruptor por especie hostil, como el de la domesticación, para quien quiera dejar algún hostil con la IA de Minecraft (hecho, 0.31.0).
 - Ajustes globales sencillos: agresividad (más o menos ansia) y si buscan sombra o no.
 
 ## 13. Orden de trabajo (decidido el 4 de diciembre)

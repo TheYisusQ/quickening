@@ -1,0 +1,379 @@
+{
+  "entity": "minecraft:husk",
+  "social": "solitary",
+  "perception": {
+    "sight": 16,
+    "fov": 200,
+    "hearing": 16,
+    "smell": 6,
+    "memory": 12,
+    "memory_half_life": 30,
+    "threat_half_life": 8
+  },
+  "senses": [
+    "noise",
+    "light"
+  ],
+  "default_relations": false,
+  "need_rates": {
+    "quickening:hunger": 0,
+    "quickening:thirst": 0,
+    "quickening:social": 0,
+    "quickening:play": 0,
+    "quickening:fatigue": 0,
+    "quickening:sleep": 0,
+    "quickening:craving": 1
+  },
+  "relations": {
+    "minecraft:player": "quickening:prey",
+    "minecraft:villager": "quickening:prey",
+    "minecraft:wandering_trader": "quickening:prey",
+    "minecraft:witch": "quickening:prey",
+    "#minecraft:illager": "quickening:prey",
+    "minecraft:sheep": "quickening:prey",
+    "minecraft:cow": "quickening:prey",
+    "minecraft:pig": "quickening:prey",
+    "minecraft:chicken": "quickening:prey",
+    "minecraft:rabbit": "quickening:prey",
+    "minecraft:goat": "quickening:prey",
+    "minecraft:camel": "quickening:prey",
+    "minecraft:armadillo": "quickening:prey",
+    "minecraft:mooshroom": "quickening:prey",
+    "minecraft:horse": "quickening:prey",
+    "minecraft:donkey": "quickening:prey",
+    "minecraft:llama": "quickening:prey",
+    "minecraft:iron_golem": "quickening_nightfall:bane",
+    "#quickening_nightfall:horde": "quickening:kin"
+  },
+  "actions": [
+    {
+      "id": "quickening:wander",
+      "weight": 0.3,
+      "considerations": [
+        {
+          "name": "ansia",
+          "input": {
+            "type": "need",
+            "need": "quickening:craving"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.7,
+            "y_shift": 0.3
+          }
+        },
+        {
+          "name": "activo",
+          "input": {
+            "type": "trait",
+            "trait": "activity"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.6,
+            "y_shift": 0.4
+          }
+        }
+      ]
+    },
+    {
+      "id": "quickening_nightfall:lethargy",
+      "weight": 0.45,
+      "inertia": 0.6,
+      "considerations": [
+        {
+          "name": "saciado",
+          "input": {
+            "type": "need",
+            "need": "quickening:craving"
+          },
+          "curve": "inverse"
+        },
+        {
+          "name": "nada que oir ni ver",
+          "input": {
+            "type": "any",
+            "inputs": [
+              {
+                "type": "stimulus",
+                "kind": "quickening:noise"
+              },
+              {
+                "type": "stimulus",
+                "kind": "quickening:light"
+              }
+            ]
+          },
+          "curve": "inverse"
+        }
+      ]
+    },
+    {
+      "id": "quickening:investigate",
+      "weight": 1.2,
+      "inertia": 0.5,
+      "considerations": [
+        {
+          "name": "ruido o luz",
+          "input": {
+            "type": "any",
+            "inputs": [
+              {
+                "type": "stimulus",
+                "kind": "quickening:noise"
+              },
+              {
+                "type": "stimulus",
+                "kind": "quickening:light"
+              }
+            ]
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": 12,
+            "x_shift": 0.2
+          }
+        },
+        {
+          "name": "ansia",
+          "input": {
+            "type": "need",
+            "need": "quickening:craving"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.6,
+            "y_shift": 0.4
+          }
+        },
+        {
+          "name": "no acaba de mirar",
+          "input": {
+            "type": "cooldown",
+            "action": "quickening:investigate",
+            "seconds": 15
+          }
+        }
+      ]
+    },
+    {
+      "id": "quickening:explore",
+      "weight": 0.7,
+      "considerations": [
+        {
+          "name": "mucha ansia",
+          "input": {
+            "type": "need",
+            "need": "quickening:craving"
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": 10,
+            "x_shift": 0.7
+          }
+        },
+        {
+          "name": "no ve presas",
+          "input": {
+            "type": "knows",
+            "kind": "quickening:prey"
+          },
+          "curve": "inverse"
+        }
+      ]
+    },
+    {
+      "id": "quickening_nightfall:groan",
+      "weight": 3.0,
+      "inertia": 1.0,
+      "considerations": [
+        {
+          "name": "ve una presa",
+          "input": {
+            "type": "knows",
+            "kind": "quickening:prey"
+          }
+        },
+        {
+          "name": "cerca",
+          "input": {
+            "type": "proximity",
+            "kind": "quickening:prey",
+            "range": 16
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 0.5
+          }
+        },
+        {
+          "name": "no le ha perdido el rastro",
+          "input": {
+            "type": "not",
+            "input": {
+              "type": "lost",
+              "kind": "quickening:prey",
+              "seconds": 3
+            }
+          }
+        },
+        {
+          "name": "no acaba de gemir",
+          "input": {
+            "type": "cooldown",
+            "action": "quickening_nightfall:groan",
+            "seconds": 25
+          }
+        }
+      ]
+    },
+    {
+      "id": "quickening_nightfall:undead_hunt",
+      "weight": 1.8,
+      "inertia": 0.6,
+      "considerations": [
+        {
+          "name": "hay presa",
+          "input": {
+            "type": "knows",
+            "kind": "quickening:prey"
+          }
+        },
+        {
+          "name": "no le ha perdido el rastro",
+          "input": {
+            "type": "not",
+            "input": {
+              "type": "lost",
+              "kind": "quickening:prey",
+              "seconds": 3
+            }
+          }
+        },
+        {
+          "name": "cerca",
+          "input": {
+            "type": "proximity",
+            "kind": "quickening:prey",
+            "range": 40
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 0.5
+          }
+        },
+        {
+          "name": "ansia",
+          "input": {
+            "type": "need",
+            "need": "quickening:craving"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.5,
+            "y_shift": 0.5
+          }
+        },
+        {
+          "name": "impulsivo",
+          "input": {
+            "type": "any",
+            "inputs": [
+              {
+                "type": "is_baby"
+              },
+              {
+                "type": "trait",
+                "trait": "aggression"
+              }
+            ]
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.6,
+            "y_shift": 0.4
+          }
+        }
+      ]
+    },
+    {
+      "id": "quickening:search",
+      "weight": 1.5,
+      "inertia": 0.6,
+      "considerations": [
+        {
+          "name": "le ha perdido el rastro",
+          "input": {
+            "type": "lost",
+            "kind": "quickening:prey",
+            "seconds": 3
+          }
+        },
+        {
+          "name": "ansia",
+          "input": {
+            "type": "need",
+            "need": "quickening:craving"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.5,
+            "y_shift": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "quickening_nightfall:avoid_bane",
+      "weight": 1.4,
+      "inertia": 0.4,
+      "considerations": [
+        {
+          "name": "lo que le destruye",
+          "input": {
+            "type": "knows",
+            "kind": "quickening_nightfall:bane"
+          }
+        },
+        {
+          "name": "cerca",
+          "input": {
+            "type": "proximity",
+            "kind": "quickening_nightfall:bane",
+            "range": 10
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 0.5
+          }
+        },
+        {
+          "name": "va solo",
+          "input": {
+            "type": "knows",
+            "kind": "quickening:kin"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": -0.6,
+            "y_shift": 1
+          }
+        }
+      ]
+    }
+  ],
+  "locomotion": {
+    "turn_rate": 360,
+    "turn_rate_sprint": 200,
+    "acceleration": 2.5,
+    "pivot_when_stopped": false,
+    "strafe_speed": 0.7,
+    "backward_speed": 0.5,
+    "backward_max_distance": 0,
+    "separation": 0.4
+  },
+  "vision": {
+    "night_vision": 0.75,
+    "silhouette": "humanoid"
+  }
+}

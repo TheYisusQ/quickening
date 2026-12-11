@@ -1,5 +1,27 @@
 # Cambios de Quickening (antes Ecotone)
 
+## 0.31.0 (11 de diciembre de 2026)
+
+Hacen falta los tres .jar de esta versión y GeckoLib 5.5.7 o superior. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior. Wildlife ya no controla el husk: si se usa Nightfall, Wildlife tiene que ser de esta versión o más nueva.
+
+**Quickening: Nightfall** (primeros enemigos)
+- Husk: se muda desde Wildlife y se rehace con la visión y las rutas nuevas. Ansia, ruidos, luces, gemido y horda, rompe puertas en Difícil (si `mobGriefing` está activado) y rodea el agua.
+- Zombi: como el husk, pero el sol le quema y busca sombra (bajo techo o en el agua). Con casco no le importa. Prefiere a los aldeanos (los convierte en Normal y Difícil), luego a los humanos y por último a los animales. Los bebés son más impulsivos.
+- Ahogado: espera en el agua y de noche sale a la orilla; de día vuelve al agua. Con tridente lo lanza desde lejos y guarda la distancia. Oye a los jugadores que nadan o reman encima y va a mirar. Caza ajolotes.
+- Esqueleto, stray, bogged y parched: combate a distancia de verdad. Guardan una distancia cómoda, se mueven de lado, buscan un sitio con línea de tiro (mejor si es alto o tiene algo detrás), retroceden si te acercas, no se amontonan y se alejan de los lobos. Sin arco pelean cuerpo a cuerpo. El stray y el bogged siguen tirando sus flechas especiales.
+- Todos: si pierden de vista a su presa van al último sitio donde la notaron y buscan alrededor. Huyen del gólem de hierro si van solos y de quien les cura con pociones.
+
+**Quickening API**
+- Un interruptor por enemigo en la configuración (`hostiles` en `quickening_api-synced.toml` o en el menú Mods), más una lista para los de otros mods. Apagado, ese enemigo vuelve a la IA de Minecraft, también con el juego en marcha.
+- Comportamientos nuevos para mods de monstruos: `quickening:melee`, `quickening:ranged` (arco o tridente), `quickening:seek_shade` y `quickening:search`.
+- Entradas nuevas: `difficulty`, `moon_phase`, `light_level`, `dimension`, `daylight_burns`, `sun_exposed`, `on_fire`, `in_water`, `holding_ranged`, `target_in_water`, `lost` y `not`.
+- La navegación de Minecraft (la que usan los ahogados y otros que no van por las rutas de Quickening) ya no recalcula la ruta en cada pensamiento: espera unos ticks como el ataque de Minecraft, y más si no había camino.
+- Arreglado un fallo al cargar las especies que dependía del orden en que se cargaban dos clases.
+
+**Quickening: Wildlife**
+- Sale el husk (ahora en Nightfall), con su parte de `Hostiles.java` y la etiqueta `horde`.
+
+
 ## 0.30.0 (11 de diciembre de 2026)
 
 Hacen falta los tres .jar de esta versión y GeckoLib 5.5.7 o superior. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.

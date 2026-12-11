@@ -47,11 +47,40 @@ public final class QuickeningSpecies {
         return Optional.ofNullable(b != null ? b : CODE.get(id));
     }
 
+    /**
+     * La especie de un tipo de entidad, si Quickening la controla. Si su interruptor de la
+     * configuracion esta apagado ({@link #isEnabled}), no hay especie: se queda con la IA de Minecraft.
+     */
     public static Optional<SpeciesBinding> get(EntityType<?> type) {
         return BY_TYPE.computeIfAbsent(type, t -> {
             Identifier key = BuiltInRegistries.ENTITY_TYPE.getKey(t);
+            if (!isEnabled(key)) return Optional.empty();
             return get(EcoId.of(key.getNamespace(), key.getPath()));
         });
+    }
+
+    /**
+     * Si la configuracion deja que Quickening controle este tipo de entidad: los enemigos de
+     * Minecraft tienen un interruptor cada uno, y los de otros mods una lista de apagados.
+     */
+    public static boolean isEnabled(Identifier type) {
+        if (!dev.quickening.api.QuickeningConfig.SPEC.isLoaded()) return true;
+        try {
+            var config = dev.quickening.api.QuickeningConfig.INSTANCE;
+            if ("minecraft".equals(type.getNamespace())) {
+                var value = config.hostiles.get(type.getPath());
+                if (value != null && !value.get()) return false;
+            }
+            return !config.otherSpeciesDisabled.get().contains(type.toString());
+        } catch (RuntimeException e) {
+            return true;
+        }
+    }
+
+    /** Vuelve a mirar la configuracion (la llama el motor cuando cambia). */
+    public static void refresh() {
+        BY_TYPE.clear();
+        WorldVision.clearCache();
     }
 
     /** Todas las especies activas (datapacks primero). */

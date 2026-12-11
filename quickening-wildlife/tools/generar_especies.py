@@ -109,7 +109,7 @@ def surface():
 # Que especies crian, siguen a quien lleva su comida y tienen crias que siguen a los adultos
 # (las que en Minecraft son "animales"). Los peces, el calamar, el delfin, el renacuajo, el allay y
 # el murcielago no.
-NOT_ANIMALS = {"husk", "cod", "salmon", "tropical_fish", "pufferfish", "squid", "glow_squid", "dolphin", "tadpole", "allay", "bat", "silverfish"}
+NOT_ANIMALS = {"cod", "salmon", "tropical_fish", "pufferfish", "squid", "glow_squid", "dolphin", "tadpole", "allay", "bat", "silverfish"}
 # Quien planta cara si le atacan (peso de defenderse). El resto huye.
 DEFENDERS = {"wolf": 3.0, "polar_bear": 3.5, "dolphin": 2.5, "panda": 2.5, "fox": 2.0, "axolotl": 2.5,
               "cat": 1.5, "ocelot": 1.5, "pig": 1.2}
@@ -442,42 +442,6 @@ species = {
                             C("hay a quien picar", {"type": "any", "inputs": [{"type": "hurt_recently"}, knows("threat")]}),
                             C("agresiva", trait("aggression"), lin(0.6, 0.4))]},
                         rest]},
-    # --- hostiles ---
-    # El husk: no muerto del desierto que no se quema con el sol. Lo mueve el ansia (ganas de atacar
-    # algo vivo): ve poco, pero oye ruidos y le atraen las luces que destacan en la oscuridad. Gime al
-    # ver una presa para llamar a la horda, persigue (rompe puertas en dificil) y, saciado y sin nada
-    # alrededor, se aletarga. Rodea el agua (si se ahoga se vuelve zombi) y solo teme al golem de hierro.
-    "husk": {"entity": "minecraft:husk", "social": "solitary", "perception": perception(16, 200, 24, 16, 12, 40),
-             "senses": ["noise", "light"], "default_relations": False,
-             "need_rates": {"quickening:hunger": 0, "quickening:thirst": 0, "quickening:social": 0, "quickening:play": 0,
-                            "quickening:fatigue": 0, "quickening:sleep": 0, "quickening:craving": 1},
-             "relations": {"minecraft:player": P, "minecraft:villager": P, "minecraft:wandering_trader": P,
-                           "minecraft:sheep": P, "minecraft:cow": P, "minecraft:pig": P, "minecraft:chicken": P,
-                           "minecraft:rabbit": P, "minecraft:goat": P, "minecraft:camel": P, "minecraft:armadillo": P,
-                           "minecraft:iron_golem": T, "#quickening_wildlife:horde": "quickening:kin"},
-             "actions": [
-                 {"id": "quickening:wander", "weight": 0.3, "considerations": [
-                     C("ansia", need("craving"), lin(0.7, 0.3)), C("activo", trait("activity"), lin(0.6, 0.4))]},
-                 special("lethargy", 0.45, C("saciado", need("craving"), "inverse"),
-                         C("nada que oir ni ver", any_of({"type": "stimulus", "kind": "quickening:noise"},
-                                                         {"type": "stimulus", "kind": "quickening:light"}), "inverse"),
-                         inertia=0.6),
-                 {"id": "quickening:investigate", "weight": 1.2, "inertia": 0.5, "considerations": [
-                     C("ruido o luz", any_of({"type": "stimulus", "kind": "quickening:noise"},
-                                             {"type": "stimulus", "kind": "quickening:light"}), logi(12, 0.2)),
-                     C("ansia", need("craving"), lin(0.6, 0.4)),
-                     C("no acaba de mirar", cooldown("quickening:investigate", 15))]},
-                 {"id": "quickening:explore", "weight": 0.7, "considerations": [
-                     C("mucha ansia", need("craving"), logi(10, 0.7)), C("no ve presas", knows("prey"), "inverse")]},
-                 special("groan", 3.0, C("ve una presa", knows("prey")), C("cerca", prox("prey", 16), poly(0.5)),
-                         C("no acaba de gemir", cooldown("groan", 25)),
-                         inertia=1.0),
-                 special("undead_hunt", 1.8, C("hay presa", knows("prey")),
-                         C("cerca", prox("prey", 40), poly(0.5)), C("ansia", need("craving"), lin(0.5, 0.5)),
-                         inertia=0.6),
-                 {"id": "quickening:flee", "weight": 2.0, "inertia": 0.4, "considerations": [
-                     C("golem cerca", knows("threat")), C("cerca", prox("threat", 10), poly(0.5)),
-                     C("va solo", knows("kin"), "inverse")]}]},
     # --- depredadores ---
     "wolf": predator("minecraft:wolf", "pack", perception(24, 200, 20, 16, 16, 30), rates(1.5, 1, 1.2),
                      ["minecraft:sheep", "minecraft:rabbit", "minecraft:fox", "minecraft:chicken"],
@@ -577,7 +541,6 @@ INSTINCT = {
     "allay": "ninguna",      # criatura mágica, sin depredadores
     "bat": "alta",           # cuevas: lo cazan gatos y ocelotes al salir
     "bee": "baja",           # colonia que se defiende picando
-    "husk": "ninguna",       # no muerto: casi nada le da miedo
     "squid": "alta",         # océano: lo cazan delfines y ajolotes
     "glow_squid": "media",   # aguas profundas y oscuras: menos depredadores
     "strider": "baja",       # lagos de lava: casi nadie le caza
@@ -639,7 +602,7 @@ LOCOMOTION = {
     "horse": loco(140, 45, 1.4, True, 0.25, 2, 0.6), "donkey": loco(140, 50, 1.1, True, 0.25, 2, 0.5),
     "mule": loco(140, 50, 1.1, True, 0.25, 2, 0.5), "camel": loco(100, 40, 0.8, True, 0.2, 2, 0.6),
     "sniffer": loco(80, 30, 0.6, True, 0.2, 1, 0.6), "strider": loco(120, 50, 0.8, True, sep=0.5),
-    "axolotl": loco(300, 160, 2.5, False, 0.3, 2), "husk": {**loco(360, 200, 2.5, False, 0.5, 0), "strafe_speed": 0.7},
+    "axolotl": loco(300, 160, 2.5, False, 0.3, 2),
     # Nadadores y voladores: aun usan la navegacion de Minecraft, pero quedan definidos para cuando
     # el motor tenga nado y vuelo 3D.
     "cod": loco(360, 240, 3, False, sep=0.3), "salmon": loco(360, 240, 3, False, sep=0.3),
@@ -697,7 +660,7 @@ PATH_COSTS = {
 # amenaza reconocida gane siempre.
 WARY = {"alta": 2.0, "media": 1.6, "baja": 1.1}
 CURIOUS = {"wolf", "fox", "cat", "ocelot", "polar_bear", "dolphin", "axolotl"}
-IGNORES_UNKNOWN = {"mooshroom", "sniffer", "bee", "allay", "husk", "silverfish"}
+IGNORES_UNKNOWN = {"mooshroom", "sniffer", "bee", "allay", "silverfish"}
 
 def unknown_reaction(name, obj):
     sight = obj["perception"]["sight"]

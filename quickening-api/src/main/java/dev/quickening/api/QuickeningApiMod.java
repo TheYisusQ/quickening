@@ -24,6 +24,9 @@ public final class QuickeningApiMod {
         container.registerConfig(ModConfig.Type.SYNCED, QuickeningConfig.SPEC);
         QuickeningWorld.init(modBus);
         modBus.addListener(this::onLoadComplete);
+        // Los interruptores por especie se pueden cambiar con el juego en marcha.
+        modBus.addListener((net.neoforged.fml.event.config.ModConfigEvent.Loading e) -> dev.quickening.api.world.QuickeningSpecies.refresh());
+        modBus.addListener((net.neoforged.fml.event.config.ModConfigEvent.Reloading e) -> dev.quickening.api.world.QuickeningSpecies.refresh());
     }
 
     private void onLoadComplete(FMLLoadCompleteEvent event) {

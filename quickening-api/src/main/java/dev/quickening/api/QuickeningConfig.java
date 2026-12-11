@@ -23,6 +23,20 @@ public final class QuickeningConfig {
             "wolf", "cat", "ocelot", "parrot", "horse", "donkey", "mule", "llama", "trader_llama",
             "skeleton_horse", "zombie_horse", "nautilus", "zombie_nautilus");
 
+    /**
+     * Enemigos de Minecraft, cada uno con su interruptor: true = lo controla Quickening (si algun mod,
+     * como Quickening: Nightfall, le da una especie); false = se queda con la IA de Minecraft.
+     */
+    public static final List<String> VANILLA_HOSTILES = List.of(
+            "zombie", "husk", "drowned", "skeleton", "stray", "bogged", "parched", "creeper", "spider",
+            "cave_spider", "enderman", "witch", "slime", "magma_cube", "phantom", "guardian", "breeze",
+            "creaking", "zombified_piglin", "zoglin", "ghast", "blaze", "wither_skeleton", "endermite", "shulker");
+
+    /** Interruptor por enemigo: true = lo controla Quickening. */
+    public final Map<String, ModConfigSpec.BooleanValue> hostiles = new LinkedHashMap<>();
+    /** Criaturas de otros mods que se quedan con su propia IA aunque haya una especie para ellas. */
+    public final ModConfigSpec.ConfigValue<List<? extends String>> otherSpeciesDisabled;
+
     /** Interruptor por animal: true = se puede domesticar. */
     public final Map<String, ModConfigSpec.BooleanValue> taming = new LinkedHashMap<>();
     /** Animales de otros mods con la domesticacion desactivada, por id ("otromod:animal"). */
@@ -45,6 +59,21 @@ public final class QuickeningConfig {
         otherTamingDisabled = b
                 .comment("Animales de otros mods que no se pueden domesticar, por id. Ejemplo: [\"otromod:tigre\"]")
                 .translation("quickening_api.configuration.taming.other_disabled")
+                .defineListAllowEmpty("other_disabled", List.of(), () -> "", o -> o instanceof String s && s.contains(":"));
+        b.pop();
+
+        b.comment("Enemigos que controla Quickening. true = cerebro de Quickening (si un mod como Quickening: Nightfall",
+                        "le da una especie); false = ese enemigo vuelve a la IA de Minecraft. Se puede cambiar con el juego en marcha.")
+                .translation("quickening_api.configuration.hostiles")
+                .push("hostiles");
+        for (String hostile : VANILLA_HOSTILES) {
+            hostiles.put(hostile, b.translation("quickening_api.configuration.hostiles." + hostile)
+                    .define(hostile, true));
+        }
+        otherSpeciesDisabled = b
+                .comment("Criaturas de otros mods (o de Minecraft que no esten arriba) que se quedan con su IA de siempre, por id.",
+                        "Ejemplo: [\"otromod:goblin\"]")
+                .translation("quickening_api.configuration.hostiles.other_disabled")
                 .defineListAllowEmpty("other_disabled", List.of(), () -> "", o -> o instanceof String s && s.contains(":"));
         b.pop();
 

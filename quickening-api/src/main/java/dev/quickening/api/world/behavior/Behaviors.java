@@ -37,6 +37,14 @@ public final class Behaviors {
     public static final EcoId HUNT = EcoId.of("hunt");
     public static final EcoId DRINK = EcoId.of("drink");
     public static final EcoId INVESTIGATE = EcoId.of("investigate");
+    /** Cuerpo a cuerpo con la presa mas facil y cercana que tiene localizada ({@link Combat.Melee}). */
+    public static final EcoId MELEE = EcoId.of("melee");
+    /** Combate a distancia de verdad ({@link Combat.Ranged}). */
+    public static final EcoId RANGED = EcoId.of("ranged");
+    /** Buscar sombra o refugio del sol ({@link SeekShade}). */
+    public static final EcoId SEEK_SHADE = EcoId.of("seek_shade");
+    /** Ir al ultimo sitio donde noto a la presa y buscar alrededor ({@link Search}). */
+    public static final EcoId SEARCH = EcoId.of("search");
 
     /** Registra (o sustituye) el comportamiento de una accion. */
     public static void register(EcoId action, ActionBehavior behavior) {
@@ -59,6 +67,10 @@ public final class Behaviors {
         register(HUNT, new Hunt());
         register(DRINK, new Drink());
         register(INVESTIGATE, new Investigate());
+        register(MELEE, Combat.Melee.DEFAULT);
+        register(RANGED, Combat.Ranged.DEFAULT);
+        register(SEEK_SHADE, new SeekShade(12, 1.2, true));
+        register(SEARCH, new Search(StimulusKinds.PREY, 3f));
         BasicBehaviors.registerAll();
     }
 
@@ -93,11 +105,26 @@ public final class Behaviors {
         }
     }
 
-    /** Huir de la amenaza mas fuerte que recuerda. */
+    /**
+     * Huir de la amenaza mas fuerte que recuerda. Con otro tipo de estimulo ({@link #Flee(EcoId)})
+     * sirve para huir solo de algo concreto: un no muerto, que no teme a quien le pega, si huye del
+     * golem de hierro.
+     */
     public static final class Flee implements ActionBehavior {
+        private final EcoId kind;
+
+        public Flee() {
+            this(StimulusKinds.THREAT);
+        }
+
+        /** Huir de lo que recuerde como {@code kind}. */
+        public Flee(EcoId kind) {
+            this.kind = kind;
+        }
+
         @Override
         public Status tick(Mob mob, EcoBrain brain, long gameTime, float seconds) {
-            Optional<PerceptionMemory.Memory> threat = brain.memory().strongest(StimulusKinds.THREAT, gameTime);
+            Optional<PerceptionMemory.Memory> threat = brain.memory().strongest(kind, gameTime);
             if (threat.isEmpty()) return Status.SUCCESS;
             brain.needs().add(Needs.FATIGUE, seconds / 60f);
             PerceptionMemory.Memory t = threat.get();

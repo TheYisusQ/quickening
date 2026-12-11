@@ -58,13 +58,17 @@ public final class CreatureTicker {
         Entity entity = event.getEntity();
         Level level = entity.level();
         if (level.isClientSide() || !(entity instanceof Mob mob) || !mob.isAlive()) return;
-        if (!mob.hasData(QuickeningAttachments.CREATURE)) {
-            // Primera vez que la vemos (por ejemplo, entidades que ya existian antes de instalar el mod).
-            if (QuickeningSpecies.get(mob.getType()).isEmpty()) return;
-        }
+        // Sin especie (o con su interruptor apagado en la configuracion) se queda con la IA de Minecraft.
+        SpeciesBinding species = QuickeningSpecies.get(mob.getType()).orElse(null);
+        if (species == null) return;
         CreatureState state = mob.getData(QuickeningAttachments.CREATURE);
         EcoBrain brain = state.brain();
-        if (brain == null) return;
+        if (brain == null) {
+            // Se creo cuando su interruptor estaba apagado: ahora le toca cerebro.
+            state.rebind(species.profile());
+            brain = state.brain();
+            if (brain == null) return;
+        }
 
         // Reflejos de cada tick: no son decisiones, son el cuerpo (flotar, el vuelo del murcielago).
         Reflexes.tick(mob);

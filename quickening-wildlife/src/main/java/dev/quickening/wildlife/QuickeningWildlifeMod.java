@@ -11,7 +11,6 @@ import dev.quickening.wildlife.behavior.Bees;
 import dev.quickening.wildlife.behavior.Calls;
 import dev.quickening.wildlife.behavior.Cover;
 import dev.quickening.wildlife.behavior.Escape;
-import dev.quickening.wildlife.behavior.Hostiles;
 import dev.quickening.wildlife.behavior.Leisure;
 import dev.quickening.wildlife.behavior.Nether;
 import dev.quickening.wildlife.behavior.Pace;
@@ -49,8 +48,6 @@ public final class QuickeningWildlifeMod {
         // Antes que el motor (que le da de comer): asi se sabe cuanto le sobra al zorro.
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGH, Territory::onDeath);
         WildlifeSounds.register(modBus);
-        Hostiles.registerAll();
-        NeoForge.EVENT_BUS.addListener(Hostiles::onJoin);
         Behaviors.register(Forage.ID, new Forage());
         Wary.registerAll();
         Escape.registerAll();

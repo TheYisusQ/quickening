@@ -10,7 +10,7 @@ displayURL="https://www.curseforge.com/minecraft/mc-mods/quickening-nightfall"
 authors="TheYisusQ"
 description='''
 Minecraft's enemies (Overworld, Nether and End) and golems, powered by Quickening API: smarter and more dangerous.
-Work in progress.
+Work in progress: zombies, husks, drowned and skeletons (stray, bogged, parched) so far.
 '''
 
 [[dependencies.${mod_id}]]
@@ -32,4 +32,13 @@ Work in progress.
     type="required"
     versionRange="[${mod_version},)"
     ordering="AFTER"
+    side="BOTH"
+
+# Wildlife no hace falta, pero si esta tiene que ser de esta version o mas nueva: hasta la 0.29
+# Wildlife controlaba el husk, y no deben controlarlo los dos mods a la vez.
+[[dependencies.${mod_id}]]
+    modId="quickening_wildlife"
+    type="optional"
+    versionRange="[${mod_version},)"
+    ordering="NONE"
     side="BOTH"

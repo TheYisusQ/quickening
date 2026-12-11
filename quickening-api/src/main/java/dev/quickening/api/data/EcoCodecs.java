@@ -58,9 +58,11 @@ public final class EcoCodecs {
             }, DataResult::success),
             Either::right);
 
+    // Perezoso: InputSpec usa EcoCodecs.ID y EcoCodecs usa InputSpec.CODEC; segun que clase se cargue
+    // primero, una veria a la otra a medio inicializar (null).
     public static final Codec<Consideration> CONSIDERATION = RecordCodecBuilder.create(i -> i.group(
             Codec.STRING.optionalFieldOf("name", "").forGetter(Consideration::name),
-            InputSpec.CODEC.fieldOf("input").forGetter(c -> (InputSpec) c.input()),
+            Codec.lazyInitialized(() -> InputSpec.CODEC).fieldOf("input").forGetter(c -> (InputSpec) c.input()),
             CURVE.optionalFieldOf("curve", ResponseCurve.IDENTITY).forGetter(Consideration::curve)
     ).apply(i, (name, input, curve) -> new Consideration(name, input, curve)));
 

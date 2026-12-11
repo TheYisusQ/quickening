@@ -3,7 +3,7 @@
 Aplica el motor Quickening API a las criaturas de Minecraft.
 
 - **Mod ID:** `quickening_wildlife`
-- **Versión:** 0.16.0+26.3
+- **Versión:** 0.31.0+26.3
 - **Licencia:** GPL-3.0 (texto en `COPYING`), con un permiso adicional para combinarlo con Minecraft, NeoForge y otros mods (`LICENSE-EXCEPTION.txt`)
 - **Paquete Java:** `dev.quickening.wildlife`
 - **Necesita:** Quickening API de la misma versión

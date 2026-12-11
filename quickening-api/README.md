@@ -3,7 +3,7 @@
 El motor de IA de Quickening. Por sí solo no cambia el juego: lo usan otros mods, como Quickening: Wildlife, para dar comportamiento a las criaturas.
 
 - **Mod ID:** `quickening_api`
-- **Versión:** 0.16.0+26.3 (Minecraft 26.3, NeoForge 26.3.0.118, Java 25)
+- **Versión:** 0.31.0+26.3 (Minecraft 26.3, NeoForge 26.3.0.118, Java 25)
 - **Licencia:** LGPL-3.0 (textos en `COPYING` y `COPYING.LESSER`)
 - **Paquete Java:** `dev.quickening.api`
 
@@ -38,7 +38,9 @@ La conexión con Minecraft está en `world`:
 | `behavior.Movement` | Mueve al animal: elige destinos según si va por tierra, nadando o volando, y habla con su sistema de movimiento (navegación directa o el "cerebro" de Minecraft, a través de su memoria de destino) |
 | `BlockClassifier` | Qué bloques le interesan a una especie (agua...). Se buscan con unas pocas miradas al azar en cada pensamiento y se recuerdan como lugares |
 | `PackLogic` | Vida en grupo: líder de la manada (el más dominante) y avisos de amenazas y presas entre los suyos |
-| `taming.TamingRules` + `QuickeningConfig` | Domesticación por animal: un interruptor en la configuración (`config/quickening_api-synced.toml` o menú Mods). Un animal desactivado ignora por completo cualquier interacción mientras no esté domesticado. Base del futuro sistema de domesticación |
+| `behavior.Combat`, `SeekShade`, `Search` | Para mods de monstruos: cuerpo a cuerpo, a distancia (arco o tridente, con distancia, movimiento lateral y búsqueda de sitio con línea de tiro), buscar sombra y buscar a quien se ha perdido de vista |
+| `WorldEnvironment` | Entorno para las decisiones: dificultad, fase de la luna, luz, si el sol le quema |
+| `taming.TamingRules` + `QuickeningConfig` | Domesticación por animal: un interruptor en la configuración (`config/quickening_api-synced.toml` o menú Mods). Un animal desactivado ignora por completo cualquier interacción mientras no esté domesticado. Base del futuro sistema de domesticación. En la misma configuración, `hostiles`: un interruptor por enemigo para devolverlo a la IA de Minecraft |
 | `QuickeningControl` + `mixin/` | El interruptor único: si Quickening controla un animal, apaga sus órdenes, su cerebro y el vuelo del murciélago |
 | `Reflexes` | Lo que el cuerpo hace solo cada tick: flotar y el aleteo del murciélago |
 | `behavior.BasicBehaviors` | Criar, seguir a quien lleva comida, crías tras los adultos, defenderse y salir a respirar |

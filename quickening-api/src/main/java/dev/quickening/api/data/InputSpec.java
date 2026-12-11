@@ -36,6 +36,12 @@ import java.util.Map;
  * {"type": "kin_doing", "action": "...", "range": 16}
  * {"type": "entity_near", "entity": "#minecraft:boat", "range": 24}
  * {"type": "data", "key": "mod:clave"}
+ * {"type": "not", "input": {...}}                     1 - la otra entrada
+ * {"type": "lost", "kind": "quickening:prey", "seconds": 3}   1 si lo recuerda pero hace rato que no lo nota
+ * {"type": "target_in_water", "kind": "quickening:prey"}      1 si lo que mas recuerda de ese tipo esta en el agua
+ * {"type": "dimension", "dimension": "minecraft:overworld"}
+ * {"type": "difficulty"} / "moon_phase" / "light_level" / "daylight_burns" / "sun_exposed" / "on_fire"
+ * {"type": "in_water"} / "holding_ranged"
  * </pre>
  */
 public sealed interface InputSpec extends Input {
@@ -187,6 +193,48 @@ public sealed interface InputSpec extends Input {
         }
     }
 
+    /** Lo contrario de otra entrada: {@code {"type": "not", "input": {"type": "raining"}}}. */
+    record Not(InputSpec input) implements InputSpec {
+        public String type() { return "not"; }
+        public float read(DecisionContext ctx) { return 1f - Math.max(0f, Math.min(1f, input.read(ctx))); }
+    }
+
+    /**
+     * 1 si recuerda algo de ese tipo pero no lo ha notado (ni visto, ni oido, ni olido) en los
+     * ultimos {@code seconds} segundos: le ha perdido el rastro. Para buscarlo donde lo noto por
+     * ultima vez: {@code {"type": "lost", "kind": "quickening:prey", "seconds": 3}}.
+     */
+    record Lost(EcoId kind, float seconds) implements InputSpec {
+        public String type() { return "lost"; }
+        public float read(DecisionContext ctx) {
+            return ctx.memory().strongest(kind, ctx.gameTime())
+                    .map(m -> (ctx.gameTime() - m.lastTime()) / 20f >= seconds ? 1f : 0f)
+                    .orElse(0f);
+        }
+    }
+
+    /** 1 si lo que mas recuerda de ese tipo esta ahora en el agua (la presa que nada, para un ahogado). */
+    record TargetInWater(EcoId kind) implements InputSpec {
+        public String type() { return "target_in_water"; }
+        public float read(DecisionContext ctx) {
+            if (!(ctx instanceof WorldDecisionContext w)) return 0f;
+            return ctx.memory().strongest(kind, ctx.gameTime())
+                    .filter(m -> m.sourceKey() >= 0 && m.sourceKey() <= Integer.MAX_VALUE)
+                    .map(m -> w.mob().level().getEntity((int) m.sourceKey()))
+                    .map(e -> e.isInWater() ? 1f : 0f)
+                    .orElse(0f);
+        }
+    }
+
+    /** 1 si esta en esa dimension: {@code {"type": "dimension", "dimension": "minecraft:the_nether"}}. */
+    record DimensionIs(String dimension) implements InputSpec {
+        public String type() { return "dimension"; }
+        public float read(DecisionContext ctx) {
+            if (!(ctx instanceof WorldDecisionContext w)) return 0f;
+            return w.mob().level().dimension().identifier().toString().equals(dimension) ? 1f : 0f;
+        }
+    }
+
     record LeaderFar(float range) implements InputSpec {
         public String type() { return "leader_far"; }
         public float read(DecisionContext ctx) {
@@ -228,6 +276,14 @@ public sealed interface InputSpec extends Input {
                 case "health_low" -> 1f - Math.max(0f, mob.getHealth() / mob.getMaxHealth());
                 case "air_low" -> mob.getMaxAirSupply() <= 0 ? 0f
                         : 1f - Math.max(0f, (float) mob.getAirSupply() / mob.getMaxAirSupply());
+                case "difficulty" -> dev.quickening.api.world.WorldEnvironment.difficulty(mob.level().getDifficulty());
+                case "moon_phase" -> dev.quickening.api.world.WorldEnvironment.moonFullness(mob.level());
+                case "light_level" -> dev.quickening.api.world.WorldEnvironment.lightLevel(mob);
+                case "daylight_burns" -> dev.quickening.api.world.WorldEnvironment.daylightBurns(mob) ? 1f : 0f;
+                case "sun_exposed" -> dev.quickening.api.world.WorldEnvironment.sunExposed(mob) ? 1f : 0f;
+                case "on_fire" -> mob.isOnFire() ? 1f : 0f;
+                case "in_water" -> mob.isInWater() ? 1f : 0f;
+                case "holding_ranged" -> dev.quickening.api.world.behavior.Combat.holdsRangedWeapon(mob) ? 1f : 0f;
                 default -> 0f;
             };
         }
@@ -276,6 +332,23 @@ public sealed interface InputSpec extends Input {
                     Codec.STRING.fieldOf("key").forGetter(Data::key)).apply(i, Data::new))),
             Map.entry("temperature", MapCodec.unit(new World("temperature"))),
             Map.entry("in_sunlight", MapCodec.unit(new World("in_sunlight"))),
+            Map.entry("difficulty", MapCodec.unit(new World("difficulty"))),
+            Map.entry("moon_phase", MapCodec.unit(new World("moon_phase"))),
+            Map.entry("light_level", MapCodec.unit(new World("light_level"))),
+            Map.entry("daylight_burns", MapCodec.unit(new World("daylight_burns"))),
+            Map.entry("sun_exposed", MapCodec.unit(new World("sun_exposed"))),
+            Map.entry("on_fire", MapCodec.unit(new World("on_fire"))),
+            Map.entry("in_water", MapCodec.unit(new World("in_water"))),
+            Map.entry("holding_ranged", MapCodec.unit(new World("holding_ranged"))),
+            Map.entry("not", RecordCodecBuilder.<Not>mapCodec(i -> i.group(
+                    Codec.lazyInitialized(() -> InputSpec.CODEC).fieldOf("input").forGetter(Not::input)).apply(i, Not::new))),
+            Map.entry("lost", RecordCodecBuilder.<Lost>mapCodec(i -> i.group(
+                    EcoCodecs.ID.fieldOf("kind").forGetter(Lost::kind),
+                    Codec.FLOAT.optionalFieldOf("seconds", 3f).forGetter(Lost::seconds)).apply(i, Lost::new))),
+            Map.entry("target_in_water", RecordCodecBuilder.<TargetInWater>mapCodec(i -> i.group(
+                    EcoCodecs.ID.fieldOf("kind").forGetter(TargetInWater::kind)).apply(i, TargetInWater::new))),
+            Map.entry("dimension", RecordCodecBuilder.<DimensionIs>mapCodec(i -> i.group(
+                    Codec.STRING.fieldOf("dimension").forGetter(DimensionIs::dimension)).apply(i, DimensionIs::new))),
             Map.entry("any", RecordCodecBuilder.<Any>mapCodec(i -> i.group(
                     Codec.lazyInitialized(() -> InputSpec.CODEC).listOf().fieldOf("inputs").forGetter(Any::inputs)).apply(i, Any::new))));
 

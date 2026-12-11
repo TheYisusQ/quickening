@@ -46,6 +46,31 @@ public final class Movement {
     /** Velocidad base del calamar por tick, como la de Minecraft. */
     private static final double SQUID_SPEED = 0.2;
 
+    /**
+     * Cuando puede volver a pedir ruta a la navegacion de Minecraft cada criatura. Pedirla en cada
+     * pensamiento (cada 4 ticks) rehace la busqueda entera: con diez ahogados persiguiendo algo que
+     * no alcanzan se iban varios milisegundos por tick. Se espera como en el ataque de Minecraft:
+     * 4-10 ticks, mas si esta lejos y bastante mas si no habia camino.
+     */
+    private static final Map<Mob, Repath> REPATH = new WeakHashMap<>();
+
+    private record Repath(@Nullable Entity entity, @Nullable Vec3 point, long next, boolean failed) {}
+
+    private static boolean waitRepath(Mob mob, @Nullable Entity entity, @Nullable Vec3 point) {
+        Repath r = REPATH.get(mob);
+        if (r == null || mob.level().getGameTime() >= r.next()) return false;
+        boolean same = entity != null ? r.entity() == entity
+                : r.point() != null && point != null && r.point().distanceToSqr(point) < 1.0;
+        return same && (r.failed() || !mob.getNavigation().isDone());
+    }
+
+    private static boolean repathed(Mob mob, @Nullable Entity entity, @Nullable Vec3 point, boolean ok) {
+        double d = entity != null ? mob.distanceToSqr(entity) : point != null ? mob.distanceToSqr(point) : 0;
+        int wait = 4 + mob.getRandom().nextInt(7) + (d > 1024 ? 10 : d > 256 ? 5 : 0) + (ok ? 0 : 20);
+        REPATH.put(mob, new Repath(entity, point, mob.level().getGameTime() + wait, !ok));
+        return ok;
+    }
+
     private static boolean hasNoPaths(Mob mob) {
         return mob instanceof Squid || mob instanceof Bat;
     }
@@ -72,8 +97,9 @@ public final class Movement {
             if (mob instanceof Bat bat) bat.setResting(false);
             return true;
         }
-        if (Navigator.handles(mob)) return Navigator.moveTo(mob, x, y, z, speed);
-        return mob.getNavigation().moveTo(x, y, z, speed);
+        Vec3 point = new Vec3(x, y, z);
+        if (waitRepath(mob, null, point)) return !REPATH.get(mob).failed();
+        return repathed(mob, null, point, mob.getNavigation().moveTo(x, y, z, speed));
     }
 
     /** Ir detras de una entidad. */
@@ -82,8 +108,8 @@ public final class Movement {
             Navigator.follow(mob, target, speed);
         } else if (hasNoPaths(mob)) {
             moveTo(mob, target.getX(), target.getY(), target.getZ(), speed);
-        } else {
-            mob.getNavigation().moveTo(target, speed);
+        } else if (!waitRepath(mob, target, null)) {
+            repathed(mob, target, null, mob.getNavigation().moveTo(target, speed));
         }
     }
 
@@ -92,6 +118,7 @@ public final class Movement {
         TARGETS.remove(mob);
         if (mob instanceof Squid squid) squid.movementVector = Vec3.ZERO;
         Navigator.stop(mob);
+        REPATH.remove(mob);
         mob.getNavigation().stop();
     }
 

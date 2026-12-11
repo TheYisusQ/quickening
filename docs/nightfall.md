@@ -4,7 +4,9 @@ Nightfall es el mod de los enemigos de las tres dimensiones, más los gólems y 
 
 ## Estado
 
-**0.16.1:** existe la base del mod (`quickening-nightfall/`): compila, carga y se entrega como un .jar más, pero no cambia ningún mob. El husk sigue en Wildlife.
+**0.31.0:** hechas la fase 1 y la etapa 2. Nightfall controla el husk (mudado desde Wildlife), el zombi, el ahogado y los cuatro esqueletos (esqueleto, stray, bogged y parched). Cada enemigo tiene su interruptor en la configuración de la API. El aldeano zombi sigue con la IA de Minecraft hasta que lo coja Folk. Lo siguiente es la etapa 3 (creeper y arañas).
+
+Medido en la 0.31.0 (servidor de pruebas en mundo plano, de noche, 70 no muertos y 100 animales de Wildlife, todos pensando a ritmo completo como si hubiera un jugador al lado y con otro servidor y un cliente abiertos en el mismo PC): unos 9-11 ms por tick durante el primer minuto, cuando todos cazan a la vez, y 5,5-6 ms después. Con esos mismos enemigos con la IA de Minecraft, 5 ms (pero sin jugador se quedan quietos); el mundo vacío, 2 ms. El primer minuto queda por encima del objetivo: pendiente de optimizar (sobre todo el movimiento y las rutas de muchos mobs a la vez).
 
 ## De qué depende
 
@@ -22,18 +24,24 @@ Nightfall no programa comportamiento hasta que el paso 1 esté hecho: si se hici
 ### Fase 0: base del mod (hecha, 0.16.1)
 Subproyecto Gradle, `neoforge.mods.toml`, clase principal, licencia GPL-3.0 y entrega con `gradlew entregar`.
 
-### Fase 1: el husk se muda (tras el paso 2)
+### Fase 1: el husk se muda (hecha, 0.31.0)
 - Sale de Wildlife: `husk.json`, la parte del husk de `Hostiles.java` y su entrada en la etiqueta `horde`.
 - Se rehace en Nightfall con la visión nueva (silueta, oscuridad, ver no es reconocer) y las rutas nuevas.
 - Primer **interruptor por especie** en la configuración (hostiles.md, apartado 12): quien quiera puede dejar cualquier enemigo con la IA de Minecraft.
 - La versión en que se muda debe pedir que Wildlife sea de la misma versión, para que nunca controlen el husk los dos mods a la vez.
+
+### Etapa 2: cómo quedó (0.31.0)
+- **Piezas en la API:** `quickening:melee`, `quickening:ranged` (arco o tridente; distancia preferida, moverse de lado, buscar un sitio con línea de tiro, retroceder y no amontonarse), `quickening:seek_shade`, `quickening:search`, las entradas de entorno y las de apoyo (`lost`, `not`, `target_in_water`, `daylight_burns`...). Los comportamientos propios de Nightfall (gemido, aletargamiento, caza de los no muertos, ahogados y esqueletos) están en `dev.quickening.nightfall.behavior`.
+- **Especies:** se generan con `quickening-nightfall/tools/generar_especies.py`.
+- **Decisiones tomadas** (lo más fiel a hostiles.md): los no muertos no huyen de quien les pega; solo del gólem si van solos y de quien les cura con pociones (`quickening_nightfall:bane`), y los esqueletos de los lobos. "Perder el rastro" es la entrada `lost` (3 s sin notarlo) más `quickening:search`. Buscan sombra cuando el sol les quemaría (`daylight_burns`), no solo cuando ya les da. Ven algo mejor de noche que los animales (`night_vision` 0,75). Los esqueletos también ven a los aldeanos como presa (todos los humanos son presa, apartado 5 bis).
+- **Pendiente:** jinetes (jinete de araña, pollo jinete), los ajustes globales de agresividad y de sombra del apartado 12, y que el primer minuto con muchos enemigos baje de 6 ms. Oír a nadadores y barcas solo se ha probado con el código, no con un jugador de verdad.
 
 ### Fase 2 en adelante: el resto, por etapas
 Siguen las etapas de hostiles.md (apartado 8), solo con los mobs cuyo reparto está cerrado:
 
 | Etapa | Mobs | Piezas nuevas de la API que necesita (hostiles.md, apartado 11) |
 | --- | --- | --- |
-| 2 | Zombi, ahogado, esqueleto, stray, bogged, parched | `seek_shade`, `search`, `quickening:melee`, `quickening:ranged`, nadar (ahogado), entradas de entorno |
+| 2 (hecha, 0.31.0) | Zombi, ahogado, esqueleto, stray, bogged, parched | `seek_shade`, `search`, `quickening:melee`, `quickening:ranged`, nadar (ahogado), entradas de entorno |
 | 3 | Creeper, araña, araña de cueva | `looked_at`, `target_visibility`, `charged_ability`, trepar, emboscada, feromona "sangre" |
 | 4 | Enderman, bruja, slime, cubo de magma, phantom | teletransportarse, saltar, volar, `charged_ability` (pociones), colección de bloques |
 | 5 | (Los illagers pasan a Quickening: Folk; ver folk.md) | |
