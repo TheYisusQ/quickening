@@ -25,9 +25,8 @@ dibuja una vista de comprobación (solo necesita el JDK:
 `java arte/herramientas/VistaPrevia.java <modelo.bbmodel> <salida.png> 35 20`).
 
 **Licencia:** la textura `vaca.png` (y el modelo de partida) son de Mojang/Minecraft
-(`textures/entity/cow/cow_temperate.png`). Sirven como referencia en este repo privado,
-pero **no se pueden distribuir dentro del mod tal cual**: antes de publicar hay que hacer
-una textura propia o pedir la del juego en tiempo de ejecución.
+(`textures/entity/cow/cow_temperate.png`). Por eso los modelos y texturas de `arte/blockbench/` se guardan solo en local y no están en el
+repositorio público; el mod compone las texturas en tiempo de ejecución.
 
 ## Cría de vaca
 
@@ -57,8 +56,8 @@ usan `vaca_ojos_orejas.py`, `vaca_cria_bbmodel.py` y `animal_bbmodel.py`. Son lo
 el mod en el juego (`AnimalTextureEdit.java`); si se cambia uno hay que cambiar el otro (las
 pruebas lo comprueban).
 
-**Licencia:** `vaca_cria.png` y el modelo de partida son de Mojang/Minecraft. Están aquí como
-referencia en este repo privado y **no se reparten** dentro del mod.
+**Licencia:** `vaca_cria.png` y el modelo de partida son de Mojang/Minecraft. Se guardan solo en local (no están
+en el repositorio público) y **no se reparten** dentro del mod.
 
 ## Oveja y cría de oveja
 
@@ -85,5 +84,5 @@ de la geometría de Java y la textura de Minecraft, y `VistaPrevia.java` ya lee 
 e `inflate`.
 
 **Licencia:** las texturas y los modelos de partida de la oveja y el cerdo son de Mojang/Minecraft.
-Están aquí como referencia en este repo privado y **no se reparten** dentro del mod: el mod los
-compone en tiempo de ejecución.
+Se guardan solo en local (no están en el repositorio público) y **no se reparten** dentro del mod:
+el mod los compone en tiempo de ejecución.
