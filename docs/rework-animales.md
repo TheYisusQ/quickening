@@ -178,4 +178,4 @@ El autor probó el juego y vio que los lobos corrían todo el rato. Ahora los de
 | R4 | Nadadores y voladores (probada, 0.22.0) | Nado y vuelo 3D del motor |
 | R5 | Medir rendimiento, ajustar y entregar (probada, 0.26.0); después, el husk y el allay pasan a Nightfall | Todo lo anterior |
 
-Cada etapa se entrega como .jar en `entregas/<versión>/` y se sube al repo.
+Cada etapa se prueba en servidor antes de darla por buena.

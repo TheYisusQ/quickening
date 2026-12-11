@@ -12,10 +12,11 @@ import java.util.zip.ZipFile;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * La textura que compone el mod en tiempo de ejecucion debe salir igual que la de referencia del
- * repo ({@code arte/blockbench/...}, hechas con {@code arte/herramientas/textura_animal.py}).
+ * copia local ({@code arte/blockbench/...}, hechas con {@code arte/herramientas/textura_animal.py}).
  */
 class AnimalTextureEditTest {
     private static AnimalTextureEdit.Pixels wrap(BufferedImage im) {
@@ -76,7 +77,10 @@ class AnimalTextureEditTest {
     }
 
     private static void comparar(String vanilla, String reference, AnimalTextureEdit.Kind kind) throws Exception {
-        BufferedImage expected = argb(ImageIO.read(new File("../arte/blockbench/" + reference)));
+        // Las texturas de referencia derivan de las de Mojang: solo estan en local, no en el repo publico
+        File ref = new File("../arte/blockbench/" + reference);
+        assumeTrue(ref.isFile(), "Falta la textura de referencia local " + reference);
+        BufferedImage expected = argb(ImageIO.read(ref));
         BufferedImage out = edit(vanilla(vanilla), kind);
         assertEquals(expected.getWidth(), out.getWidth(), reference + ": ancho");
         assertEquals(expected.getHeight(), out.getHeight(), reference + ": alto");
