@@ -250,7 +250,9 @@ public abstract class CreatureGeoRenderer<E extends Mob, S extends LivingEntityR
             float b = 1f + st.breath;
             body.setScale(body.getScaleX() * b, body.getScaleY(), body.getScaleZ() * b);
             body.setTranslateY(body.getTranslateY() - st.flinch * p.flinchDrop);
+            if (st.shiver != 0f) body.setRotZ(body.getRotZ() + st.shiver);
         }
+        tail(model, snapshots, st, p);
         for (int i = 0; i < 4 && i < p.legs.length; i++) {
             BoneSnapshot leg = snap(model, snapshots, p.legs[i]);
             if (leg == null) continue;
@@ -267,6 +269,21 @@ public abstract class CreatureGeoRenderer<E extends Mob, S extends LivingEntityR
             // Reculando o de lado el clip levanta menos el pie (liftScale)
             float up = st.legOffset[i] + st.footLift[i];
             if (up != 0f || st.liftScale != 1f) leg.setTranslateY(leg.getTranslateY() * st.liftScale + up);
+        }
+    }
+
+    /** Cola: suma lo procedural y la deja dentro de sus limites duros (nunca atraviesa el cuerpo ni las patas). */
+    private static void tail(BakedGeoModel model, BoneSnapshots snapshots, CreatureAnimState st, AnimProfile p) {
+        int n = Math.min(p.tailBones.length, st.tailLift.length);
+        float lo = p.tailLiftMin * Mth.DEG_TO_RAD, hi = p.tailLiftMax * Mth.DEG_TO_RAD, side = p.tailSideLimit * Mth.DEG_TO_RAD;
+        for (int i = 0; i < n; i++) {
+            BoneSnapshot s = snap(model, snapshots, p.tailBones[i]);
+            if (s == null) continue;
+            // Limites sobre lo que lleva el tramo en el sentido de levantar (clip + procedural)
+            float lift = Mth.clamp(p.tailLiftSign * s.getRotX() + st.tailLift[i], lo, hi);
+            s.setRotX(p.tailLiftSign * lift);
+            if (p.tailSideY) s.setRotY(Mth.clamp(s.getRotY() + st.tailSide[i], -side, side));
+            else s.setRotZ(Mth.clamp(s.getRotZ() + st.tailSide[i], -side, side));
         }
     }
 

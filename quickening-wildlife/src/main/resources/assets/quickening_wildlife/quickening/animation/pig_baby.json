@@ -101,6 +101,16 @@
     "flick_min_interval": 3.0,
     "flick_max_interval": 9.0
   },
+  "tail": {
+    "_comment": "Cola enroscada 3D (en Minecraft, pintada): se menea deprisa y de lado, en horizontal.",
+    "bones": ["tail", "tail2"],
+    "weights": [1, 0.6],
+    "hang": 0, "alert_lift": 6, "fear_lift": 12, "speed_lift": 3, "speed_max": 15, "accel_lift": 1,
+    "turn": 0.06, "turn_max": 25, "sway": 10, "sway_rate": 1.2, "lie_lift": -5,
+    "swat": 25, "swat_min": 3, "swat_max": 9, "swat_time": 0.35, "swat_lift": 4, "shiver_chance": 0.2,
+    "stiffness": 160, "damping": 10, "soft": 0.6,
+    "lift_min": -15, "lift_max": 25, "side_max": 35, "side_axis": "y", "lift_sign": -1
+  },
   "breath": {
     "rate_rest": 0.28,
     "rate_run": 0.9,

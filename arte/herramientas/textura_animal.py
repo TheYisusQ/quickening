@@ -111,6 +111,9 @@ def escribir_png(ancho, alto, pix):
 # orejas: (ox, oy, w, h, d, cara_x, dibujo_x, dibujo_y): caja w x h x d en box UV en (ox, oy), todo de
 #   pelo, con el dibujo (d x h desde dibujo_x, dibujo_y) en espejo en la cara interior (desde cara_x).
 # parpado: pixeles (x, y) cuyo color va a (16,40), (17,40)...; pupila negra en (18,40).
+# cajas: piezas nuevas sin dibujo (colas): (ox, oy, w, h, d, fx, fy, fw, fh, tono): caja en box UV,
+#   toda de pelo del rectangulo (fx, fy, fw, fh), con el color al tono por ciento (la borla, oscura).
+# (Las especies nuevas de la tanda 1 y la champinaca solo estan en AnimalTextureEdit.java.)
 ESPECIES = {
     # Vaca adulta (CowModel): ojos 2x2, orejas pintadas 3x4 a los lados de la cabeza.
     'vaca': dict(ref=64,
@@ -118,7 +121,9 @@ ESPECIES = {
                  pintadas=[(1, 7, 3, 4, 1, 11, 3), (16, 7, 3, 4, 16, 11, 3)],
                  pelo=(20, 10, 6, 4),
                  orejas=[(0, 40, 1, 4, 3, 4, 1, 7), (8, 40, 1, 4, 3, 8, 16, 7)],
-                 parpado=[(6, 8), (7, 8)], pupila=True),
+                 parpado=[(6, 8), (7, 8)], pupila=True,
+                 cajas=[(20, 40, 1, 4, 1, 20, 10, 6, 4, 100), (24, 40, 1, 4, 1, 20, 10, 6, 4, 100),
+                        (28, 40, 1, 3, 1, 20, 10, 6, 4, 100), (32, 40, 2, 3, 2, 20, 10, 6, 4, 40)]),
     # Cria de vaca (BabyCowModel, cabeza 6x6x5 en (0,18)): el ojo dobla la esquina (columna de
     # delante y pixel de arriba del lado); orejas pintadas 2x2.
     'vaca_cria': dict(ref=64,
@@ -126,7 +131,9 @@ ESPECIES = {
                       pintadas=[(1, 24, 2, 2, 1, 26, 2), (13, 24, 2, 2, 13, 26, 2)],
                       pelo=(0, 26, 5, 3),
                       orejas=[(0, 40, 1, 2, 2, 3, 1, 24), (8, 40, 1, 2, 2, 8, 13, 24)],
-                      parpado=[(5, 24), (4, 24)], pupila=True),
+                      parpado=[(5, 24), (4, 24)], pupila=True,
+                      cajas=[(20, 40, 1, 3, 1, 0, 26, 5, 3, 100), (24, 40, 1, 3, 1, 0, 26, 5, 3, 100),
+                             (28, 40, 2, 2, 2, 0, 26, 5, 3, 40)]),
     # Oveja adulta (SheepModel, cabeza 6x6x8 en (0,0)): ojo de 2x1 en la fila 10 (pupila de
     # Minecraft en la columna de fuera); orejas pintadas a los lados (3x3, columnas 4-6 y 15-17).
     # La oreja nueva es de la piel de la cara.
@@ -135,7 +142,8 @@ ESPECIES = {
                   pintadas=[(4, 9, 3, 3, 4, 12, 2), (15, 9, 3, 3, 15, 12, 2)],
                   pelo=(8, 11, 6, 1),
                   orejas=[(0, 40, 1, 3, 3, 4, 4, 9), (8, 40, 1, 3, 3, 8, 15, 9)],
-                  parpado=[(8, 9), (9, 9)], pupila=True),
+                  parpado=[(8, 9), (9, 9)], pupila=True,
+                  cajas=[(20, 40, 2, 4, 2, 8, 11, 6, 1, 100)]),
     # Cria de oveja (BabySheepModel, cabeza 5x5x5 en (0,0)): ojo de 1 pixel (5,7) y (9,7); no
     # tiene orejas pintadas: las nuevas son de 1x1x2, de la piel de la cara, con el rosa de la
     # nariz por dentro.
@@ -144,10 +152,11 @@ ESPECIES = {
                        pintadas=[],
                        pelo=(6, 7, 3, 1),
                        orejas=[(0, 40, 1, 1, 2, 3, 7, 8), (8, 40, 1, 1, 2, 8, 7, 8)],
-                       parpado=[(5, 6), (5, 6)], pupila=True),
+                       parpado=[(5, 6), (5, 6)], pupila=True,
+                       cajas=[(20, 40, 1, 2, 1, 6, 7, 3, 1, 100)]),
     # Lana de la oveja (adulta y cria): solo se agranda a 64x64.
-    'oveja_lana': dict(ref=64),
-    'oveja_lana_cria': dict(ref=64),
+    'oveja_lana': dict(ref=64, cajas=[(20, 40, 2, 4, 2, 42, 14, 6, 8, 100)]),
+    'oveja_lana_cria': dict(ref=64, cajas=[(20, 40, 1, 2, 1, 15, 10, 6, 4, 100)]),
     # Subcapa de lana (SheepWoolUndercoatLayer, la geometria de la oveja): tiene huecos donde estaban
     # las orejas pintadas; se rellenan de lana para que no se vea la piel blanca debajo.
     'oveja_sublana': dict(ref=64,
@@ -157,18 +166,21 @@ ESPECIES = {
     # las tres variantes: en la templada es mas pequena).
     'cerdo': dict(ref=64,
                   blancos=[(8, 11), (9, 11), (14, 11), (15, 11)],
-                  pintadas=[(4, 10, 3, 4, 4, 8, 2), (17, 10, 3, 4, 17, 8, 2)],
+                  pintadas=[(4, 10, 3, 4, 4, 8, 2), (17, 10, 3, 4, 17, 8, 2), (49, 10, 4, 3, 49, 8, 2)],
                   pelo=(9, 1, 6, 4),
                   orejas=[(0, 40, 1, 4, 3, 4, 4, 10), (8, 40, 1, 4, 3, 8, 17, 10)],
-                  parpado=[(8, 10), (9, 10)], pupila=True),
+                  parpado=[(8, 10), (9, 10)], pupila=True,
+                  cajas=[(20, 40, 1, 1, 2, 9, 1, 6, 4, 100), (26, 40, 1, 2, 1, 9, 1, 6, 4, 100),
+                         (30, 40, 1, 1, 1, 9, 1, 6, 4, 100)]),
     # Cria de cerdo (BabyPigModel, textura de 32x32, cabeza 7x6x6 en (0,15)): ojo de 1 pixel (7,23)
     # y (11,23); orejas pintadas 3x3, columnas 2-4 y 14-16, filas 22-24.
     'cerdo_cria': dict(ref=32,
                        blancos=[(7, 23), (11, 23)],
-                       pintadas=[(2, 22, 3, 3, 2, 25, 1), (14, 22, 3, 3, 14, 25, 1)],
+                       pintadas=[(2, 22, 3, 3, 2, 25, 1), (14, 22, 3, 3, 14, 25, 1), (26, 10, 4, 3, 26, 13, 1)],
                        pelo=(7, 16, 5, 3),
                        orejas=[(0, 40, 1, 3, 3, 4, 2, 22), (8, 40, 1, 3, 3, 8, 14, 22)],
-                       parpado=[(7, 22), (7, 22)], pupila=True),
+                       parpado=[(7, 22), (7, 22)], pupila=True,
+                       cajas=[(20, 40, 1, 1, 1, 7, 16, 5, 3, 100), (24, 40, 1, 1, 1, 7, 16, 5, 3, 100)]),
 }
 TAMANO = 64  # lado de la salida, en pixeles de referencia
 
@@ -202,6 +214,14 @@ def editar_px(px, op, e):
         px[40][16 + i] = op[y][x]
     if e.get('pupila'):
         px[40][18] = NEGRO
+    for ox, oy, w, h, d, fx, fy, fw, fh, tono in e.get('cajas', []):
+        pelo = _pelo((fx, fy, fw, fh))
+        k = 0
+        for y in range(oy, oy + d + h):
+            for x in range(ox, ox + 2 * d + 2 * w):
+                sx, sy = pelo[k % len(pelo)]
+                px[y][x] = op[sy][sx] if tono == 100 else ('tono', op[sy][sx], tono)
+                k += 5
 
 
 def editar(tipo, ancho, alto, pix):
@@ -234,6 +254,10 @@ def editar(tipo, ancho, alto, pix):
                 for bx in range(s):
                     if isinstance(v, tuple) and len(v) == 4:
                         out[y * s + by][x * s + bx] = v
+                    elif v[0] == 'tono':
+                        (sx, sy), t = v[1], v[2]
+                        c = full[sy * s + by][sx * s + bx]
+                        out[y * s + by][x * s + bx] = (c[0] * t // 100, c[1] * t // 100, c[2] * t // 100, c[3])
                     else:
                         sx, sy = v
                         fx = s - 1 - bx if (x, y) in espejo else bx

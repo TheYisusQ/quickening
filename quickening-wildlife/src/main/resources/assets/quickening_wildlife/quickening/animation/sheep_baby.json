@@ -101,6 +101,16 @@
     "flick_min_interval": 3.0,
     "flick_max_interval": 9.0
   },
+  "tail": {
+    "_comment": "Cola corta 3D (no esta en Minecraft), con su lana.",
+    "bones": ["tail"],
+    "weights": [1],
+    "hang": 0, "alert_lift": 12, "fear_lift": 30, "speed_lift": 5, "speed_max": 30, "accel_lift": 1,
+    "turn": 0.05, "turn_max": 20, "sway": 3, "sway_rate": 0.4, "lie_lift": 0,
+    "swat": 22, "swat_min": 5, "swat_max": 14, "swat_time": 0.4, "swat_lift": 6, "shiver_chance": 0.25,
+    "stiffness": 140, "damping": 12, "soft": 0.8,
+    "lift_min": -4, "lift_max": 45, "side_max": 28, "side_axis": "z", "lift_sign": -1
+  },
   "breath": {
     "rate_rest": 0.28,
     "rate_run": 0.9,

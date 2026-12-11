@@ -3,6 +3,7 @@ package dev.quickening.wildlife.client;
 import dev.quickening.wildlife.QuickeningWildlifeMod;
 import dev.quickening.wildlife.client.anim.AnimProfile;
 import dev.quickening.wildlife.client.anim.CowGeoRenderer;
+import dev.quickening.wildlife.client.anim.MooshroomGeoRenderer;
 import dev.quickening.wildlife.client.anim.CreatureAnimatable;
 import dev.quickening.wildlife.client.anim.CreatureTextures;
 import dev.quickening.wildlife.client.anim.PigGeoRenderer;
@@ -31,6 +32,7 @@ public final class WildlifeClient {
         event.registerEntityRenderer(EntityTypes.COW, CowGeoRenderer::new);
         event.registerEntityRenderer(EntityTypes.SHEEP, SheepGeoRenderer::new);
         event.registerEntityRenderer(EntityTypes.PIG, PigGeoRenderer::new);
+        event.registerEntityRenderer(EntityTypes.MOOSHROOM, MooshroomGeoRenderer::new);
     }
 
     private static void reloadListeners(AddClientReloadListenersEvent event) {

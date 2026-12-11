@@ -89,6 +89,25 @@ public final class AnimProfile {
      * oreja nunca se mete en la cabeza). Se aplican a la suma de clip y movimiento procedural.
      */
     public float earMaxOut = 16, earMaxIn = 1.5f;
+    /**
+     * Cola (huesos de la raiz a la punta; sin huesos, nada). Angulos en grados, hacia atras/arriba
+     * (lift) y hacia la derecha (side); cada tramo lleva su parte (weights) del angulo total.
+     * hang: reposo; alert_lift y fear_lift: con alerta y con miedo; speed_lift por bloque/s hasta
+     * speed_max; accel_lift por bloque/s2; turn: lo que se queda fuera al girar (por grado/s).
+     * sway y sway_rate: vaiven; swat: latigazo de espantar moscas cada swat_min-swat_max s, de
+     * swat_time s, que levanta swat_lift; shiver_chance: probabilidad de temblor de la piel con el.
+     * soft: lo que se ablanda el muelle de cada tramo hacia la punta. Limites duros, por tramo y sobre
+     * todo lo sumado: lift_min..lift_max y +-side_max (respecto al reposo). side_axis: "z" (cola que
+     * cuelga) o "y" (cola levantada). lift_sign: signo del giro en X que la levanta.
+     */
+    public String[] tailBones = new String[0];
+    public float[] tailWeights = {1f, 0.45f, 0.3f};
+    public float tailHang = 0, tailAlertLift = 10, tailFearLift = 35, tailSpeedLift = 6, tailSpeedMax = 40, tailAccelLift = 1.5f;
+    public float tailTurn = 0.08f, tailSideMax = 30, tailSway = 4, tailSwayRate = 0.25f, tailLieLift = 0;
+    public float tailSwat = 40, tailSwatMin = 4, tailSwatMax = 12, tailSwatTime = 0.7f, tailSwatLift = 8, tailShiverChance = 0.35f;
+    public float tailStiffness = 90, tailDamping = 9, tailSoft = 0.8f;
+    public float tailLiftMin = -2, tailLiftMax = 70, tailSideLimit = 40, tailLiftSign = -1;
+    public boolean tailSideY;
     // Respiracion
     public float breathRest = 0.28f, breathRun = 0.9f, breathAmount = 0.015f;
     // Golpe
@@ -250,6 +269,40 @@ public final class AnimProfile {
             flickKick = f(e, "flick_kick", flickKick);
             earMaxOut = f(e, "max_out", earMaxOut);
             earMaxIn = f(e, "max_in", earMaxIn);
+        }
+        JsonObject ta = obj(o, "tail");
+        if (ta != null) {
+            tailBones = strs(ta, "bones", tailBones);
+            if (ta.has("weights") && ta.get("weights").isJsonArray()) {
+                JsonArray a = ta.getAsJsonArray("weights");
+                tailWeights = new float[Math.max(1, a.size())];
+                for (int i = 0; i < a.size(); i++) tailWeights[i] = a.get(i).getAsFloat();
+            }
+            tailHang = f(ta, "hang", tailHang);
+            tailAlertLift = f(ta, "alert_lift", tailAlertLift);
+            tailFearLift = f(ta, "fear_lift", tailFearLift);
+            tailSpeedLift = f(ta, "speed_lift", tailSpeedLift);
+            tailSpeedMax = f(ta, "speed_max", tailSpeedMax);
+            tailAccelLift = f(ta, "accel_lift", tailAccelLift);
+            tailTurn = f(ta, "turn", tailTurn);
+            tailSideMax = f(ta, "turn_max", tailSideMax);
+            tailSway = f(ta, "sway", tailSway);
+            tailSwayRate = f(ta, "sway_rate", tailSwayRate);
+            tailLieLift = f(ta, "lie_lift", tailLieLift);
+            tailSwat = f(ta, "swat", tailSwat);
+            tailSwatMin = f(ta, "swat_min", tailSwatMin);
+            tailSwatMax = f(ta, "swat_max", tailSwatMax);
+            tailSwatTime = f(ta, "swat_time", tailSwatTime);
+            tailSwatLift = f(ta, "swat_lift", tailSwatLift);
+            tailShiverChance = f(ta, "shiver_chance", tailShiverChance);
+            tailStiffness = f(ta, "stiffness", tailStiffness);
+            tailDamping = f(ta, "damping", tailDamping);
+            tailSoft = f(ta, "soft", tailSoft);
+            tailLiftMin = f(ta, "lift_min", tailLiftMin);
+            tailLiftMax = f(ta, "lift_max", tailLiftMax);
+            tailSideLimit = f(ta, "side_max", tailSideLimit);
+            tailLiftSign = f(ta, "lift_sign", tailLiftSign);
+            tailSideY = "y".equals(str(ta, "side_axis", "z"));
         }
         JsonObject br = obj(o, "breath");
         if (br != null) {

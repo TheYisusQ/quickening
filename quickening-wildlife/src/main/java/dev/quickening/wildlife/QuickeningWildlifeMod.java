@@ -56,13 +56,14 @@ public final class QuickeningWildlifeMod {
         Escape.registerAll();
         Pace.registerAll();
         Grazers.registerAll();
-        // Los animales animados (vaca, oveja, cerdo) suben los escalones de un bloque andando, sin
+        // Los animales animados (AnimTracker.ANIMATED) suben los escalones de un bloque andando, sin
         // saltar (como el caballo de Minecraft); el cliente reparte la subida en una zancada
         // (CreatureAnimState.climbStep).
         modBus.addListener((net.neoforged.neoforge.event.entity.EntityAttributeModificationEvent e) -> {
-            for (var type : java.util.List.of(net.minecraft.world.entity.EntityTypes.COW, net.minecraft.world.entity.EntityTypes.SHEEP,
-                    net.minecraft.world.entity.EntityTypes.PIG)) {
-                e.add(type, net.minecraft.world.entity.ai.attributes.Attributes.STEP_HEIGHT, 1.0);
+            for (var type : dev.quickening.wildlife.anim.AnimTracker.ANIMATED) {
+                @SuppressWarnings("unchecked")
+                var living = (net.minecraft.world.entity.EntityType<? extends net.minecraft.world.entity.LivingEntity>) type;
+                e.add(living, net.minecraft.world.entity.ai.attributes.Attributes.STEP_HEIGHT, 1.0);
             }
         });
         Cover.registerAll();

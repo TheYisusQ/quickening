@@ -99,6 +99,16 @@
     "flick_min_interval": 3.0,
     "flick_max_interval": 9.0
   },
+  "tail": {
+    "_comment": "Cola 3D de la cria: dos tramos, la borla en el ultimo.",
+    "bones": ["tail", "tail2"],
+    "weights": [1, 0.45],
+    "hang": 0, "alert_lift": 12, "fear_lift": 40, "speed_lift": 9, "speed_max": 50, "accel_lift": 2,
+    "turn": 0.08, "turn_max": 30, "sway": 4, "sway_rate": 0.3, "lie_lift": 0,
+    "swat": 38, "swat_min": 3, "swat_max": 10, "swat_time": 0.6, "swat_lift": 10, "shiver_chance": 0.3,
+    "stiffness": 110, "damping": 10, "soft": 0.8,
+    "lift_min": -2, "lift_max": 75, "side_max": 40, "side_axis": "z", "lift_sign": -1
+  },
   "breath": {
     "rate_rest": 0.28,
     "rate_run": 0.9,

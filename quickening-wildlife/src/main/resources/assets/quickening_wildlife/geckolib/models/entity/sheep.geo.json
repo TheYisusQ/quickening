@@ -749,6 +749,80 @@
 							]
 						}
 					]
+				},
+				{
+					"name": "tail_root",
+					"parent": "body",
+					"pivot": [
+						0,
+						13,
+						0
+					],
+					"rotation": [
+						-90,
+						0,
+						0
+					]
+				},
+				{
+					"name": "tail",
+					"parent": "tail_root",
+					"pivot": [
+						0,
+						13,
+						1
+					],
+					"rotation": [
+						22,
+						0,
+						0
+					],
+					"cubes": [
+						{
+							"origin": [
+								-1,
+								9,
+								0
+							],
+							"size": [
+								2,
+								4,
+								2
+							],
+							"uv": [
+								20,
+								40
+							]
+						}
+					]
+				},
+				{
+					"name": "wool_tail",
+					"parent": "tail",
+					"pivot": [
+						0,
+						13,
+						1
+					],
+					"cubes": [
+						{
+							"origin": [
+								-1,
+								9,
+								0
+							],
+							"size": [
+								2,
+								4,
+								2
+							],
+							"uv": [
+								20,
+								40
+							],
+							"inflate": 0.75
+						}
+					]
 				}
 			]
 		}

@@ -801,6 +801,101 @@
 							"mirror": true
 						}
 					]
+				},
+				{
+					"name": "tail_root",
+					"parent": "body",
+					"pivot": [
+						0,
+						7,
+						1.5
+					],
+					"rotation": [
+						-90,
+						0,
+						0
+					]
+				},
+				{
+					"name": "tail",
+					"parent": "tail_root",
+					"pivot": [
+						0,
+						7,
+						1.5
+					],
+					"cubes": [
+						{
+							"origin": [
+								-0.5,
+								6.5,
+								1.5
+							],
+							"size": [
+								1,
+								1,
+								2
+							],
+							"uv": [
+								20,
+								40
+							]
+						}
+					]
+				},
+				{
+					"name": "tail2",
+					"parent": "tail",
+					"pivot": [
+						0,
+						7,
+						3
+					],
+					"cubes": [
+						{
+							"origin": [
+								-0.5,
+								7,
+								3
+							],
+							"size": [
+								1,
+								2,
+								1
+							],
+							"uv": [
+								26,
+								40
+							]
+						}
+					]
+				},
+				{
+					"name": "tail3",
+					"parent": "tail2",
+					"pivot": [
+						0,
+						8.5,
+						3.5
+					],
+					"cubes": [
+						{
+							"origin": [
+								-0.5,
+								9,
+								2.5
+							],
+							"size": [
+								1,
+								1,
+								1
+							],
+							"uv": [
+								30,
+								40
+							]
+						}
+					]
 				}
 			]
 		}

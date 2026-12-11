@@ -63,7 +63,7 @@ public final class SheepGeoRenderer extends CreatureGeoRenderer<Sheep, SheepRend
 
     private List<PartLayer.Pass> wool(SheepRenderState state) {
         if (state.isSheared) return List.of();
-        Identifier tex = CreatureTextures.INSTANCE.get(isBaby ? WOOL_BABY : WOOL, AnimalTextureEdit.Kind.SHEEP_WOOL);
+        Identifier tex = CreatureTextures.INSTANCE.get(isBaby ? WOOL_BABY : WOOL, isBaby ? AnimalTextureEdit.Kind.SHEEP_WOOL_BABY : AnimalTextureEdit.Kind.SHEEP_WOOL);
         return List.of(new PartLayer.Pass(getRenderType(state, tex), state.getWoolColor(), true));
     }
 

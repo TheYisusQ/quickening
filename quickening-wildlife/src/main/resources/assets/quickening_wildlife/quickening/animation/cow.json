@@ -85,6 +85,16 @@
     "flick_min_interval": 3.0,
     "flick_max_interval": 9.0
   },
+  "tail": {
+    "_comment": "Cola 3D (no esta en Minecraft): tres tramos, la borla en el ultimo. Ver AnimProfile.",
+    "bones": ["tail", "tail2", "tail3"],
+    "weights": [1, 0.45, 0.3],
+    "hang": 0, "alert_lift": 10, "fear_lift": 40, "speed_lift": 7, "speed_max": 45, "accel_lift": 1.5,
+    "turn": 0.08, "turn_max": 30, "sway": 3, "sway_rate": 0.22, "lie_lift": 0,
+    "swat": 42, "swat_min": 4, "swat_max": 12, "swat_time": 0.7, "swat_lift": 10, "shiver_chance": 0.35,
+    "stiffness": 90, "damping": 9, "soft": 0.8,
+    "lift_min": -2, "lift_max": 75, "side_max": 40, "side_axis": "z", "lift_sign": -1
+  },
   "breath": {
     "rate_rest": 0.28,
     "rate_run": 0.9,

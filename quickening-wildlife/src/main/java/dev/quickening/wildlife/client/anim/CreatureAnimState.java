@@ -57,6 +57,13 @@ public final class CreatureAnimState {
     /** Golpe: 0 nada, 1 encogida del todo. */
     public float flinch;
     /**
+     * Cola, por tramo (de la raiz a la punta), en radianes y relativo al tramo anterior: lift la
+     * levanta hacia atras y side la lleva hacia la derecha del animal (el renderizador pone los
+     * signos y los limites del perfil). shiver: temblor de la piel del lomo (radianes en Z).
+     */
+    public float[] tailLift = new float[0], tailSide = new float[0];
+    public float shiver;
+    /**
      * Giro del cuerpo tal como se dibuja (grados, del mundo). Sigue al de Minecraft, que gira de
      * golpe, a la velocidad de giro de la especie; parada, solo avanza a pasos. La cabeza mira
      * respecto a este giro, asi que va por delante.
@@ -129,6 +136,9 @@ public final class CreatureAnimState {
     private int stumbleLeg;
     private final Spring stumble = new Spring(), caper = new Spring(), thud = new Spring();
     private boolean getUpFails;
+    // Cola: angulo absoluto de cada tramo (muelles en cadena) y espantar moscas
+    private Spring[] tailLiftS = new Spring[0], tailSideS = new Spring[0];
+    private float swatTimer = 3f, swatT = -1f, swatSide = 1f, swayPhase, shiverT;
     private float pivotOvershoot, overSign;
 
     /**
@@ -200,10 +210,14 @@ public final class CreatureAnimState {
             if (clumsy > 0f) clumsy(p, dt, time);
             breathPhase = (breathPhase + dt * Mth.lerp(exertion, p.breathRest, p.breathRun)) % 1f;
             breath = p.breathAmount * (1f + exertion) * Mth.sin(breathPhase * Mth.TWO_PI);
+            tail(sync, action, p, dt, sleeping);
             if (entity.hurtTime > lastHurtTime) flinchSpring.kick(9f);
             flinch = Mth.clamp(flinchSpring.update(0f, p.flinchStiffness, p.flinchDamping, dt), -0.3f, 1.2f);
         } else {
-            modelPitch = modelRoll = modelDrop = breath = flinch = 0f;
+            modelPitch = modelRoll = modelDrop = breath = flinch = shiver = 0f;
+            for (int i = 0; i < tailLift.length; i++) { tailLift[i] = 0f; tailSide[i] = 0f; }
+            for (Spring sp : tailLiftS) sp.snap(0f);
+            for (Spring sp : tailSideS) sp.snap(0f);
             for (int i = 0; i < 4; i++) legOffset[i] = 0f;
             terrainPitch.snap(0f); terrainRoll.snap(0f); terrainDrop.snap(0f); leanRoll.snap(0f); leanPitch.snap(0f);
             climb.snap(0f);
@@ -716,6 +730,76 @@ public final class CreatureAnimState {
             return (float) Mth.clamp(h - y, -1.0, up);
         }
         return -1f;
+    }
+
+    /**
+     * Cola: cuelga relajada con un vaiven lento; a ratos da un latigazo hacia un lado para espantar
+     * moscas (mas a menudo quieta o pastando, a veces con un temblor de la piel), se queda atras con
+     * la inercia al girar, arrancar y correr, y se levanta y se tensa con la alerta y el miedo.
+     * Cada tramo sigue al anterior con un muelle mas blando: el latigazo llega a la punta con retraso.
+     */
+    private void tail(AnimSync sync, AnimAction action, AnimProfile p, float dt, boolean sleeping) {
+        int n = p.tailBones.length;
+        if (n == 0) return;
+        if (tailLift.length != n) {
+            tailLift = new float[n];
+            tailSide = new float[n];
+            tailLiftS = new Spring[n];
+            tailSideS = new Spring[n];
+            for (int i = 0; i < n; i++) { tailLiftS[i] = new Spring(); tailSideS[i] = new Spring(); }
+        }
+        int alert = sync.alert();
+        boolean fear = alert >= 3 || action == AnimAction.FLEE;
+        boolean standing = lying == Lying.STAND;
+        float moving = Mth.clamp(speed / 1.5f, 0f, 1f);
+        // Animo: tensa (menos vaiven, muelles mas duros) y levantada
+        float tense = fear ? 1f : alert >= 2 ? 0.6f : alert == 1 ? 0.2f : 0f;
+        float lift = p.tailHang + tense * (fear ? p.tailFearLift : p.tailAlertLift);
+        // Inercia: corriendo se queda atras y arriba; al arrancar, mas; al frenar, se va hacia delante
+        lift += Math.min(p.tailSpeedMax, p.tailSpeedLift * speed) + Mth.clamp(p.tailAccelLift * accel, -8f, 12f);
+        float side = Mth.clamp(-p.tailTurn * yawRate, -p.tailSideMax, p.tailSideMax);
+        // Vaiven relajado
+        swayPhase = (swayPhase + dt * p.tailSwayRate * (1f + moving)) % 1f;
+        side += p.tailSway * (1f - 0.7f * tense) * Mth.sin(swayPhase * Mth.TWO_PI);
+        if (!standing) lift = sleeping ? p.tailLieLift : p.tailLieLift + 0.3f * lift;
+        // Espantar moscas: quieta, pastando o tumbada despierta; casi nunca corriendo o con miedo
+        if (!sleeping && !fear) {
+            swatTimer -= dt * (moving > 0.5f ? 0.25f : sync.has(AnimSync.EATING) ? 1.4f : 1f);
+            if (swatTimer <= 0f && swatT < 0f) {
+                swatTimer = Mth.lerp(random.nextFloat(), p.tailSwatMin, p.tailSwatMax);
+                swatT = 0f;
+                swatSide = random.nextBoolean() ? 1f : -1f;
+                if (random.nextFloat() < p.tailShiverChance) shiverT = 0.45f;
+            }
+        }
+        if (swatT >= 0f) {
+            swatT += dt;
+            float u = swatT / p.tailSwatTime;
+            if (u >= 1f) swatT = -1f;
+            else {
+                // Sale deprisa hacia el lado, vuelve y rebota un poco al otro
+                float pulse = Mth.sin(u * Mth.PI) * (1f - 0.35f * u) - 0.25f * Mth.sin(u * Mth.TWO_PI) * u;
+                side += swatSide * p.tailSwat * pulse;
+                lift += p.tailSwatLift * Mth.sin(u * Mth.PI);
+            }
+        }
+        if (shiverT > 0f) {
+            shiverT -= dt;
+            shiver = 0.012f * Math.max(0f, shiverT / 0.45f) * Mth.sin(lastTime * 75f);
+        } else shiver = 0f;
+        float stiff = p.tailStiffness * (1f + tense), damp = p.tailDamping * (1f + 0.5f * tense);
+        float prevLift = 0f, prevSide = 0f;
+        for (int i = 0; i < n; i++) {
+            float w = i < p.tailWeights.length ? p.tailWeights[i] : p.tailWeights[p.tailWeights.length - 1];
+            // Cada tramo va hacia el angulo del anterior mas su parte; mas blando hacia la punta
+            float soft = 1f / (1f + p.tailSoft * i);
+            float a = tailLiftS[i].update(prevLift + w * lift * Mth.DEG_TO_RAD, stiff * soft, damp * (float) Math.sqrt(soft), dt);
+            float b = tailSideS[i].update(prevSide + w * side * Mth.DEG_TO_RAD, stiff * soft, damp * (float) Math.sqrt(soft), dt);
+            tailLift[i] = a - prevLift;
+            tailSide[i] = b - prevSide;
+            prevLift = a;
+            prevSide = b;
+        }
     }
 
     private void lean(AnimProfile p, float dt) {
