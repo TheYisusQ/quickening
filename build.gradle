@@ -1,7 +1,7 @@
 // Proyecto raiz de Quickening. Cada mod es un subproyecto con su propio build.gradle.
 plugins {
     id 'net.neoforged.moddev' version '2.0.149' apply false
-    // Sube los .jar a CurseForge (gradlew publicar). Ver docs/publicacion.md
+    // Sube los .jar a CurseForge (gradlew publicar). Ver docs/curseforge/cambios/ para los registros de cambios
     id 'me.modmuss50.mod-publish-plugin' version '2.2.1' apply false
 }
 

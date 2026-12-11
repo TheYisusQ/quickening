@@ -41,3 +41,6 @@ repo/
 
 ### Entregas (.jar por version, se guardan solo en local)
 entregas/
+
+### Material local (no se publica)
+referencias/

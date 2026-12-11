@@ -4,11 +4,7 @@
 
 Quickening reemplaza la IA de las criaturas de Minecraft para que se comporten como animales de verdad. Van en manada o solas, forman cadenas alimenticias, se defienden y toleran a otras criaturas. Comen, beben, descansan, duermen, juegan y luchan. Sus animaciones reaccionan al entorno.
 
-Estado: versión 0.28.0. Quickening: Wildlife controla 41 especies de animales de las tres dimensiones con un único sistema, cada una con un instinto de peligro acorde a su entorno: comen, beben, duermen, van en grupo, cazan y huyen. La vaca ya tiene modelo y animaciones propias con GeckoLib. Las abejas usan el sistema de feromonas de la API (rastro, alarma, hogar). La domesticación está desactivada (configurable por animal) hasta su rework.
-
-## Entregas
-
-`gradlew entregar` copia los .jar de la versión actual a `entregas/<versión>/` junto con `CHANGELOG.md`. Nunca sobrescribe: antes de cada entrega hay que subir `mod_version` en `gradle.properties`. Todos los mods llevan la misma versión.
+Estado: beta (0.29.x). Quickening: Wildlife controla 41 especies de animales del Overworld y el Nether con un único sistema, cada una con un instinto de peligro acorde a su entorno: comen, beben, duermen, van en grupo, cazan y huyen. La vaca, la oveja y el cerdo ya tienen modelo y animaciones propias con GeckoLib. Las abejas usan el sistema de feromonas de la API (rastro, alarma, hogar). La domesticación está desactivada (configurable por animal) hasta su rework.
 
 ## Compilar
 
@@ -40,9 +36,10 @@ Las criaturas de otros mods tendrán compatibilidad opcional, mediante datapacks
 
 - `docs/`: diseño y decisiones.
 - `arte/`: modelos y texturas de Blockbench, en estilo Minecraft.
-- `referencias/`: material de inspiración. Nada de código ni assets ajenos.
+- `docs/curseforge/cambios/`: registro de cambios de cada versión publicada.
 
 ## Enlaces
 
-- Repositorio (privado): https://github.com/TheYisusQ/quickening
-- Guía general de proyectos: `../GUIA-GENERAL.md`
+- Quickening API en CurseForge: https://www.curseforge.com/minecraft/mc-mods/quickening-api
+- Quickening: Wildlife en CurseForge: https://www.curseforge.com/minecraft/mc-mods/quickening-wildlife
+- Errores e ideas: https://github.com/TheYisusQ/quickening/issues
