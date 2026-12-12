@@ -22,6 +22,9 @@ public final class WildlifeConfig {
     /** Animales que no se pueden montar, por id. */
     public final ModConfigSpec.ConfigValue<List<? extends String>> noRidingList;
 
+    /** Si los animales grandes se bajan de una esquina o dan un paso cuando sus patas quedan sin suelo (0.34.0). */
+    public final ModConfigSpec.BooleanValue supportFix;
+
     private WildlifeConfig(ModConfigSpec.Builder b) {
         b.comment("Montar animales. Mientras llega el sistema de monta universal, los montables vienen desactivados:",
                         "el jugador no se sube (ni con clic derecho, ni con silla, ni a uno ya domesticado).",
@@ -34,6 +37,14 @@ public final class WildlifeConfig {
         noRidingList = b.comment("Animales que no se pueden montar, por id (tambien de otros mods).")
                 .translation("quickening_wildlife.configuration.riding.no_riding_list")
                 .defineListAllowEmpty("no_riding_list", DEFAULT_NO_RIDING, () -> "", o -> o instanceof String s && s.contains(":"));
+        b.pop();
+        b.comment("Apoyo de los animales grandes (vaca, champinaca, caballos, llamas, camello).")
+                .translation("quickening_wildlife.configuration.body")
+                .push("body");
+        supportFix = b.comment("true = si el animal se queda quieto apoyado solo en una esquina de su caja, se baja;",
+                        "si sus patas de atras (o de delante) quedan sin suelo, da un paso adelante (o atras).")
+                .translation("quickening_wildlife.configuration.body.support_fix")
+                .define("support_fix", true);
         b.pop();
     }
 

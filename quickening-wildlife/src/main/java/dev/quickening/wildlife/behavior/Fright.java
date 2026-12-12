@@ -11,6 +11,9 @@ import dev.quickening.api.personality.Trait;
 import dev.quickening.api.world.QuickeningAttachments;
 import dev.quickening.api.world.QuickeningWorld;
 import dev.quickening.wildlife.QuickeningWildlifeMod;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -19,7 +22,12 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
@@ -30,10 +38,12 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.WeakHashMap;
+import java.util.function.Supplier;
 
 /**
- * El susto de un golpe (0.31.0). Un animal golpeado huye en serio y no lo olvida enseguida:
+ * El susto de un golpe (0.33.0). Un animal golpeado huye en serio y no lo olvida enseguida:
  *
  * <ol>
  *   <li><b>Carrera:</b> corre hasta alejarse {@code run} bloques de donde le pegaron y de quien le
@@ -43,6 +53,10 @@ import java.util.WeakHashMap;
  *   <li><b>Rencor:</b> durante varios minutos recuerda a quien le pego: si lo ve acercarse, se aparta
  *       andando, y si llega cerca, vuelve a correr.</li>
  * </ol>
+ *
+ * <p>El susto se guarda con el animal (attachment {@code quickening_wildlife:fright}, 0.34.0): quien
+ * le pego (UUID) y los plazos en ticks de juego. Asi sobrevive a salir y volver al mundo y a la
+ * descarga del chunk, y con {@code /tick freeze} los plazos no corren (el tiempo de juego se para).
  *
  * <p>Los de su especie que estan cerca se asustan tambien, con una carrera mas corta. Los valores de
  * cada especie estan en {@code data/quickening_wildlife/quickening/susto.json} (lo escribe
@@ -56,18 +70,49 @@ public final class Fright {
 
     /** El susto de un animal. */
     public static final class State {
-        int attacker;
-        Vec3 start;
+        UUID attacker;
+        Vec3 start = Vec3.ZERO;
         double run;
         boolean running;
         long runUntil, nervousUntil, grudgeUntil;
+
+        State() {}
+
+        State(UUID attacker, Vec3 start, double run, boolean running, long runUntil, long nervousUntil, long grudgeUntil) {
+            this.attacker = attacker;
+            this.start = start;
+            this.run = run;
+            this.running = running;
+            this.runUntil = runUntil;
+            this.nervousUntil = nervousUntil;
+            this.grudgeUntil = grudgeUntil;
+        }
 
         public boolean running() { return running; }
 
         public boolean nervous(long now) { return now < nervousUntil; }
 
-        public int attacker() { return attacker; }
+        /** Si {@code e} es quien le asusto. */
+        public boolean isAttacker(Entity e) { return attacker != null && attacker.equals(e.getUUID()); }
+
+        boolean active() { return attacker != null && (grudgeUntil > 0 || nervousUntil > 0); }
+
+        static final MapCodec<State> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+                UUIDUtil.CODEC.fieldOf("attacker").forGetter(s -> s.attacker),
+                Vec3.CODEC.fieldOf("start").forGetter(s -> s.start),
+                com.mojang.serialization.Codec.DOUBLE.fieldOf("run").forGetter(s -> s.run),
+                com.mojang.serialization.Codec.BOOL.fieldOf("running").forGetter(s -> s.running),
+                com.mojang.serialization.Codec.LONG.fieldOf("run_until").forGetter(s -> s.runUntil),
+                com.mojang.serialization.Codec.LONG.fieldOf("nervous_until").forGetter(s -> s.nervousUntil),
+                com.mojang.serialization.Codec.LONG.fieldOf("grudge_until").forGetter(s -> s.grudgeUntil)
+        ).apply(i, State::new));
     }
+
+    private static final DeferredRegister<AttachmentType<?>> TYPES =
+            DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, QuickeningWildlifeMod.MOD_ID);
+    /** El susto guardado con el animal (vacio si no tiene). */
+    public static final Supplier<AttachmentType<State>> FRIGHT = TYPES.register("fright",
+            () -> AttachmentType.builder(State::new).serialize(State.CODEC, State::active).build());
 
     private static final Params DEFAULT = new Params(16, 30, 45, 120, 0.6, 0);
     private static final Map<EntityType<?>, Params> TABLE = new HashMap<>();
@@ -75,10 +120,22 @@ public final class Fright {
     /** Radio en que los de su especie se asustan con el golpe. */
     private static final double HERD = 16;
 
-    public static void register() {
+    public static void register(IEventBus modBus) {
+        TYPES.register(modBus);
         load();
         NeoForge.EVENT_BUS.addListener(Fright::onDamage);
         NeoForge.EVENT_BUS.addListener(Fright::onTick);
+        NeoForge.EVENT_BUS.addListener(Fright::onJoin);
+    }
+
+    /** Al cargarse un animal con un susto guardado (volver al mundo, recargar el chunk), sigue con el. */
+    private static void onJoin(EntityJoinLevelEvent event) {
+        if (event.getLevel().isClientSide() || !(event.getEntity() instanceof Mob mob) || !covers(mob)) return;
+        State s = mob.getExistingDataOrNull(FRIGHT.get());
+        if (s == null || !s.active()) return;
+        synchronized (STATES) {
+            STATES.put(mob, s);
+        }
     }
 
     private static void load() {
@@ -132,7 +189,7 @@ public final class Fright {
         Params p = params(mob);
         float bold = brain.personality().get(Trait.BOLDNESS);
         State s = new State();
-        s.attacker = attacker.getId();
+        s.attacker = attacker.getUUID();
         s.start = mob.position();
         s.run = p.run() * strength * (1.2 - 0.4 * bold);
         s.running = true;
@@ -140,6 +197,7 @@ public final class Fright {
         int nervous = p.nervousMin() + mob.getRandom().nextInt(Math.max(1, p.nervousMax() - p.nervousMin() + 1));
         s.nervousUntil = now + 20L * Math.round(nervous * strength);
         s.grudgeUntil = now + 20L * Math.round(p.grudge() * (strength >= 1f ? 1f : 0.5f));
+        mob.setData(FRIGHT.get(), s);
         synchronized (STATES) {
             STATES.put(mob, s);
         }
@@ -167,6 +225,8 @@ public final class Fright {
     }
 
     private static void onTick(ServerTickEvent.Post event) {
+        // Con /tick freeze no se hace nada (y el tiempo de juego, del que cuelgan los plazos, no avanza)
+        if (!event.getServer().tickRateManager().runsNormally()) return;
         if (event.getServer().getTickCount() % 5 != 0) return;
         List<Map.Entry<Mob, State>> all;
         synchronized (STATES) {
@@ -187,6 +247,7 @@ public final class Fright {
             }
             EcoBrain brain = QuickeningWorld.brainOf(mob).orElse(null);
             Entity a = level.getEntity(s.attacker);
+            if (a == null) a = level.getServer().getPlayerList().getPlayer(s.attacker);
             if (brain == null || a == null || !a.isAlive() || a.isSpectator()) {
                 s.running = false;
                 continue;
@@ -222,5 +283,6 @@ public final class Fright {
         synchronized (STATES) {
             STATES.remove(mob);
         }
+        if (mob != null && mob.isAlive()) mob.removeData(FRIGHT.get());
     }
 }

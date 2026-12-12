@@ -500,3 +500,22 @@ Medido en 5 minutos con 10 animales (4 vacas, 3 ovejas, 3 cerdos), con el jugado
 | Veces que vigila | 1–6 | 9 |
 | Distancia de la vaca golpeada a los 8 s | 11 bloques, y luego reculando | 27 bloques |
 | Distancia de la compañera a los 30 s | 12,7 bloques | 21,1 bloques |
+
+## 14. Correcciones tras probar la 0.33.0: bocas, susto guardado y apoyo (0.35.0) y decisiones
+
+**Bocas.** El autor vio de cerca el camello, la vaca y el cerdo: solo la del camello se veía bien (hocico largo y estrecho con la mandíbula por debajo); en las demás la boca abierta daba hasta miedo. Se quitó en todas menos el camello (adulto y cría): `tools/bocas.py` solo parte el modelo del camello, `AnimalTextureEdit` solo pinta el interior de su boca y `generar_animaciones.py` (`CON_BOCA`) quita las pistas `jaw` del resto. Donde no hay boca, masticar y rumiar es un cabeceo de un grado del hocico, sin abrir nada (el balanceo lateral de la cabeza parecía un temblor). La IA no cambia: el bocado sigue durando 80 ticks. Las medidas de las mandíbulas quitadas quedan anotadas en `bocas.py` por si se rehacen con otro diseño.
+
+**Susto guardado.** El susto vivía solo en memoria (un mapa débil por animal), así que se perdía al salir del mundo o descargarse el chunk; no tenía que ver con `/tick freeze`. Ahora es un attachment serializable (`quickening_wildlife:fright`): UUID de quien le pegó, sitio del golpe, distancia de huida, si está corriendo y los plazos de carrera, nervios y rencor en tiempo de juego absoluto. Al cargarse el animal (`EntityJoinLevelEvent`) vuelve al mapa y sigue; a quien le pegó se le busca por UUID entre las entidades y los jugadores. Con el juego congelado no se procesa (y el tiempo de juego, del que cuelgan los plazos, tampoco avanza). Se borra cuando acaban nervios y rencor.
+
+Pruebas: golpe a una vaca, huida de 27 bloques; `/tick freeze`; servidor reiniciado. La vaca seguía con el susto (mismos plazos) y, al acercarse quien le pegó, volvió a huir 18 bloques en 6 s. Con descarga del chunk (jugador a 3500 bloques y vuelta): igual, el rencor la hizo huir otros 16 bloques.
+
+**Apoyo de los animales grandes.** La caja de Minecraft de estos animales es un cuadrado más ancho que el cuerpo: con una esquina sobre un bloque, el animal se queda en el aire. Se estudió hacer la caja pequeña (del ancho de un jugador, bajo las patas de delante) y se descartó: con una caja pequeña el cuerpo se mete en paredes y vallas, y habría que rehacer la colisión del cuerpo con cajas sonda, la zona de golpe y correa del cliente (no hay evento de NeoForge para ampliar el `pick`, haría falta un mixin) y la visibilidad. En su lugar, `behavior/Support` corrige la postura en la que se queda, con la caja de siempre:
+
+- Cada medio segundo, si está quieto en el suelo, mira si hay suelo a no más de medio bloque bajo cada pata (posiciones de las patas del modelo, giradas como el cuerpo y a escala de cría).
+- Ninguna pata con suelo (sobre una esquina): se baja, empujado lejos del bloque que le sostiene.
+- Las de atrás sin suelo: avanza un poco. Las de delante sin suelo: retrocede un poco. Se repite hasta que tiene suelo.
+- Lo que queda entre medias (un escalón de un bloque bajo las patas de atrás) lo resuelve la capa de terreno del cliente, con el cabeceo del cuerpo limitado ahora a 18° (antes 22°).
+- Opción `body.support_fix` en la configuración sincronizada.
+
+Pruebas (capturas `capturas-anim/hojas/apoyo_antes_despues.png`): un camello sobre la esquina de un bloque se bajaba en menos de un segundo; un caballo con las patas de atrás fuera de un escalón avanzó 0,26 bloques hasta apoyarlas; una vaca con las de delante sobre un desnivel de 2 retrocedió 0,26 bloques. Sin la opción, los tres se quedaban como estaban. Un camello en un pasillo de 2 de ancho entre vallas no hizo nada (tenía suelo).
+

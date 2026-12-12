@@ -43,6 +43,10 @@ MODELOS = {
 # Cuanto baja todo al tumbarse (pixeles de vaca): el cuerpo queda a 1-3 pixeles del suelo
 BAJADA = {'vaca': -9.0, 'oveja': -10.0, 'cerdo': -10.0, 'cabra': -8.0, 'caballo': -11.0, 'llama': -13.0, 'camello': -11.0}
 
+# Especies cuyo modelo tiene mandibula (tools/bocas.py). Desde la 0.34.0 solo el camello: en las
+# demas la boca abierta quedaba rara y se quito.
+CON_BOCA = {'camello'}
+
 LEGS = ['right_front_leg', 'left_front_leg', 'right_hind_leg', 'left_hind_leg']
 KNEES = [l + '_lower' for l in LEGS]
 ALL_ROOT = ['head', 'body'] + LEGS + KNEES
@@ -392,9 +396,12 @@ def construir(especie):
     # cabra, llama, camello). El cerdo y los caballos no rumian: su clip no mueve nada.
     L = 1.6
     ch = {}
-    if especie not in ('cerdo', 'caballo'):
+    if especie in CON_BOCA:
         merge(ch, 'jaw', 'rotation', wave(L, lambda u: [3.5 * (0.5 - 0.5 * math.cos(4 * math.pi * u)),
                                                         6 * math.sin(2 * math.pi * u), 0], 16))
+    elif especie not in ('cerdo', 'caballo'):
+        # Sin boca: el hocico apenas sube y baja al masticar (un grado), sin abrir nada
+        merge(ch, 'head', 'rotation', wave(L, lambda u: [1.0 * (0.5 - 0.5 * math.cos(4 * math.pi * u)), 0, 0], 16))
     anims['chew'] = {'loop': True, 'animation_length': L, 'bones': ch}
 
     # Beber: cabeza baja, hocico en el agua y lengüetazos rapidos (la boca se abre a cada uno).
@@ -476,6 +483,10 @@ def construir(especie):
         anims[name] = {'loop': False, 'animation_length': 0.4, 'bones': {bone: {'rotation': channel(
             [(0, [0, 0, 0]), (0.07, [-10, 0, 38 * sign]), (0.16, [4, 0, -8 * sign]), (0.26, [0, 0, 6 * sign]), (0.4, [0, 0, 0])])}}}
 
+    if especie not in CON_BOCA:
+        # Sin mandibula en el modelo (ver tools/bocas.py): fuera sus pistas
+        for a in anims.values():
+            a['bones'].pop('jaw', None)
     return anims
 
 

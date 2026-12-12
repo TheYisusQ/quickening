@@ -26,26 +26,18 @@ DIR = os.path.join(os.path.dirname(__file__), '..', 'src', 'main', 'resources', 
 
 # modelo: (hueso, [(indice del cubo, filas de la mandibula jh, fondo jd)], zona de la boca (x, y))
 BOCAS = {
-    'cow': ('head', [(0, 2, 4), (1, 2, 1)], (60, 62)),
-    'cow_baby': ('head', [(0, 1, 3), (3, 1, 1)], (60, 62)),
-    'sheep': ('head', [(0, 2, 4)], (60, 62)),
-    'sheep_baby': ('head', [(0, 1, 3)], (60, 62)),
-    'pig': ('head', [(0, 1, 4)], (60, 62)),
-    'pig_cold': ('head', [(0, 1, 4)], (60, 62)),
-    'pig_baby': ('head', [(0, 1, 3)], (60, 62)),
-    'goat': ('nose', [(0, 2, 4)], (56, 0)),
-    'goat_baby': ('head', [(0, 1, 3)], (60, 62)),
-    'horse': ('upper_mouth', [(0, 2, 5)], (56, 0)),
-    'donkey': ('upper_mouth', [(0, 2, 5)], (56, 0)),
-    'mule': ('upper_mouth', [(0, 2, 5)], (56, 0)),
-    'horse_baby': ('skull', [(0, 1, 4)], (60, 62)),
-    'donkey_baby': ('head_r1', [(0, 1, 4)], (60, 62)),
-    'mule_baby': ('head_r1', [(0, 1, 4)], (60, 62)),
-    'llama': ('head', [(0, 1, 4)], (124, 62)),
-    'llama_baby': ('head', [(1, 1, 3)], (60, 62)),
     'camel': ('head', [(2, 2, 6)], (124, 126)),
     'camel_baby': ('head', [(2, 1, 3)], (60, 62)),
 }
+# 0.34.0: el autor probo la 0.33.0 y solo la boca del camello se veia bien (hocico largo y estrecho,
+# con la mandibula por debajo). En las demas (vaca, cerdo y, por si acaso, el resto) la boca abierta
+# quedaba rara y se quito: su modelo vuelve a no tener "jaw" y mastican moviendo un poco la cabeza.
+# Estas eran sus medidas, por si se rehace con otro diseno:
+#   cow (head, [(0, 2, 4), (1, 2, 1)]), cow_baby (head, [(0, 1, 3), (3, 1, 1)]), sheep (head, [(0, 2, 4)]),
+#   sheep_baby (head, [(0, 1, 3)]), pig/pig_cold (head, [(0, 1, 4)]), pig_baby (head, [(0, 1, 3)]),
+#   goat (nose, [(0, 2, 4)]), goat_baby (head, [(0, 1, 3)]), horse/donkey/mule (upper_mouth, [(0, 2, 5)]),
+#   horse_baby (skull, [(0, 1, 4)]), donkey_baby/mule_baby (head_r1, [(0, 1, 4)]), llama (head, [(0, 1, 4)]),
+#   llama_baby (head, [(1, 1, 3)]).
 
 # Por cara: (eje de la u, la u crece hacia el maximo del eje?, eje de la v, la v crece hacia el maximo?)
 # Ejes 0 x, 1 y, 2 z. En las caras de lado la v crece hacia abajo.

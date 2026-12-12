@@ -297,7 +297,7 @@ public final class Escape {
             if (stand <= 0 || threat == null || boldness < 1.0 - stand) return false;
             if (mob instanceof AgeableMob a && a.isBaby()) return false;
             Fright.State f = Fright.get(mob);
-            if (f != null && f.attacker() == threat.getId()) return false; // quien ya le ha pegado no es pequeno
+            if (f != null && f.isAttacker(threat)) return false; // quien ya le ha pegado no es pequeno
             double size = threat.getBbWidth() * threat.getBbWidth() * threat.getBbHeight();
             double own = mob.getBbWidth() * mob.getBbWidth() * mob.getBbHeight();
             return size < own * 0.5 && threat.getDeltaMovement().horizontalDistanceSqr() < 0.15 * 0.15;

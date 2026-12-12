@@ -1,5 +1,14 @@
 # Cambios de Quickening (antes Ecotone)
 
+## 0.35.0 (12 de diciembre de 2026)
+
+Hacen falta los tres .jar de esta versión y GeckoLib 5.5.7 o superior. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.
+
+**Quickening: Wildlife** (correcciones tras probar la 0.33.0)
+- Bocas: solo el camello conserva la mandíbula que se abre. En los demás la boca abierta quedaba rara y se quitó: mastican y rumian con un leve cabeceo, y el bocado dura lo mismo.
+- El susto se guarda con el animal (quién le pegó y cuánto le queda de huida, nervios y rencor). Ya no lo olvida al salir y volver al mundo ni al descargarse el chunk, y con `/tick freeze` los plazos no corren.
+- Apoyo de los animales grandes (vaca, champiñaca, caballo, burro, mula, llamas y camello): si se queda quieto apoyado solo en la esquina de un bloque, se baja en vez de quedarse en el aire, y si tiene las patas de atrás (o de delante) sobre el vacío, avanza (o retrocede) hasta tener suelo. El cuerpo se inclina como mucho 18° para seguir el terreno. Opción `body.support_fix` (activada).
+
 ## 0.34.0 (12 de diciembre de 2026)
 
 Hacen falta los tres .jar de esta versión y GeckoLib 5.5.7 o superior. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.

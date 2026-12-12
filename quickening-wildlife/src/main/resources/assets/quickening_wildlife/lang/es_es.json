@@ -7,5 +7,9 @@
   "quickening_wildlife.configuration.riding.no_riding": "Sin montura",
   "quickening_wildlife.configuration.riding.no_riding.tooltip": "Activado: los animales de la lista no se pueden montar. Desactivado: como en Minecraft.",
   "quickening_wildlife.configuration.riding.no_riding_list": "Animales sin montura",
-  "quickening_wildlife.configuration.riding.no_riding_list.tooltip": "Ids de los animales que no se pueden montar (también de otros mods)."
+  "quickening_wildlife.configuration.riding.no_riding_list.tooltip": "Ids de los animales que no se pueden montar (también de otros mods).",
+  "quickening_wildlife.configuration.body": "Apoyo de los animales grandes",
+  "quickening_wildlife.configuration.body.tooltip": "Los animales grandes no se quedan subidos en la esquina de su caja.",
+  "quickening_wildlife.configuration.body.support_fix": "Corregir el apoyo",
+  "quickening_wildlife.configuration.body.support_fix.tooltip": "Activado: un animal quieto apoyado solo en la esquina de un bloque se baja, y uno con las patas de atrás (o de delante) sin suelo da un paso adelante (o atrás)."
 }
