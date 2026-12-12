@@ -47,7 +47,7 @@ ZOMBIE_RELATIONS = {**HUMANS, **ANIMALS, "minecraft:iron_golem": BANE, "#quicken
 SKELETON_RELATIONS = {**HUMANS, "minecraft:iron_golem": P, "minecraft:wolf": BANE, "#minecraft:skeletons": KIN}
 
 UNDEAD_NEEDS = {"quickening:hunger": 0, "quickening:thirst": 0, "quickening:social": 0, "quickening:play": 0,
-                "quickening:fatigue": 0, "quickening:sleep": 0, "quickening:craving": 1}
+                "quickening:fatigue": 0, "quickening:sleep": 0, "quickening:craving": 1, "quickening:collection": 0}
 
 
 def perception(sight, fov, hearing, smell, memory=12, half=30, threat=8):
@@ -261,7 +261,7 @@ def spider(entity, hunt_action, sight, smell, extra_relations=None):
     if extra_relations:
         rel.update(extra_relations)
     needs = {"quickening:hunger": 1, "quickening:thirst": 0, "quickening:social": 0, "quickening:play": 0,
-             "quickening:fatigue": 1, "quickening:sleep": 0, "quickening:craving": 0}
+             "quickening:fatigue": 1, "quickening:sleep": 0, "quickening:craving": 0, "quickening:collection": 0}
     hunting_time = C("de noche o a oscuras", dark, logi(10, 0.5))
     return {
         "entity": entity, "social": "solitary", "perception": perception(sight, 270, 12, smell),
@@ -304,6 +304,106 @@ def spider(entity, hunt_action, sight, smell, extra_relations=None):
 species["spider"] = spider("minecraft:spider", NF + "spider_hunt", 16, 10)
 # La araña de cueva: igual, mas pequeña; envenena y se aparta tras cada mordisco.
 species["cave_spider"] = spider("minecraft:cave_spider", NF + "cave_spider_hunt", 12, 8)
+
+
+# --- Etapa 4: enderman, bruja, slime, cubo de magma y phantom (hostiles.md, apartado 8) ---
+def needs_only(**rates):
+    base = {"quickening:hunger": 0, "quickening:thirst": 0, "quickening:social": 0, "quickening:play": 0,
+            "quickening:fatigue": 0, "quickening:sleep": 0, "quickening:craving": 0, "quickening:collection": 0}
+    for k, v in rates.items():
+        base["quickening:" + k] = v
+    return base
+
+
+health_low = world("health_low")
+
+# El enderman: pacifico salvo que le mires a los ojos o le pegues (entonces el codigo le hace recordar
+# al culpable como presa durante 2 minutos). Colecciona bloques. Caza endermites.
+species["enderman"] = {
+    "entity": "minecraft:enderman", "social": "solitary", "perception": perception(32, 180, 12, 2, half=60),
+    "senses": ["noise"], "default_relations": False, "need_rates": needs_only(collection=1, fatigue=0.5),
+    "relations": {"minecraft:endermite": P, "minecraft:enderman": KIN},
+    "locomotion": dict(HUMANOID), "vision": {"night_vision": 0.8, "silhouette": "humanoid"},
+    "actions": [
+        idle(0.3),
+        {"id": "quickening:wander", "weight": 0.35, "considerations": [C("activo", trait("activity"), lin(0.6, 0.4))]},
+        {"id": "quickening:collect", "weight": 1.0, "inertia": 0.8, "considerations": [
+            C("ganas de coleccionar", need("collection"), logi(10, 0.6)), C("tranquilo", knows("prey"), "inverse"),
+            C("no acaba de fallar", cooldown("quickening:collect", 30))]},
+        {"id": NF + "enderman_hunt", "weight": 3.0, "inertia": 0.7, "considerations": [
+            C("alguien a quien odia", knows("prey")), C("no le ha perdido el rastro", NOT(lost(6))),
+            C("no muy lejos", prox("prey", 64), poly(0.3))]},
+        search(1.4),
+    ]}
+
+# La bruja: vive cerca de su casa, lanza pociones desde una distancia comoda y se retira malherida.
+species["witch"] = {
+    "entity": "minecraft:witch", "social": "solitary", "perception": perception(16, 200, 12, 4),
+    "senses": ["noise", "light"], "default_relations": False, "need_rates": needs_only(craving=0.5, fatigue=1),
+    "relations": {"minecraft:player": P, "minecraft:iron_golem": "quickening:threat", "minecraft:witch": KIN},
+    "locomotion": dict(HUMANOID), "vision": {"night_vision": 0.6, "silhouette": "humanoid"},
+    "actions": [
+        idle(0.3),
+        {"id": "quickening:wander", "weight": 0.3, "considerations": [
+            C("cerca de casa", {"type": "data", "key": NF + "far_from_home"}, "inverse")]},
+        {"id": NF + "go_home", "weight": 1.2, "inertia": 0.6, "considerations": [
+            C("lejos de casa", {"type": "data", "key": NF + "far_from_home"}, logi(10, 0.4)),
+            C("tranquila", knows("prey"), "inverse")]},
+        {"id": NF + "witch_potions", "weight": 2.0, "inertia": 0.6, "considerations": [
+            C("hay presa", knows("prey")), C("no le ha perdido el rastro", NOT(lost())),
+            C("cerca", prox("prey", 20), poly(0.5)), C("ganas", need("craving"), lin(0.4, 0.6))]},
+        {"id": "quickening:investigate", "weight": 0.8, "inertia": 0.5, "considerations": [
+            C("ruido o luz", NOISE_OR_LIGHT, logi(12, 0.2)), C("cerca de casa", {"type": "data", "key": NF + "far_from_home"}, "inverse"),
+            C("no acaba de mirar", cooldown("quickening:investigate", 20))]},
+        search(1.2),
+        {"id": NF + "witch_retreat", "weight": 2.8, "inertia": 0.5, "considerations": [
+            C("malherida", health_low, logi(12, 0.6)), C("con quien pelea", knows("prey"))]},
+        flee_threat(2.4, 8),
+    ]}
+
+
+def cube(entity, extra_prey):
+    rel = {"minecraft:player": P, "minecraft:iron_golem": P, "minecraft:frog": "quickening:threat", entity: KIN}
+    for e in extra_prey:
+        rel[e] = P
+    tiny = {"type": "data", "key": NF + "tiny"}
+    return {
+        "entity": entity, "social": "solitary", "perception": perception(16, 270, 8, 4),
+        "senses": ["noise"], "default_relations": False, "need_rates": needs_only(hunger=1, social=1),
+        "relations": rel, "vision": {"night_vision": 0.5, "silhouette": "block"},
+        "actions": [
+            idle(0.15),
+            {"id": "quickening:wander", "weight": 0.35, "considerations": [C("activo", trait("activity"), lin(0.6, 0.4))]},
+            {"id": NF + "cube_hunt", "weight": 2.0, "inertia": 0.6, "considerations": [
+                C("hay presa", knows("prey")), C("no le ha perdido el rastro", NOT(lost())),
+                C("cerca", prox("prey", 16), poly(0.5)), C("hambre", need("hunger"), lin(0.5, 0.5))]},
+            {"id": NF + "follow_bigger", "weight": 0.9, "inertia": 0.5, "considerations": [
+                C("quiere compañia", need("social"), lin(0.7, 0.3)), C("sin presa", knows("prey"), "inverse"),
+                C("no acaba de fallar", cooldown(NF + "follow_bigger", 10))]},
+            search(1.0, [C("hambre", need("hunger"), lin(0.5, 0.5))]),
+            flee_threat(2.6, 8, [C("pequeño", tiny)]),
+        ]}
+
+
+# El slime y el cubo de magma: saltan hacia la presa con hambre de verdad; los pequeños siguen a los
+# grandes y huyen de las ranas.
+species["slime"] = cube("minecraft:slime", ["minecraft:chicken", "minecraft:rabbit"])
+species["magma_cube"] = cube("minecraft:magma_cube", [])
+
+# El phantom: vueltas en el aire y picados sobre la presa, en grupo pequeño. Huye de los gatos.
+species["phantom"] = {
+    "entity": "minecraft:phantom", "social": "solitary", "perception": perception(64, 320, 16, 0),
+    "senses": ["noise"], "default_relations": False, "need_rates": dict(UNDEAD_NEEDS),
+    "relations": {"minecraft:player": P, "minecraft:cat": "quickening:threat", "minecraft:phantom": KIN},
+    "vision": {"night_vision": 0.9, "silhouette": "flying"},
+    "actions": [
+        {"id": NF + "phantom_circle", "weight": 0.3, "considerations": []},
+        {"id": NF + "phantom_swoop", "weight": 2.0, "inertia": 0.7, "considerations": [
+            C("hay presa", knows("prey")), C("no le ha perdido el rastro", NOT(lost(6))),
+            C("cerca", prox("prey", 64), poly(0.3)), C("ansia", need("craving"), lin(0.5, 0.5)),
+            C("ningun gato cerca", prox("threat", 24), "inverse")]},
+        flee_threat(3.0, 24),
+    ]}
 
 for name, obj in species.items():
     with open(d + name + '.json', 'w', encoding='utf-8', newline='\n') as f:

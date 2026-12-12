@@ -12,12 +12,14 @@ import net.minecraft.world.entity.ambient.Bat;
  * <ul>
  *   <li>Mantenerse a flote en el agua o la lava (los que no nadan de verdad).</li>
  *   <li>El aleteo del murcielago hacia su destino.</li>
+ *   <li>Los movimientos propios (saltos del slime, vuelo del phantom) hacia su destino.</li>
  * </ul>
  */
 public final class Reflexes {
     private Reflexes() {}
 
     static void tick(Mob mob) {
+        Movement.tickSteer(mob);
         if (mob instanceof Bat bat) {
             Movement.tickFlight(bat);
             return;

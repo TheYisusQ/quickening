@@ -1,0 +1,127 @@
+{
+  "entity": "minecraft:phantom",
+  "social": "solitary",
+  "perception": {
+    "sight": 64,
+    "fov": 320,
+    "hearing": 16,
+    "smell": 0,
+    "memory": 12,
+    "memory_half_life": 30,
+    "threat_half_life": 8
+  },
+  "senses": [
+    "noise"
+  ],
+  "default_relations": false,
+  "need_rates": {
+    "quickening:hunger": 0,
+    "quickening:thirst": 0,
+    "quickening:social": 0,
+    "quickening:play": 0,
+    "quickening:fatigue": 0,
+    "quickening:sleep": 0,
+    "quickening:craving": 1,
+    "quickening:collection": 0
+  },
+  "relations": {
+    "minecraft:player": "quickening:prey",
+    "minecraft:cat": "quickening:threat",
+    "minecraft:phantom": "quickening:kin"
+  },
+  "vision": {
+    "night_vision": 0.9,
+    "silhouette": "flying"
+  },
+  "actions": [
+    {
+      "id": "quickening_nightfall:phantom_circle",
+      "weight": 0.3,
+      "considerations": []
+    },
+    {
+      "id": "quickening_nightfall:phantom_swoop",
+      "weight": 2.0,
+      "inertia": 0.7,
+      "considerations": [
+        {
+          "name": "hay presa",
+          "input": {
+            "type": "knows",
+            "kind": "quickening:prey"
+          }
+        },
+        {
+          "name": "no le ha perdido el rastro",
+          "input": {
+            "type": "not",
+            "input": {
+              "type": "lost",
+              "kind": "quickening:prey",
+              "seconds": 6
+            }
+          }
+        },
+        {
+          "name": "cerca",
+          "input": {
+            "type": "proximity",
+            "kind": "quickening:prey",
+            "range": 64
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 0.3
+          }
+        },
+        {
+          "name": "ansia",
+          "input": {
+            "type": "need",
+            "need": "quickening:craving"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.5,
+            "y_shift": 0.5
+          }
+        },
+        {
+          "name": "ningun gato cerca",
+          "input": {
+            "type": "proximity",
+            "kind": "quickening:threat",
+            "range": 24
+          },
+          "curve": "inverse"
+        }
+      ]
+    },
+    {
+      "id": "quickening:flee",
+      "weight": 3.0,
+      "inertia": 0.4,
+      "considerations": [
+        {
+          "name": "algo que temer",
+          "input": {
+            "type": "knows",
+            "kind": "quickening:threat"
+          }
+        },
+        {
+          "name": "cerca",
+          "input": {
+            "type": "proximity",
+            "kind": "quickening:threat",
+            "range": 24
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 0.5
+          }
+        }
+      ]
+    }
+  ]
+}

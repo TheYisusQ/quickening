@@ -2,10 +2,14 @@ package dev.quickening.nightfall;
 
 import com.mojang.logging.LogUtils;
 import dev.quickening.nightfall.behavior.Creepers;
+import dev.quickening.nightfall.behavior.Cubes;
+import dev.quickening.nightfall.behavior.Endermen;
+import dev.quickening.nightfall.behavior.Phantoms;
 import dev.quickening.nightfall.behavior.Skeletons;
 import dev.quickening.nightfall.behavior.Spiders;
 import dev.quickening.nightfall.behavior.Tides;
 import dev.quickening.nightfall.behavior.Undead;
+import dev.quickening.nightfall.behavior.Witches;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
@@ -37,6 +41,17 @@ public final class QuickeningNightfallMod {
         NeoForge.EVENT_BUS.addListener(Creepers::onLightning);
         Spiders.registerAll();
         NeoForge.EVENT_BUS.addListener(Spiders::onLevelTick);
+        Endermen.registerAll();
+        NeoForge.EVENT_BUS.addListener(Endermen::onTick);
+        NeoForge.EVENT_BUS.addListener(Endermen::onDamage);
+        NeoForge.EVENT_BUS.addListener(Endermen::onProjectile);
+        Witches.registerAll();
+        NeoForge.EVENT_BUS.addListener(Witches::onTick);
+        Cubes.registerAll();
+        NeoForge.EVENT_BUS.addListener(Cubes::onTick);
+        NeoForge.EVENT_BUS.addListener(Cubes::onDamage);
+        Phantoms.registerAll();
+        NeoForge.EVENT_BUS.addListener(Phantoms::onTick);
         LOGGER.info("Quickening: Nightfall loaded");
     }
 }

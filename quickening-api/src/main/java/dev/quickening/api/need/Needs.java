@@ -34,6 +34,12 @@ public final class Needs {
      */
     public static final NeedType CRAVING = new NeedType(EcoId.of("craving"), 1f / 1200f, 0.3f);
 
+    /**
+     * Coleccion: ganas de coger un bloque y llevarlo a otro sitio (el enderman). Las especies que no
+     * coleccionan la ponen a 0.
+     */
+    public static final NeedType COLLECTION = new NeedType(EcoId.of("collection"), 1f / 300f, 0.2f);
+
     /** Registra las necesidades basicas en el registro dado. */
     public static void registerDefaults(EcoRegistry<NeedType> registry) {
         registry.register(HUNGER);
@@ -44,5 +50,6 @@ public final class Needs {
         registry.register(SOCIAL);
         registry.register(PLAY);
         registry.register(CRAVING);
+        registry.register(COLLECTION);
     }
 }

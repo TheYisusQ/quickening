@@ -1,5 +1,22 @@
 # Cambios de Quickening (antes Ecotone)
 
+## 0.34.0 (12 de diciembre de 2026)
+
+Hacen falta los tres .jar de esta versión y GeckoLib 5.5.7 o superior. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.
+
+**Quickening: Nightfall** (etapa 4: enderman, bruja, slime, cubo de magma y phantom)
+- Enderman: pacífico mientras no le mires a los ojos ni le hagas daño (también con flechas: las esquiva pero se acuerda de quién las tiró). Entonces te guarda rencor 2 minutos aunque te pierda de vista, se teletransporta a tu lado si estás lejos o no llega andando y, si le miras de cerca, salta a otro sitio. Coge bloques y los lleva lejos por ganas de coleccionar (con `mobGriefing`). Caza endermites. Lo de Minecraft sigue: esquiva proyectiles, el agua le hace daño y de día a cielo abierto se va.
+- Bruja: vive cerca de donde apareció y vuelve si se aleja. Lanza pociones desde una distancia cómoda (lentitud de lejos, veneno, daño, debilidad de cerca), se aparta si te acercas, bebe curación, velocidad o resistencia al fuego cuando le hace falta y malherida se retira.
+- Slime y cubo de magma: hambre de verdad. Saltan hacia la presa (más a menudo al atacar) y también se comen pollos y conejos (el slime). Los pequeños siguen a los grandes de su especie y huyen de las ranas.
+- Phantom: da vueltas muy por encima de la presa y se lanza en picado cada pocos segundos; tras el golpe vuelve a subir. Al lanzarse avisa a los suyos y cazan en grupo. No se atreve a bajar con un gato cerca y huye de él.
+
+**Quickening API**
+- Movimientos propios (`Movement.Steer`): saltar como el slime (`Movement.HOP`) y planear como el phantom (`Movement.GLIDE`); otros mods pueden registrar los suyos.
+- Teletransporte (`Teleport`): a un punto, cerca de alguien, lejos de algo o al azar, y `Teleport.Blink`, que acorta camino teletransportándose cuando el objetivo está lejos o no hay camino.
+- Colección de bloques: necesidad nueva `quickening:collection` y comportamiento `quickening:collect` (coger un bloque y dejarlo lejos; respeta `mobGriefing`).
+- Lanzar con el ataque propio del mob (`Combat.Shooter.THROW`, las pociones de la bruja) como habilidad con carga.
+
+
 ## 0.33.0 (12 de diciembre de 2026)
 
 Hacen falta los tres .jar de esta versión y GeckoLib 5.5.7 o superior. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.

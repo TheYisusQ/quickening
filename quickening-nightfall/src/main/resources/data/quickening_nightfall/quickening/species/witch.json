@@ -1,0 +1,275 @@
+{
+  "entity": "minecraft:witch",
+  "social": "solitary",
+  "perception": {
+    "sight": 16,
+    "fov": 200,
+    "hearing": 12,
+    "smell": 4,
+    "memory": 12,
+    "memory_half_life": 30,
+    "threat_half_life": 8
+  },
+  "senses": [
+    "noise",
+    "light"
+  ],
+  "default_relations": false,
+  "need_rates": {
+    "quickening:hunger": 0,
+    "quickening:thirst": 0,
+    "quickening:social": 0,
+    "quickening:play": 0,
+    "quickening:fatigue": 1,
+    "quickening:sleep": 0,
+    "quickening:craving": 0.5,
+    "quickening:collection": 0
+  },
+  "relations": {
+    "minecraft:player": "quickening:prey",
+    "minecraft:iron_golem": "quickening:threat",
+    "minecraft:witch": "quickening:kin"
+  },
+  "locomotion": {
+    "turn_rate": 360,
+    "turn_rate_sprint": 200,
+    "acceleration": 2.5,
+    "pivot_when_stopped": false,
+    "strafe_speed": 0.7,
+    "backward_speed": 0.5,
+    "backward_max_distance": 0,
+    "separation": 0.4
+  },
+  "vision": {
+    "night_vision": 0.6,
+    "silhouette": "humanoid"
+  },
+  "actions": [
+    {
+      "id": "quickening:idle",
+      "weight": 0.3,
+      "considerations": [
+        {
+          "name": "tranquilo",
+          "input": {
+            "type": "knows",
+            "kind": "quickening:prey"
+          },
+          "curve": "inverse"
+        }
+      ]
+    },
+    {
+      "id": "quickening:wander",
+      "weight": 0.3,
+      "considerations": [
+        {
+          "name": "cerca de casa",
+          "input": {
+            "type": "data",
+            "key": "quickening_nightfall:far_from_home"
+          },
+          "curve": "inverse"
+        }
+      ]
+    },
+    {
+      "id": "quickening_nightfall:go_home",
+      "weight": 1.2,
+      "inertia": 0.6,
+      "considerations": [
+        {
+          "name": "lejos de casa",
+          "input": {
+            "type": "data",
+            "key": "quickening_nightfall:far_from_home"
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": 10,
+            "x_shift": 0.4
+          }
+        },
+        {
+          "name": "tranquila",
+          "input": {
+            "type": "knows",
+            "kind": "quickening:prey"
+          },
+          "curve": "inverse"
+        }
+      ]
+    },
+    {
+      "id": "quickening_nightfall:witch_potions",
+      "weight": 2.0,
+      "inertia": 0.6,
+      "considerations": [
+        {
+          "name": "hay presa",
+          "input": {
+            "type": "knows",
+            "kind": "quickening:prey"
+          }
+        },
+        {
+          "name": "no le ha perdido el rastro",
+          "input": {
+            "type": "not",
+            "input": {
+              "type": "lost",
+              "kind": "quickening:prey",
+              "seconds": 3
+            }
+          }
+        },
+        {
+          "name": "cerca",
+          "input": {
+            "type": "proximity",
+            "kind": "quickening:prey",
+            "range": 20
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 0.5
+          }
+        },
+        {
+          "name": "ganas",
+          "input": {
+            "type": "need",
+            "need": "quickening:craving"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.4,
+            "y_shift": 0.6
+          }
+        }
+      ]
+    },
+    {
+      "id": "quickening:investigate",
+      "weight": 0.8,
+      "inertia": 0.5,
+      "considerations": [
+        {
+          "name": "ruido o luz",
+          "input": {
+            "type": "any",
+            "inputs": [
+              {
+                "type": "stimulus",
+                "kind": "quickening:noise"
+              },
+              {
+                "type": "stimulus",
+                "kind": "quickening:light"
+              }
+            ]
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": 12,
+            "x_shift": 0.2
+          }
+        },
+        {
+          "name": "cerca de casa",
+          "input": {
+            "type": "data",
+            "key": "quickening_nightfall:far_from_home"
+          },
+          "curve": "inverse"
+        },
+        {
+          "name": "no acaba de mirar",
+          "input": {
+            "type": "cooldown",
+            "action": "quickening:investigate",
+            "seconds": 20
+          }
+        }
+      ]
+    },
+    {
+      "id": "quickening:search",
+      "weight": 1.2,
+      "inertia": 0.6,
+      "considerations": [
+        {
+          "name": "le ha perdido el rastro",
+          "input": {
+            "type": "lost",
+            "kind": "quickening:prey",
+            "seconds": 3
+          }
+        },
+        {
+          "name": "ansia",
+          "input": {
+            "type": "need",
+            "need": "quickening:craving"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.5,
+            "y_shift": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "quickening_nightfall:witch_retreat",
+      "weight": 2.8,
+      "inertia": 0.5,
+      "considerations": [
+        {
+          "name": "malherida",
+          "input": {
+            "type": "health_low"
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": 12,
+            "x_shift": 0.6
+          }
+        },
+        {
+          "name": "con quien pelea",
+          "input": {
+            "type": "knows",
+            "kind": "quickening:prey"
+          }
+        }
+      ]
+    },
+    {
+      "id": "quickening:flee",
+      "weight": 2.4,
+      "inertia": 0.4,
+      "considerations": [
+        {
+          "name": "algo que temer",
+          "input": {
+            "type": "knows",
+            "kind": "quickening:threat"
+          }
+        },
+        {
+          "name": "cerca",
+          "input": {
+            "type": "proximity",
+            "kind": "quickening:threat",
+            "range": 8
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 0.5
+          }
+        }
+      ]
+    }
+  ]
+}

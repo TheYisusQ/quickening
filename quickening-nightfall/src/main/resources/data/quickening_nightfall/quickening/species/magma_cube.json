@@ -1,0 +1,227 @@
+{
+  "entity": "minecraft:magma_cube",
+  "social": "solitary",
+  "perception": {
+    "sight": 16,
+    "fov": 270,
+    "hearing": 8,
+    "smell": 4,
+    "memory": 12,
+    "memory_half_life": 30,
+    "threat_half_life": 8
+  },
+  "senses": [
+    "noise"
+  ],
+  "default_relations": false,
+  "need_rates": {
+    "quickening:hunger": 1,
+    "quickening:thirst": 0,
+    "quickening:social": 1,
+    "quickening:play": 0,
+    "quickening:fatigue": 0,
+    "quickening:sleep": 0,
+    "quickening:craving": 0,
+    "quickening:collection": 0
+  },
+  "relations": {
+    "minecraft:player": "quickening:prey",
+    "minecraft:iron_golem": "quickening:prey",
+    "minecraft:frog": "quickening:threat",
+    "minecraft:magma_cube": "quickening:kin"
+  },
+  "vision": {
+    "night_vision": 0.5,
+    "silhouette": "block"
+  },
+  "actions": [
+    {
+      "id": "quickening:idle",
+      "weight": 0.15,
+      "considerations": [
+        {
+          "name": "tranquilo",
+          "input": {
+            "type": "knows",
+            "kind": "quickening:prey"
+          },
+          "curve": "inverse"
+        }
+      ]
+    },
+    {
+      "id": "quickening:wander",
+      "weight": 0.35,
+      "considerations": [
+        {
+          "name": "activo",
+          "input": {
+            "type": "trait",
+            "trait": "activity"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.6,
+            "y_shift": 0.4
+          }
+        }
+      ]
+    },
+    {
+      "id": "quickening_nightfall:cube_hunt",
+      "weight": 2.0,
+      "inertia": 0.6,
+      "considerations": [
+        {
+          "name": "hay presa",
+          "input": {
+            "type": "knows",
+            "kind": "quickening:prey"
+          }
+        },
+        {
+          "name": "no le ha perdido el rastro",
+          "input": {
+            "type": "not",
+            "input": {
+              "type": "lost",
+              "kind": "quickening:prey",
+              "seconds": 3
+            }
+          }
+        },
+        {
+          "name": "cerca",
+          "input": {
+            "type": "proximity",
+            "kind": "quickening:prey",
+            "range": 16
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 0.5
+          }
+        },
+        {
+          "name": "hambre",
+          "input": {
+            "type": "need",
+            "need": "quickening:hunger"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.5,
+            "y_shift": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "quickening_nightfall:follow_bigger",
+      "weight": 0.9,
+      "inertia": 0.5,
+      "considerations": [
+        {
+          "name": "quiere compañia",
+          "input": {
+            "type": "need",
+            "need": "quickening:social"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.7,
+            "y_shift": 0.3
+          }
+        },
+        {
+          "name": "sin presa",
+          "input": {
+            "type": "knows",
+            "kind": "quickening:prey"
+          },
+          "curve": "inverse"
+        },
+        {
+          "name": "no acaba de fallar",
+          "input": {
+            "type": "cooldown",
+            "action": "quickening_nightfall:follow_bigger",
+            "seconds": 10
+          }
+        }
+      ]
+    },
+    {
+      "id": "quickening:search",
+      "weight": 1.0,
+      "inertia": 0.6,
+      "considerations": [
+        {
+          "name": "le ha perdido el rastro",
+          "input": {
+            "type": "lost",
+            "kind": "quickening:prey",
+            "seconds": 3
+          }
+        },
+        {
+          "name": "ansia",
+          "input": {
+            "type": "need",
+            "need": "quickening:craving"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.5,
+            "y_shift": 0.5
+          }
+        },
+        {
+          "name": "hambre",
+          "input": {
+            "type": "need",
+            "need": "quickening:hunger"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.5,
+            "y_shift": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "quickening:flee",
+      "weight": 2.6,
+      "inertia": 0.4,
+      "considerations": [
+        {
+          "name": "algo que temer",
+          "input": {
+            "type": "knows",
+            "kind": "quickening:threat"
+          }
+        },
+        {
+          "name": "cerca",
+          "input": {
+            "type": "proximity",
+            "kind": "quickening:threat",
+            "range": 8
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 0.5
+          }
+        },
+        {
+          "name": "pequeño",
+          "input": {
+            "type": "data",
+            "key": "quickening_nightfall:tiny"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -32,7 +32,7 @@ Los sentidos ya existen (vista, oído, olfato, ruidos y luces con contraste). Pa
 | **Hambre** real | Arañas, araña de cueva, pececillo de plata, slime y cubo de magma | Como en los animales: cazan para comer, el hambre debilita y sin comida ahorran energía. |
 | **Sueño o descanso** | Arañas (descansan de día), brujas, illagers, phantom (de día no sale) | Marca su horario. |
 | **Seguridad** | Seres vivos: arañas, brujas, illagers, enderman | Se retiran malheridos o en clara desventaja. Los no muertos no la tienen. |
-| **Colección** (nueva) | Enderman | Ganas de coger un bloque y llevarlo a otro sitio. |
+| **Colección** (nueva; hecha, 0.34.0: `quickening:collection`) | Enderman | Ganas de coger un bloque y llevarlo a otro sitio. |
 | **Territorio** (ya existe en animales) | Guardianes, enderman, hoglins, illagers de la mansión | Defienden su zona. |
 
 ## 4. Relación con el jugador
@@ -107,7 +107,7 @@ Ansia, ruidos, luces, gemido y horda, rompe puertas en Difícil, rodea el agua, 
 - **Araña:** depredadora con hambre real. Teje telarañas en su zona (rincones, techos de cuevas, entre árboles): la presa que cae queda atrapada y la araña acude. Respeta `mobGriefing`, y las telarañas que teje se deshacen con el tiempo si no las usa, para no llenar el mundo. Trepa paredes y techos, acecha desde arriba y salta sobre la presa (reutiliza el salto de zorros y gatos). De día descansa. Huele sangre.
 - **Araña de cueva:** igual, más pequeña, en grupo cerca de su generador; envenena y se retira (golpea y se aparta).
 
-### Etapa 4: enderman, bruja, slime, phantom y pececillo de plata
+### Etapa 4 (hecha, 0.34.0, salvo el pececillo de plata): enderman, bruja, slime, phantom y pececillo de plata
 - **Enderman:** pacífico mientras no lo mires a los ojos o le pegues. Recoge y deja bloques por la necesidad de colección (respeta `mobGriefing`). Rencor largo. Se teletransporta para esquivar proyectiles, huir del agua y acercarse.
 - **Bruja:** vive cerca de su cabaña. Mantiene distancia, elige pociones según la situación (curarse, velocidad, lanzar daño o lentitud) y se retira malherida. Con un asalto, cura a los illagers.
 - **Slime y cubo de magma:** sencillos: saltan hacia la presa, hambre real; los pequeños siguen a los grandes. El cubo de magma salta más alto y no le afecta la lava.
@@ -158,8 +158,8 @@ Piezas nuevas en Quickening API (LGPL, reutilizables por otros mods de monstruos
 4. **Entrada `spawn_reason`:** si vino de un generador, una cámara de pruebas, un asalto o una patrulla (los de la cámara de pruebas no se aletargan).
 5. **Comportamiento `quickening:seek_shade`** (hecho, 0.31.0): buscar sombra o refugio (sol, lluvia).
 6. **Comportamiento `quickening:search`** (hecho, 0.31.0): ir al último sitio conocido del objetivo y buscar alrededor.
-7. **Combate genérico:** `quickening:melee` y `quickening:ranged` (con proyectil configurable; hechos en la 0.31.0) y `quickening:charged_ability` (preparar, cancelar, descanso; hecha en la 0.32.0 como `Combat.Charged`, que cada mod registra con su habilidad).
-8. **Modos de movimiento:** trepar (arañas; con la navegación de Minecraft, 0.32.0), teletransportarse (enderman), volar (phantom, ghast, vex, blaze, breeze), saltar (slime) y nadar (ahogado, guardián). El murciélago y el calamar ya abrieron este camino.
+7. **Combate genérico:** `quickening:melee` y `quickening:ranged` (con proyectil configurable; hechos en la 0.31.0) y `quickening:charged_ability` (preparar, cancelar, descanso; hecha en la 0.32.0 como `Combat.Charged`, que cada mod registra con su habilidad; las pociones de la bruja, en la 0.34.0, con `Combat.Shooter.THROW`).
+8. **Modos de movimiento:** trepar (arañas; con la navegación de Minecraft, 0.32.0), teletransportarse (enderman; `Teleport`, 0.34.0), volar (phantom con `Movement.GLIDE`, 0.34.0; ghast, vex, blaze, breeze), saltar (slime y cubo de magma con `Movement.HOP`, 0.34.0) y nadar (ahogado, guardián). El murciélago y el calamar ya abrieron este camino.
 9. **Monturas:** el jinete decide y la montura obedece.
 10. **Rencor:** recuerdo de un individuo concreto con duración propia por especie y reparto al grupo (con `Signals.share`).
 11. **Feromona "sangre"** (hecha, 0.32.0: `quickening:blood`, con `quickening:follow_scent`) para el olfato de los cazadores. También emboscada (`quickening:ambush`) y acecho (`quickening:stalk`).

@@ -117,4 +117,21 @@ class HostileTest {
         assertEquals(24f, looked.range());
         assertEquals(0.9f, looked.cone(), 1e-6);
     }
+
+    @Test
+    void blinkWhenFarStuckOrHidden() {
+        var T = dev.quickening.api.world.behavior.Teleport.class;
+        assertTrue(dev.quickening.api.world.behavior.Teleport.shouldBlink(20, 16f, false, true), "lejos");
+        assertFalse(dev.quickening.api.world.behavior.Teleport.shouldBlink(10, 16f, false, true), "cerca y a la vista");
+        assertTrue(dev.quickening.api.world.behavior.Teleport.shouldBlink(10, 16f, true, true), "sin camino");
+        assertFalse(dev.quickening.api.world.behavior.Teleport.shouldBlink(3, 16f, true, true), "ya al lado");
+        assertTrue(dev.quickening.api.world.behavior.Teleport.shouldBlink(8, 16f, false, false), "no lo ve");
+        assertNotNull(T);
+    }
+
+    @Test
+    void collectionNeedIsRegistered() {
+        assertEquals(dev.quickening.api.core.EcoId.of("collection"), dev.quickening.api.need.Needs.COLLECTION.id());
+        assertTrue(dev.quickening.api.need.Needs.COLLECTION.ratePerSecond() > 0);
+    }
 }

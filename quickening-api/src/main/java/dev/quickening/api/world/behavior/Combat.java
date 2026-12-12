@@ -135,13 +135,13 @@ public final class Combat {
     }
 
     /** Olvida el objetivo de un atacante (al terminar su accion). */
-    static void clearTarget(Mob mob) {
+    public static void clearTarget(Mob mob) {
         CURRENT.remove(mob);
         if (mob.getTarget() != null) mob.setTarget(null);
     }
 
     /** Pone el objetivo tambien en Minecraft: lo usan sus animaciones y controles (el nado del ahogado). */
-    static void markTarget(Mob mob, LivingEntity target) {
+    public static void markTarget(Mob mob, LivingEntity target) {
         if (mob.getTarget() != target) mob.setTarget(target);
     }
 
@@ -399,6 +399,32 @@ public final class Combat {
             public void release(Mob mob, LivingEntity target, int drawnTicks) {
                 mob.stopUsingItem();
                 ((RangedAttackMob) mob).performRangedAttack(target, BowItem.getPowerForTime(drawnTicks));
+            }
+        };
+
+        /**
+         * Lanzar algo con el ataque a distancia propio del mob (la bruja y sus pociones: ella elige cual
+         * segun la presa). La preparacion es la carga: se ve que va a lanzar y se cancela si la presa
+         * se va. No lanza mientras bebe.
+         */
+        Shooter THROW = new Shooter() {
+            @Override
+            public boolean canShoot(Mob mob) {
+                return mob instanceof RangedAttackMob && !(mob instanceof net.minecraft.world.entity.monster.Witch w && w.isDrinkingPotion());
+            }
+
+            @Override
+            public void startDraw(Mob mob) {
+                mob.swingForAttack(InteractionHand.MAIN_HAND);
+            }
+
+            @Override
+            public void release(Mob mob, LivingEntity target, int drawnTicks) {
+                if (canShoot(mob)) ((RangedAttackMob) mob).performRangedAttack(target, 1f);
+            }
+
+            @Override
+            public void cancel(Mob mob) {
             }
         };
 

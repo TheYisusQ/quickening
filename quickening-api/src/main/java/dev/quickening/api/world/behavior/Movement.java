@@ -34,6 +34,9 @@ import java.util.WeakHashMap;
  *   <li>El calamar no tiene rutas: se empuja solo con un vector, y Quickening se lo apunta.</li>
  *   <li>El murcielago tampoco: Quickening lo hace volar hacia su destino tick a tick
  *       ({@link #tickFlight}), con el mismo vuelo nervioso que en Minecraft.</li>
+ *   <li>Los que tienen un movimiento propio de Minecraft que no usa rutas (el slime y el cubo de
+ *       magma saltan, el phantom planea) van con un {@link Steer}: el motor trae {@link #HOP} y
+ *       {@link #GLIDE}, y cada mod puede registrar el suyo con {@link #registerSteer}.</li>
  * </ul>
  */
 public final class Movement {
@@ -75,6 +78,140 @@ public final class Movement {
         return mob instanceof Squid || mob instanceof Bat;
     }
 
+    // ---- Movimientos propios (saltar, planear) ----
+
+    /**
+     * Como llevar a un mob que no va por rutas sino con su propio control de movimiento de Minecraft.
+     * El motor le da un destino (un punto o una entidad que seguir) y lo llama cada tick mientras lo
+     * tenga.
+     */
+    public interface Steer {
+        /** Si sabe mover a este mob. */
+        boolean handles(Mob mob);
+
+        /**
+         * Un tick hacia {@code target} a {@code speed} (1 = su velocidad normal). Devuelve true si ya ha
+         * llegado.
+         */
+        boolean tick(Mob mob, Vec3 target, double speed);
+
+        /** Parar (sin destino). */
+        default void stop(Mob mob) {
+        }
+
+        /** Cuanto cerca cuenta como llegar, al cuadrado. */
+        default double arriveDistanceSqr(Mob mob) {
+            return 2.0;
+        }
+    }
+
+    private static final java.util.List<Steer> STEERS = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    /** Destino de un mob con movimiento propio: un punto o una entidad. */
+    private record Steering(Steer steer, @Nullable Vec3 point, @Nullable Entity entity, double speed) {
+        Vec3 target() {
+            return entity != null ? new Vec3(entity.getX(), entity.getY(0.5), entity.getZ()) : point;
+        }
+    }
+
+    private static final Map<Mob, Steering> STEERING = new WeakHashMap<>();
+
+    /** Registra un movimiento propio. Los registrados despues tienen prioridad. */
+    public static void registerSteer(Steer steer) {
+        STEERS.add(0, steer);
+    }
+
+    private static @Nullable Steer steerOf(Mob mob) {
+        for (Steer s : STEERS) if (s.handles(mob)) return s;
+        return null;
+    }
+
+    /**
+     * Saltos del slime y el cubo de magma: el motor le dice hacia donde mirar y su propio control de
+     * Minecraft salta (mas a menudo si esta atacando).
+     */
+    public static final Steer HOP = new Steer() {
+        @Override
+        public boolean handles(Mob mob) {
+            return mob.getMoveControl() instanceof net.minecraft.world.entity.monster.cubemob.AbstractCubeMob.CubeMobMoveControl<?>;
+        }
+
+        @Override
+        public boolean tick(Mob mob, Vec3 target, double speed) {
+            var control = (net.minecraft.world.entity.monster.cubemob.AbstractCubeMob.CubeMobMoveControl<?>) mob.getMoveControl();
+            double dx = target.x - mob.getX(), dz = target.z - mob.getZ();
+            if (dx * dx + dz * dz < arriveDistanceSqr(mob)) return true;
+            float yaw = (float) (Mth.atan2(dz, dx) * (180.0 / Math.PI)) - 90.0F;
+            control.setDirection(yaw, mob.isAggressive());
+            control.setWantedMovement(speed);
+            return false;
+        }
+
+        @Override
+        public double arriveDistanceSqr(Mob mob) {
+            double r = Math.max(1.0, mob.getBbWidth() * 0.6);
+            return r * r;
+        }
+    };
+
+    /**
+     * Vuelo del phantom: su propio control de Minecraft planea hacia el punto que guarda (con sus
+     * giros amplios y su aceleracion); el motor solo le cambia el punto.
+     */
+    public static final Steer GLIDE = new Steer() {
+        @Override
+        public boolean handles(Mob mob) {
+            return mob instanceof net.minecraft.world.entity.monster.Phantom;
+        }
+
+        @Override
+        public boolean tick(Mob mob, Vec3 target, double speed) {
+            var phantom = (net.minecraft.world.entity.monster.Phantom) mob;
+            phantom.moveTargetPoint = target;
+            return mob.position().distanceToSqr(target) < arriveDistanceSqr(mob);
+        }
+
+        @Override
+        public double arriveDistanceSqr(Mob mob) {
+            return 4.0;
+        }
+    };
+
+    /**
+     * El punto sobre el que da vueltas un phantom (su "nido" en el aire). Se guarda en el propio mob
+     * de Minecraft; si no tiene, es donde esta.
+     */
+    public static BlockPos glideAnchor(net.minecraft.world.entity.monster.Phantom phantom) {
+        if (phantom.anchorPoint == null) phantom.anchorPoint = phantom.blockPosition();
+        return phantom.anchorPoint;
+    }
+
+    /** Cambia el punto sobre el que da vueltas un phantom. */
+    public static void setGlideAnchor(net.minecraft.world.entity.monster.Phantom phantom, BlockPos anchor) {
+        phantom.anchorPoint = anchor;
+    }
+
+    static {
+        STEERS.add(HOP);
+        STEERS.add(GLIDE);
+    }
+
+    /** Un tick de los movimientos propios. Lo llama el motor cada tick (ver {@code Reflexes}). */
+    public static void tickSteer(Mob mob) {
+        Steering s = STEERING.get(mob);
+        if (s == null) return;
+        if (s.entity() != null && !s.entity().isAlive()) {
+            STEERING.remove(mob);
+            return;
+        }
+        if (s.steer().tick(mob, s.target(), s.speed()) && s.entity() == null) STEERING.remove(mob);
+    }
+
+    /** Si este mob va con un movimiento propio (y no con rutas). */
+    public static boolean steered(Mob mob) {
+        return steerOf(mob) != null;
+    }
+
     /**
      * Punto al que vuela el murcielago (lo usa su propio vuelo de Minecraft). El motor lo pone en
      * cada tramo de la ruta; null lo borra.
@@ -87,6 +224,11 @@ public final class Movement {
     /** Ir a un punto. Devuelve false si se sabe que no hay camino. */
     public static boolean moveTo(Mob mob, double x, double y, double z, double speed) {
         if (Navigator.handles(mob)) return Navigator.moveTo(mob, x, y, z, speed);
+        Steer steer = steerOf(mob);
+        if (steer != null) {
+            STEERING.put(mob, new Steering(steer, new Vec3(x, y, z), null, speed));
+            return true;
+        }
         if (hasNoPaths(mob)) {
             Vec3 target = new Vec3(x, y, z);
             TARGETS.put(mob, target);
@@ -106,6 +248,8 @@ public final class Movement {
     public static void follow(Mob mob, Entity target, double speed) {
         if (Navigator.handles(mob)) {
             Navigator.follow(mob, target, speed);
+        } else if (steerOf(mob) instanceof Steer steer) {
+            STEERING.put(mob, new Steering(steer, null, target, speed));
         } else if (hasNoPaths(mob)) {
             moveTo(mob, target.getX(), target.getY(), target.getZ(), speed);
         } else if (!waitRepath(mob, target, null)) {
@@ -116,6 +260,10 @@ public final class Movement {
     /** Pararse. */
     public static void stop(Mob mob) {
         TARGETS.remove(mob);
+        if (STEERING.remove(mob) != null) {
+            Steer steer = steerOf(mob);
+            if (steer != null) steer.stop(mob);
+        }
         if (mob instanceof Squid squid) squid.movementVector = Vec3.ZERO;
         Navigator.stop(mob);
         REPATH.remove(mob);
@@ -125,6 +273,10 @@ public final class Movement {
     /** Si ya no va a ninguna parte. */
     public static boolean isDone(Mob mob) {
         if (Navigator.handles(mob)) return Navigator.isDone(mob);
+        if (steerOf(mob) != null) {
+            Steering s = STEERING.get(mob);
+            return s == null || s.entity() == null && mob.position().distanceToSqr(s.target()) < s.steer().arriveDistanceSqr(mob) + 1.0;
+        }
         if (hasNoPaths(mob)) {
             Vec3 target = TARGETS.get(mob);
             if (target == null) return true;
@@ -158,7 +310,8 @@ public final class Movement {
 
     public static Kind kindOf(Mob mob) {
         if (mob instanceof Squid || mob.getNavigation() instanceof WaterBoundPathNavigation) return Kind.SWIM;
-        if (mob instanceof Bat || mob.getNavigation() instanceof FlyingPathNavigation) return Kind.FLY;
+        if (mob instanceof Bat || mob instanceof net.minecraft.world.entity.monster.Phantom
+                || mob.getNavigation() instanceof FlyingPathNavigation) return Kind.FLY;
         return Kind.LAND;
     }
 

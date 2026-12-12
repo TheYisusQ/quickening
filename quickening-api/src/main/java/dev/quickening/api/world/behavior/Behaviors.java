@@ -53,6 +53,8 @@ public final class Behaviors {
     public static final EcoId FOLLOW_SCENT = EcoId.of("follow_scent");
     /** De dia, a la sombra: para los seres vivos de noche, como las arañas ({@link SeekShade#fromDaylight}). */
     public static final EcoId SHELTER = EcoId.of("shelter");
+    /** Coger un bloque y llevarlo a otro sitio ({@link Collect}; el enderman). */
+    public static final EcoId COLLECT = EcoId.of("collect");
 
     /** Registra (o sustituye) el comportamiento de una accion. */
     public static void register(EcoId action, ActionBehavior behavior) {
@@ -83,6 +85,7 @@ public final class Behaviors {
         register(AMBUSH, new Stalking.Ambush(StimulusKinds.PREY, 4f, 20f, 8, Combat.Preference.NONE));
         register(FOLLOW_SCENT, new Stalking.FollowScent(dev.quickening.api.pheromone.Pheromones.BLOOD, 4, 1.0));
         register(SHELTER, SeekShade.fromDaylight(12, 1.0));
+        register(COLLECT, Collect.ENDERMAN_DEFAULT);
         BasicBehaviors.registerAll();
     }
 
