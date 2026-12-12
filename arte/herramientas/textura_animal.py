@@ -18,6 +18,10 @@ import zlib
 
 BLANCO = (255, 255, 255, 255)
 NEGRO = (0, 0, 0, 255)
+# Interior de la boca (como AnimalTextureEdit): lengua en dos tonos y fondo
+LENGUA = (0xB4, 0x60, 0x6A, 255)
+LENGUA_OSCURA = (0xA0, 0x54, 0x60, 255)
+BOCA = (0x3E, 0x1C, 0x22, 255)
 
 
 # --- PNG minimo -----------------------------------------------------------------------------------
@@ -113,10 +117,12 @@ def escribir_png(ancho, alto, pix):
 # parpado: pixeles (x, y) cuyo color va a (16,40), (17,40)...; pupila negra en (18,40).
 # cajas: piezas nuevas sin dibujo (colas): (ox, oy, w, h, d, fx, fy, fw, fh, tono): caja en box UV,
 #   toda de pelo del rectangulo (fx, fy, fw, fh), con el color al tono por ciento (la borla, oscura).
+# boca: (x, y) del interior de la boca (0.31.0+, tools/bocas.py): lengua 2x2 en dos tonos y fondo
+#   oscuro 2x2 en (x + 2, y).
 # (Las especies nuevas de la tanda 1 y la champinaca solo estan en AnimalTextureEdit.java.)
 ESPECIES = {
     # Vaca adulta (CowModel): ojos 2x2, orejas pintadas 3x4 a los lados de la cabeza.
-    'vaca': dict(ref=64,
+    'vaca': dict(ref=64, boca=(60, 62),
                  blancos=[(x, y) for x in (6, 7, 12, 13) for y in (8, 9)],
                  pintadas=[(1, 7, 3, 4, 1, 11, 3), (16, 7, 3, 4, 16, 11, 3)],
                  pelo=(20, 10, 6, 4),
@@ -126,7 +132,7 @@ ESPECIES = {
                         (28, 40, 1, 3, 1, 20, 10, 6, 4, 100), (32, 40, 2, 3, 2, 20, 10, 6, 4, 40)]),
     # Cria de vaca (BabyCowModel, cabeza 6x6x5 en (0,18)): el ojo dobla la esquina (columna de
     # delante y pixel de arriba del lado); orejas pintadas 2x2.
-    'vaca_cria': dict(ref=64,
+    'vaca_cria': dict(ref=64, boca=(60, 62),
                       blancos=[(5, 24), (5, 25), (10, 24), (10, 25), (4, 24), (11, 24)],
                       pintadas=[(1, 24, 2, 2, 1, 26, 2), (13, 24, 2, 2, 13, 26, 2)],
                       pelo=(0, 26, 5, 3),
@@ -137,7 +143,7 @@ ESPECIES = {
     # Oveja adulta (SheepModel, cabeza 6x6x8 en (0,0)): ojo de 2x1 en la fila 10 (pupila de
     # Minecraft en la columna de fuera); orejas pintadas a los lados (3x3, columnas 4-6 y 15-17).
     # La oreja nueva es de la piel de la cara.
-    'oveja': dict(ref=64,
+    'oveja': dict(ref=64, boca=(60, 62),
                   blancos=[(8, 10), (9, 10), (12, 10), (13, 10)],
                   pintadas=[(4, 9, 3, 3, 4, 12, 2), (15, 9, 3, 3, 15, 12, 2)],
                   pelo=(8, 11, 6, 1),
@@ -147,7 +153,7 @@ ESPECIES = {
     # Cria de oveja (BabySheepModel, cabeza 5x5x5 en (0,0)): ojo de 1 pixel (5,7) y (9,7); no
     # tiene orejas pintadas: las nuevas son de 1x1x2, de la piel de la cara, con el rosa de la
     # nariz por dentro.
-    'oveja_cria': dict(ref=64,
+    'oveja_cria': dict(ref=64, boca=(60, 62),
                        blancos=[(5, 7), (9, 7)],
                        pintadas=[],
                        pelo=(6, 7, 3, 1),
@@ -164,7 +170,7 @@ ESPECIES = {
     # Cerdo adulto (PigModel / ColdPigModel, cabeza 8x8x8 en (0,0); templado, calido y frio): ojo de
     # 2x1 en la fila 11; orejas pintadas a los lados, columnas 4-6 y 17-19, filas 10-13 (la union de
     # las tres variantes: en la templada es mas pequena).
-    'cerdo': dict(ref=64,
+    'cerdo': dict(ref=64, boca=(60, 62),
                   blancos=[(8, 11), (9, 11), (14, 11), (15, 11)],
                   pintadas=[(4, 10, 3, 4, 4, 8, 2), (17, 10, 3, 4, 17, 8, 2), (49, 10, 4, 3, 49, 8, 2)],
                   pelo=(9, 1, 6, 4),
@@ -174,7 +180,7 @@ ESPECIES = {
                          (30, 40, 1, 1, 1, 9, 1, 6, 4, 100)]),
     # Cria de cerdo (BabyPigModel, textura de 32x32, cabeza 7x6x6 en (0,15)): ojo de 1 pixel (7,23)
     # y (11,23); orejas pintadas 3x3, columnas 2-4 y 14-16, filas 22-24.
-    'cerdo_cria': dict(ref=32,
+    'cerdo_cria': dict(ref=32, boca=(60, 62),
                        blancos=[(7, 23), (11, 23)],
                        pintadas=[(2, 22, 3, 3, 2, 25, 1), (14, 22, 3, 3, 14, 25, 1), (26, 10, 4, 3, 26, 13, 1)],
                        pelo=(7, 16, 5, 3),
@@ -214,6 +220,12 @@ def editar_px(px, op, e):
         px[40][16 + i] = op[y][x]
     if e.get('pupila'):
         px[40][18] = NEGRO
+    if e.get('boca'):
+        bx, by = e['boca']
+        for y in range(2):
+            for x in range(2):
+                px[by + y][bx + x] = LENGUA if (x + y) % 2 == 0 else LENGUA_OSCURA
+                px[by + y][bx + 2 + x] = BOCA
     for ox, oy, w, h, d, fx, fy, fw, fh, tono in e.get('cajas', []):
         pelo = _pelo((fx, fy, fw, fh))
         k = 0

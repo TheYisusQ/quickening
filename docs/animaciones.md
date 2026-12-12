@@ -387,3 +387,116 @@ cabras, camellos y champiñacas, la cuarta parte crías) andando libres a menos 
 | Minecraft | 4,2 ms |
 
 Son unos 16 µs por animal, lo mismo que en 0.29.0. El servidor no cambia.
+
+## 13. Correcciones tras la tanda 1: rodillas, boca, susto y encarar (0.33.0) y decisiones
+
+Lo pidió el autor después de probar la 0.30.0: patas que se doblen, animales que huyan de verdad
+al recibir un golpe, menos "mantener la distancia mirando atrás" y una boca para pastar y beber.
+
+**Rodillas.** `tools/rodillas.py` (después de `geo_vanilla.py`, `colas.py` y `bbmodel_a_geo.py`)
+parte cada pata en dos huesos: el de arriba conserva el nombre y el pivote (cadera u hombro) y el de
+abajo es `<pata>_lower`, con el pivote en la rodilla. Las capas que van en la pata (lana, montura,
+armadura, adornos) se parten igual.
+
+- Corte a la mitad, en una fila entera de la textura: con box UV el tramo de abajo toma las filas
+  que le tocan y con la pata recta el corte no se ve.
+- Rótula: un cubo de un píxel encima del corte, algo más fino (inflado −0,05) para quedar dentro
+  del tramo de arriba con la pata recta; tapa el hueco al doblarse.
+- Patas de menos de 4 píxeles no se parten (la cría de cerdo).
+
+Sentidos (convenio de Bedrock, x positiva lleva el pie hacia atrás): el carpo de delante se dobla
+en positivo y el corvejón de atrás en negativo. Los clips (paso, trote, galope, tumbarse,
+levantarse, encabritarse, respingo) doblan la rodilla en el vuelo del pie: casi todo el levantar lo
+hace la rodilla y la cadera solo sube un poco el pie.
+
+**IK de dos huesos.** En `CreatureGeoRenderer.knee`: lo que la capa de terreno pide subir el pie se
+resuelve doblando la rodilla (ley del coseno con los dos tramos), con el pie bajo la cadera, en vez
+de subir la pata entera dentro del cuerpo. Bajar el pie (suelo más hondo) sigue estirando hacia
+abajo. Después, límites duros: `kneeMaxFlex` (155 grados) y `kneeMaxOver` (5 grados de pasarse de
+recta). Es genérico: cualquier modelo con `<pata>_lower` lo usa; sin él, la pata sigue de una pieza.
+
+Tumbados: delante de rodillas sobre los carpos, detrás el muslo hacia atrás y la caña doblada hacia
+delante. El camello tiene las patas muy largas y las pliega del todo debajo.
+
+**Boca.** `tools/bocas.py` (después de `rodillas.py`) separa la parte de abajo del hocico en el hueso
+`jaw`, con el pivote en la bisagra (arriba y atrás de la mandíbula). Cada cubo del hocico se parte
+en tres (arriba, abajo-atrás y la mandíbula) y pasa de box UV a UV por cara recortando cada cara:
+
+- Las caras de fuera conservan los píxeles de Minecraft: con la boca cerrada el modelo se ve igual.
+- Las caras nuevas de dentro (paladar, lengua y fondo) toman dos muestras de color que pinta
+  `AnimalTextureEdit` (`Recipe.mouth`) en una zona libre de la textura: lengua en (x, y) y fondo
+  oscuro en (x + 2, y), de 2×2. La zona se buscó transparente en todas las variantes de cada
+  textura (los caballos adultos y la cabra no tienen libre la esquina de abajo y usan (56, 0)).
+- La correspondencia de caras sale de `GeometryQuadUvs.ofBoxUv` de GeckoLib.
+
+Clips: pastar (abre antes de llegar a la hierba, cierra de golpe al arrancarla y mastica con algo de
+vaivén), beber (se abre a cada lengüetazo), rumiar (`chew`, de lado a lado; el cerdo y los caballos
+no rumian y su clip no mueve nada) y hozar (el cerdo abre al empujar y cierra al levantar la
+tierra). El bocado de la IA dura ahora 80 ticks, lo que dura el clip (antes 40, y el animal se iba
+sin acabar de masticar); cada bocado quita el doble de hambre para que coma lo mismo por minuto.
+
+Sonido: `Vocal` escucha en el cliente los sonidos de ambiente que manda el servidor y abre la boca
+del animal que está en esa posición (0,8 s). El cliente también tira su propio dado de sonido dentro
+del tick de cada entidad, que no suena; esos se descartan.
+
+Límites duros en el renderizador: la mandíbula no se cierra más allá de su sitio, abre como mucho
+`jawMaxOpen` (28 grados) y se mueve de lado como mucho `jawMaxSide` (8).
+
+**Susto tras un golpe.** Causas de que huyeran poco:
+
+- La API (`Behaviors.Flee`) deja de huir al pasar `sight` (unos 16 bloques) desde la posición
+  recordada de la amenaza, y el jugador no cuenta como amenaza vista: el recuerdo se quedaba en el
+  sitio del golpe.
+- El `Retreat` de Wildlife solo corría dentro de la distancia de pánico (de 4 a 10 bloques) y
+  después se daba la vuelta y reculaba de 3 en 3 bloques mirando a la amenaza.
+
+La API no se ha tocado. `Fright` (Wildlife) lleva el estado del susto de cada animal:
+
+- Carrera: mientras dura refresca el recuerdo de la amenaza hacia el agresor (como mucho a 8
+  bloques), así la utilidad de huir no cae al pasar la vista. Acaba al alejarse `run` bloques del
+  sitio del golpe y 0,8·`run` del agresor, o a los 25 s.
+- Nervios: de `nervous_min` a `nervous_max` segundos; mira atrás 30 de cada 140 ticks.
+- Rencor: `grudge` segundos. Si el agresor se acerca a menos de max(7, 0,4·`run`), vuelve a
+  correr.
+- Manada: los de la misma especie a 16 bloques se asustan con `herd_run` de fuerza.
+- La valentía del animal acorta o alarga la carrera (de ×1,2 a ×0,8).
+
+Los valores por especie están en `susto.json`, que escribe `tools/generar_especies.py`:
+
+| Especie | Carrera | Nervios (s) | Rencor (s) | Plantar cara |
+|---|---|---|---|---|
+| Vaca | 20 | 30–50 | 180 | 0,3 |
+| Champiñaca | 16 | 25–40 | 120 | 0,3 |
+| Oveja | 24 | 40–60 | 240 | — |
+| Cerdo | 18 | 30–45 | 180 | — |
+| Cabra | 18 | 30–45 | 240 | 0,5 |
+| Llamas | 16 | 30–45 | 240 | 0,5 |
+| Camello | 20 | 30–45 | 180 | — |
+| Caballo | 32 | 40–60 | 300 | — |
+| Burro | 22 | 30–50 | 240 | 0,3 |
+| Mula | 24 | 30–50 | 240 | 0,2 |
+
+La cabra se suma a los que defienden (`quickening:defend`); la llama ya escupe.
+
+**Encarar solo cuando toca.** `Retreat` encara y recula mirando a la amenaza solo si:
+
+- es una madre con su cría a menos de 10 bloques;
+- está acorralada: no puede huir ni recto ni torcido hasta 70 grados;
+- planta cara (`stand_ground`): adulta, valiente, la amenaza no es quien le pegó, mide menos de la
+  mitad que ella y va despacio.
+
+Si no, dentro de la distancia de pánico huye; más lejos se aleja andando sin mirar. `Wary` mira un
+momento y, si la figura está cerca, se aleja andando (ya no recula). La mirada a la amenaza o a lo
+desconocido es a ratos (30 de cada 140 ticks), salvo en alerta o defendiendo. Las esperas entre
+vigilar y observar suben de 15 a 45 y de 60 a 120 segundos.
+
+Medido en 5 minutos con 10 animales (4 vacas, 3 ovejas, 3 cerdos), con el jugador dando vueltas a
+9–14 bloques y un golpe a una vaca a mitad:
+
+| | Antes | Después |
+|---|---|---|
+| Muestras mirando al jugador | 1.926 | 727 (−62 %) |
+| Veces que encara y recula | 2 | 0 |
+| Veces que vigila | 1–6 | 9 |
+| Distancia de la vaca golpeada a los 8 s | 11 bloques, y luego reculando | 27 bloques |
+| Distancia de la compañera a los 30 s | 12,7 bloques | 21,1 bloques |

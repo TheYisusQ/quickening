@@ -1,5 +1,15 @@
 # Cambios de Quickening (antes Ecotone)
 
+## 0.33.0 (12 de diciembre de 2026)
+
+Hacen falta los tres .jar de esta versión y GeckoLib 5.5.7 o superior. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.
+
+**Quickening: Wildlife** (correcciones tras la tanda 1)
+- Rodillas: las patas de todos los animales animados (vaca, champiñaca, oveja, cerdo, cabra, caballo, burro, mula, llamas y camello, crías incluidas) tienen dos tramos. El carpo de delante lleva el pie hacia atrás y el corvejón de atrás apunta hacia atrás. Las usan el paso, el trote, el galope, tumbarse, levantarse, encabritarse y el respingo. En terreno irregular el pie se queda en el suelo y se dobla la rodilla, sin meter la pata en el cuerpo. El camello sentado las pliega debajo.
+- Boca: mandíbula con lengua y paladar. Al pastar abre, arranca la hierba de un tirón y la mastica unos segundos antes del siguiente bocado (el bocado dura lo que la animación). Bebe a lengüetazos, rumia de lado tumbado o quieto (vaca, oveja, cabra, llama y camello), el cerdo hoza con la boca y todos la abren al mugir, balar o relinchar. Con la boca cerrada se ven igual que antes.
+- Susto tras un golpe: huye mucho más lejos (de 15 a más de 30 bloques según la especie), pasa de 30 a 60 segundos nervioso mirando atrás de vez en cuando, recuerda unos minutos a quien le pegó y vuelve a huir si se le acerca. La manada se contagia. Las presas se asustan más; bueyes, cabras y llamas a veces plantan cara.
+- Encarar y recular mirando a la amenaza ya es raro: solo una madre con su cría, un animal acorralado o uno con defensas (cabra, llama, buey) ante algo pequeño y lento. Si no, se da la vuelta y huye, o se aleja andando. Vigilar y mirar atrás, solo a ratos.
+
 ## 0.32.0 (12 de diciembre de 2026)
 
 Hacen falta los tres .jar de esta versión y GeckoLib 5.5.7 o superior. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.
