@@ -53,17 +53,21 @@ public final class Graze implements ActionBehavior {
         this.leavesDirt = leavesDirt;
     }
 
-    /** Ticks que dura la animacion de comer (como en Minecraft). */
-    private static final int EAT_TICKS = 40;
+    /**
+     * Ticks de cada bocado: lo que dura el clip de pastar (arrancar la hierba y masticarla, unos 4
+     * segundos; 0.31.0). Antes 40, como en Minecraft, y el animal se movia antes de acabar de masticar.
+     */
+    private static final int EAT_TICKS = 80;
     /** Evento que hace bajar la cabeza a la oveja en el cliente. */
     private static final byte EAT_EVENT = 10;
     private static final int SEARCH_RADIUS = 8;
     private static final int SEARCH_TRIES = 12;
     /**
-     * Cuanta hambre quita cada bocado (unos 2 segundos). Antes 0,35: un bocado y a andar. Con 0,006 una
-     * vaca (hambre x2) pasa algo mas de un tercio del tiempo pastando, en ratos de casi un minuto.
+     * Cuanta hambre quita cada bocado (unos 4 segundos). Antes 0,35: un bocado y a andar. Con 0,012 (0,006
+     * por cada 2 segundos, como antes) una vaca (hambre x2) pasa algo mas de un tercio del tiempo
+     * pastando, en ratos de casi un minuto.
      */
-    private static final float BITE = 0.006f;
+    private static final float BITE = 0.012f;
     /** Con esta hambre ya esta saciado y deja de pastar. */
     private static final float FULL = 0.05f;
     /** Uno de cada tantos bocados se come la planta o deja la tierra. */

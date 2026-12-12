@@ -44,7 +44,8 @@ MODELOS = {
 BAJADA = {'vaca': -9.0, 'oveja': -10.0, 'cerdo': -10.0, 'cabra': -8.0, 'caballo': -11.0, 'llama': -13.0, 'camello': -11.0}
 
 LEGS = ['right_front_leg', 'left_front_leg', 'right_hind_leg', 'left_hind_leg']
-ALL_ROOT = ['head', 'body'] + LEGS
+KNEES = [l + '_lower' for l in LEGS]
+ALL_ROOT = ['head', 'body'] + LEGS + KNEES
 
 
 def r(v):
@@ -61,12 +62,24 @@ def channel(frames):
     return {key(t): [r(c) for c in v] for t, v in frames}
 
 
-def leg_cycle(length, phases, duty, amp, lift, steps=16):
-    """Ciclo de patas: en apoyo el pie va de delante (+amp) a detras (-amp) despacio; en vuelo vuelve
-    deprisa y levantado. Devuelve {hueso: {"rotation":..., "position":...}}."""
+# Rodillas (0.31.0): cada pata tiene un tramo de abajo <pata>_lower. Rotacion x positiva del tramo de
+# abajo = pie hacia atras: el carpo (delante) se dobla en positivo y el corvejon (detras) en negativo.
+def knee_name(bone):
+    return bone + '_lower'
+
+
+def knee_sign(bone):
+    return 1 if 'front' in bone else -1
+
+
+def leg_cycle(length, phases, duty, amp, lift, steps=16, knee=(60, 45)):
+    """Ciclo de patas: en apoyo el pie va de delante (+amp) a detras (-amp) despacio con la pata recta;
+    en vuelo vuelve deprisa y levantado doblando la rodilla (knee: grados del carpo y del corvejon en
+    mitad del vuelo). Devuelve {hueso: {"rotation":..., "position":...}}."""
     bones = {}
     for bone, phase in phases.items():
-        rot, pos = [], []
+        rot, pos, kn = [], [], []
+        flex = knee[0] if 'front' in bone else knee[1]
         for i in range(steps + 1):
             t = length * i / steps
             u = (i / steps + phase) % 1.0
@@ -77,11 +90,19 @@ def leg_cycle(length, phases, duty, amp, lift, steps=16):
             else:
                 s = (u - duty) / (1 - duty)
                 a = -amp * math.cos(math.pi * s)         # -amp -> +amp
-                y = lift * math.sin(math.pi * s)
+                # La rodilla hace casi todo el levantar: el pie solo sube un poco de la cadera
+                y = 0.35 * lift * math.sin(math.pi * s)
+            # La rodilla se dobla al despegar y se estira antes de apoyar (pico al 40 % del vuelo)
+            k = 0.0
+            if u >= duty:
+                s = (u - duty) / (1 - duty)
+                k = flex * math.sin(math.pi * min(1.0, s / 0.8)) if s < 0.8 else 0.0
             # Pie hacia delante = rotacion x negativa en el convenio de Bedrock
             rot.append((t, [-a, 0, 0]))
             pos.append((t, [0, y, 0]))
+            kn.append((t, [knee_sign(bone) * k, 0, 0]))
         bones[bone] = {'rotation': channel(rot), 'position': channel(pos)}
+        bones[knee_name(bone)] = {'rotation': channel(kn)}
     return bones
 
 
@@ -93,8 +114,8 @@ def merge(bones, bone, ch, frames):
     bones.setdefault(bone, {})[ch] = channel(frames)
 
 
-def gait(length, phases, duty, amp, lift, bob, head_nod, body_pitch=0.0, body_roll=0.0, bob_per_cycle=2):
-    b = leg_cycle(length, phases, duty, amp, lift)
+def gait(length, phases, duty, amp, lift, bob, head_nod, body_pitch=0.0, body_roll=0.0, bob_per_cycle=2, knee=(60, 45)):
+    b = leg_cycle(length, phases, duty, amp, lift, knee=knee)
     w = 2 * math.pi * bob_per_cycle
     merge(b, 'body', 'position', wave(length, lambda u: [0, -bob * (0.5 - 0.5 * math.cos(w * u)), 0]))
     merge(b, 'head', 'position', wave(length, lambda u: [0, -bob * (0.5 - 0.5 * math.cos(w * u + 0.6)), 0]))
@@ -125,13 +146,20 @@ def keyed(length, tracks, loop=False):
 
 # --- Poses de tumbada -------------------------------------------------------------------------
 def lie_pose(down):
+    """Tumbada con las patas plegadas: delante el antebrazo hacia delante y la cana doblada hacia atras
+    por debajo (el carpo adelante); detras el muslo hacia atras y la cana doblada hacia delante por
+    debajo de la barriga (el corvejon atras)."""
     return {
         'body': {'position': [0, down, 0]},
         'head': {'position': [0, down, 0], 'rotation': [8, 0, 0]},
-        'right_front_leg': {'position': [0, down, 0], 'rotation': [90, 0, 0]},
-        'left_front_leg': {'position': [0, down, 0], 'rotation': [90, 0, 0]},
-        'right_hind_leg': {'position': [0, down, 0], 'rotation': [-90, 0, -8]},
-        'left_hind_leg': {'position': [0, down, 0], 'rotation': [-90, 0, 8]},
+        'right_front_leg': {'position': [0, down, 0], 'rotation': [-40, 0, 0]},
+        'left_front_leg': {'position': [0, down, 0], 'rotation': [-40, 0, 0]},
+        'right_front_leg_lower': {'rotation': [140, 0, 0]},
+        'left_front_leg_lower': {'rotation': [140, 0, 0]},
+        'right_hind_leg': {'position': [0, down, 0], 'rotation': [42, 0, -10]},
+        'left_hind_leg': {'position': [0, down, 0], 'rotation': [42, 0, 10]},
+        'right_hind_leg_lower': {'rotation': [-135, 0, 0]},
+        'left_hind_leg_lower': {'rotation': [-135, 0, 0]},
     }
 
 
@@ -167,18 +195,49 @@ def with_(pose, **changes):
     return out
 
 
+# --- Mandibula (0.31.0) --------------------------------------------------------------------------
+# Hueso "jaw" (tools/bocas.py): rotacion x positiva abre la boca (baja la punta), y la mueve de lado.
+def mascar(t0, t1, periodo=0.42, abre=7.0, lado=3.0):
+    """Masticar de t0 a t1: abre y cierra con un poco de vaiven lateral."""
+    out = []
+    n = max(1, int((t1 - t0) / periodo))
+    for i in range(n):
+        t = t0 + i * periodo
+        s = 1 if i % 2 == 0 else -1
+        out += [(t, [0, 0, 0]), (t + periodo * 0.45, [abre, lado * s, 0])]
+    out.append((t0 + n * periodo, [0, 0, 0]))
+    return out
+
+
+def bocado(t, abre=20.0, antes=0.22):
+    """Un bocado: abre antes de llegar a la hierba y cierra de golpe al arrancarla (en t)."""
+    return [(t - antes, [0, 0, 0]), (t - 0.06, [abre, 0, 0]), (t + 0.04, [0, 0, 0])]
+
+
+def pista_mandibula(L, pasos):
+    """pasos: lista de keyframes (t, [x, y, z]) ya ordenados -> pista con principio y fin cerrados."""
+    out = [(0, [0, 0, 0])]
+    for t, v in pasos:
+        if 0 < t < L and t > out[-1][0] + 1e-3:
+            out.append((t, v))
+    out.append((L, [0, 0, 0]))
+    return out
+
+
 def pastar_vaca():
-    """Pastar: cabeza al suelo, mordiscos y, de vez en cuando, un paso adelante."""
-    L = 3.2
+    """Pastar: cabeza al suelo, abre la boca, arranca la hierba de un tiron y la mastica un par de
+    segundos (con la cabeza algo mas alta) antes del siguiente bocado; a veces da un paso."""
+    L = 4.0
     gz = {'head': {'rotation': [], 'position': []}}
-    for t, x, z in [(0, 58, 0), (0.35, 64, 3), (0.5, 57, -2), (0.9, 60, 0), (1.2, 65, -3), (1.35, 57, 2),
-                    (1.9, 59, 0), (2.3, 63, 2), (2.45, 57, 0), (3.2, 58, 0)]:
+    for t, x, z in [(0, 60, 0), (0.3, 66, 2), (0.42, 54, -3), (0.6, 56, 0), (1.4, 55, 1), (2.2, 56, -1),
+                    (3.0, 55, 0), (3.5, 60, 0), (4.0, 60, 0)]:
         gz['head']['rotation'].append((t, [x, 0, z]))
-    for t, y, zz in [(0, -9, -1.5), (1.6, -9.3, -1.5), (2.5, -9, -2.5), (3.2, -9, -1.5)]:
+    for t, y, zz in [(0, -9, -1.5), (0.3, -9.4, -2), (0.5, -8.6, -1.5), (3.2, -8.6, -1.5), (4.0, -9, -1.5)]:
         gz['head']['position'].append((t, [0, y, zz]))
-    gz['body'] = {'rotation': [(0, [2, 0, 0]), (3.2, [2, 0, 0])], 'position': [(0, [0, -0.3, 0]), (3.2, [0, -0.3, 0])]}
-    gz['right_front_leg'] = {'rotation': [(0, [0, 0, 0]), (2.2, [0, 0, 0]), (2.45, [-18, 0, 0]), (2.7, [-6, 0, 0]), (3.2, [0, 0, 0])],
-                             'position': [(0, [0, 0, 0]), (2.2, [0, 0, 0]), (2.35, [0, 1, 0]), (2.6, [0, 0, 0]), (3.2, [0, 0, 0])]}
+    gz['jaw'] = {'rotation': pista_mandibula(L, bocado(0.38) + mascar(0.6, 3.5))}
+    gz['body'] = {'rotation': [(0, [2, 0, 0]), (L, [2, 0, 0])], 'position': [(0, [0, -0.3, 0]), (L, [0, -0.3, 0])]}
+    gz['right_front_leg'] = {'rotation': [(0, [0, 0, 0]), (3.0, [0, 0, 0]), (3.25, [-18, 0, 0]), (3.5, [-6, 0, 0]), (L, [0, 0, 0])],
+                             'position': [(0, [0, 0, 0]), (3.0, [0, 0, 0]), (3.15, [0, 1, 0]), (3.4, [0, 0, 0]), (L, [0, 0, 0])]}
     return keyed(L, gz, loop=True)
 
 
@@ -198,6 +257,12 @@ def pastar_oveja():
     rot.append((L, [38, 0, 0]))
     pos.append((L, [0, -9, -1]))
     gz = {'head': {'rotation': rot, 'position': pos}}
+    mand = []
+    for t0, n in [(0.3, 3), (1.9, 4)]:
+        for i in range(n):
+            mand += bocado(t0 + i * 0.28 + 0.1, abre=16, antes=0.16)
+    mand = sorted(mand + mascar(1.2, 1.8, periodo=0.3) + mascar(3.1, 3.95, periodo=0.3), key=lambda k: k[0])
+    gz['jaw'] = {'rotation': pista_mandibula(L, mand)}
     gz['body'] = {'rotation': [(0, [2, 0, 0]), (L, [2, 0, 0])], 'position': [(0, [0, -0.3, 0]), (L, [0, -0.3, 0])]}
     gz['left_front_leg'] = {'rotation': [(0, [0, 0, 0]), (3.2, [0, 0, 0]), (3.45, [-18, 0, 0]), (3.7, [-6, 0, 0]), (L, [0, 0, 0])],
                             'position': [(0, [0, 0, 0]), (3.2, [0, 0, 0]), (3.35, [0, 1, 0]), (3.6, [0, 0, 0]), (L, [0, 0, 0])]}
@@ -217,6 +282,11 @@ def hozar_cerdo():
     rot.append((L, [42, 0, 0]))
     pos.append((L, [0, -8, -1]))
     gz = {'head': {'rotation': rot, 'position': pos}}
+    # Hoza con la boca: la abre al empujar y la cierra al levantar la tierra; luego mastica
+    mand = []
+    for t0 in (0.2, 0.95, 1.7):
+        mand += [(t0, [0, 0, 0]), (t0 + 0.2, [16, 0, 0]), (t0 + 0.36, [3, 0, 0]), (t0 + 0.5, [0, 0, 0])]
+    gz['jaw'] = {'rotation': pista_mandibula(L, mand + mascar(2.3, 2.95, periodo=0.3, abre=6, lado=0))}
     gz['body'] = {'rotation': [(0, [3, 0, 0]), (0.45, [4, 0, 0]), (1.2, [4, 0, 0]), (1.95, [4, 0, 0]), (L, [3, 0, 0])],
                   'position': [(0, [0, -0.3, 0]), (0.45, [0, -0.3, -1]), (0.6, [0, -0.3, 0]), (L, [0, -0.3, 0])]}
     gz['right_front_leg'] = {'rotation': [(0, [0, 0, 0]), (2.4, [0, 0, 0]), (2.6, [-20, 0, 0]), (2.8, [-6, 0, 0]), (L, [0, 0, 0])],
@@ -234,6 +304,9 @@ def pastar_caballo():
         rot.append((t, [x, 0, z]))
     rot.append((L, [68, 0, 0]))
     gz = {'head': {'rotation': rot, 'position': [(0, [0, -2, -1]), (L, [0, -2, -1])]}}
+    mand = bocado(0.42, abre=18) + mascar(0.6, 1.4, periodo=0.32) + bocado(1.52, abre=18) + mascar(1.7, 2.5, periodo=0.32) \
+        + bocado(2.62, abre=18) + mascar(2.8, 3.5, periodo=0.32)
+    gz['jaw'] = {'rotation': pista_mandibula(L, mand)}
     gz['body'] = {'rotation': [(0, [2, 0, 0]), (L, [2, 0, 0])], 'position': [(0, [0, -0.3, 0]), (L, [0, -0.3, 0])]}
     gz['right_front_leg'] = {'rotation': [(0, [0, 0, 0]), (2.9, [0, 0, 0]), (3.1, [-16, 0, 0]), (3.3, [-5, 0, 0]), (L, [0, 0, 0])],
                              'position': [(0, [0, 0, 0]), (2.9, [0, 0, 0]), (3.0, [0, 1, 0]), (3.25, [0, 0, 0]), (L, [0, 0, 0])]}
@@ -247,8 +320,12 @@ def encabritarse():
     tr = {
         'right_front_leg': {'rotation': [(0, [-55, 0, 0]), (0.2, [-30, 0, 0]), (0.4, [-55, 0, 0]), (0.6, [-35, 0, 0]), (L, [-55, 0, 0])]},
         'left_front_leg': {'rotation': [(0, [-35, 0, 0]), (0.2, [-58, 0, 0]), (0.4, [-35, 0, 0]), (0.6, [-55, 0, 0]), (L, [-35, 0, 0])]},
+        'right_front_leg_lower': {'rotation': [(0, [95, 0, 0]), (0.2, [60, 0, 0]), (0.4, [95, 0, 0]), (0.6, [65, 0, 0]), (L, [95, 0, 0])]},
+        'left_front_leg_lower': {'rotation': [(0, [65, 0, 0]), (0.2, [100, 0, 0]), (0.4, [65, 0, 0]), (0.6, [95, 0, 0]), (L, [65, 0, 0])]},
         'right_hind_leg': {'rotation': [(0, [40, 0, 0]), (L, [40, 0, 0])]},
         'left_hind_leg': {'rotation': [(0, [40, 0, 0]), (L, [40, 0, 0])]},
+        'right_hind_leg_lower': {'rotation': [(0, [-12, 0, 0]), (L, [-12, 0, 0])]},
+        'left_hind_leg_lower': {'rotation': [(0, [-12, 0, 0]), (L, [-12, 0, 0])]},
         'head': {'rotation': [(0, [-20, 0, 0]), (0.4, [-26, 0, 4]), (L, [-20, 0, 0])]},
     }
     return keyed(L, tr, loop=True)
@@ -258,6 +335,18 @@ def construir(especie):
     anims = {}
     DOWN = BAJADA[especie]
     LIE = lie_pose(DOWN)
+    if especie == 'camello':
+        # Patas muy largas: sentado, todo plegado debajo, como el camello de verdad (delante de rodillas
+        # sobre los carpos; detras el muslo hacia delante bajo la barriga y la cana recogida dentro)
+        LIE = with_(LIE,
+                    right_front_leg={'position': [0, DOWN, 0], 'rotation': [-80, 0, 0]},
+                    left_front_leg={'position': [0, DOWN, 0], 'rotation': [-80, 0, 0]},
+                    right_front_leg_lower={'rotation': [160, 0, 0]},
+                    left_front_leg_lower={'rotation': [160, 0, 0]},
+                    right_hind_leg={'position': [0, DOWN, 0], 'rotation': [-82, 0, 0]},
+                    left_hind_leg={'position': [0, DOWN, 0], 'rotation': [-82, 0, 0]},
+                    right_hind_leg_lower={'rotation': [-100, 0, 0]},
+                    left_hind_leg_lower={'rotation': [-100, 0, 0]})
     if especie == 'camello':
         # Sentado, el camello lleva el cuello alto
         LIE['head'] = {'position': [0, DOWN, 0], 'rotation': [-6, 0, 0]}
@@ -275,15 +364,15 @@ def construir(especie):
     # Paso: secuencia lateral (las patas del mismo lado casi a la vez), apoyo largo.
     anims['walk'] = {'loop': True, 'animation_length': 1.0, 'bones': gait(
         1.0, {'left_hind_leg': 0.0, 'left_front_leg': 0.85, 'right_hind_leg': 0.5, 'right_front_leg': 0.35},
-        duty=0.68, amp=33, lift=1.2, bob=0.35, head_nod=3, body_roll=1.5)}
+        duty=0.68, amp=33, lift=1.2, bob=0.35, head_nod=3, body_roll=1.5, knee=(55, 40))}
     # Trote: diagonales a la vez.
     anims['trot'] = {'loop': True, 'animation_length': 0.7, 'bones': gait(
         0.7, {'left_front_leg': 0.0, 'right_hind_leg': 0.0, 'right_front_leg': 0.5, 'left_hind_leg': 0.5},
-        duty=0.5, amp=40, lift=1.8, bob=0.7, head_nod=4)}
+        duty=0.5, amp=40, lift=1.8, bob=0.7, head_nod=4, knee=(75, 55))}
     # Galope: las de atras empujan juntas y el cuerpo cabecea una vez por ciclo.
     anims['gallop'] = {'loop': True, 'animation_length': 0.55, 'bones': gait(
         0.55, {'left_hind_leg': 0.0, 'right_hind_leg': 0.08, 'left_front_leg': 0.5, 'right_front_leg': 0.58},
-        duty=0.38, amp=50, lift=2.5, bob=1.2, head_nod=8, body_pitch=6, bob_per_cycle=1)}
+        duty=0.38, amp=50, lift=2.5, bob=1.2, head_nod=8, body_pitch=6, bob_per_cycle=1, knee=(90, 65))}
 
     if especie in ('oveja', 'cabra'):
         # La cabra arranca la hierba a tirones, como la oveja
@@ -299,19 +388,22 @@ def construir(especie):
     else:
         anims['graze'] = pastar_vaca()
 
-    # Rumiar (aditivo, solo cabeza): el modelo no tiene mandibula, asi que solo un cabeceo minimo al
-    # cerrar la boca. Nada de vaiven lateral: se lee como una cabeza que tiembla.
-    L = 1.2
+    # Rumiar (aditivo): mandibula de lado a lado despacio, como los rumiantes de verdad (vaca, oveja,
+    # cabra, llama, camello). El cerdo y los caballos no rumian: su clip no mueve nada.
+    L = 1.6
     ch = {}
-    merge(ch, 'head', 'rotation', wave(L, lambda u: [0.5 * max(0.0, math.sin(4 * math.pi * u)), 0, 0], 12))
+    if especie not in ('cerdo', 'caballo'):
+        merge(ch, 'jaw', 'rotation', wave(L, lambda u: [3.5 * (0.5 - 0.5 * math.cos(4 * math.pi * u)),
+                                                        6 * math.sin(2 * math.pi * u), 0], 16))
     anims['chew'] = {'loop': True, 'animation_length': L, 'bones': ch}
 
-    # Beber: cabeza baja y lengüetazos rapidos.
+    # Beber: cabeza baja, hocico en el agua y lengüetazos rapidos (la boca se abre a cada uno).
     L = 2.0
     dr = {}
     # Los caballos llegan al agua con el cuello (que es su hueso head)
     baja, pos = {'caballo': (66, [0, -2, -1]), 'llama': (80, [0, -1, -2])}.get(especie, (48, [0, -8, -2]))
     merge(dr, 'head', 'rotation', wave(L, lambda u: [baja + 4 * max(0.0, math.sin(8 * math.pi * u)), 0, 0], 16))
+    merge(dr, 'jaw', 'rotation', wave(L, lambda u: [10 * max(0.0, math.sin(8 * math.pi * u + 0.5)), 0, 0], 32))
     merge(dr, 'head', 'position', [(0, pos), (L, pos)])
     merge(dr, 'body', 'rotation', [(0, [3, 0, 0]), (L, [3, 0, 0])])
     merge(dr, 'right_front_leg', 'rotation', [(0, [-6, 0, 0]), (L, [-6, 0, 0])])
@@ -322,8 +414,11 @@ def construir(especie):
     kneel = with_(STAND,
                   body={'position': [0, -4.5, 0], 'rotation': [14, 0, 0]},
                   head={'position': [0, -6, 0], 'rotation': [10, 0, 0]},
-                  right_front_leg={'position': [0, -6, 0], 'rotation': [90, 0, 0]},
-                  left_front_leg={'position': [0, -6, 0], 'rotation': [90, 0, 0]})
+                  # De rodillas sobre los carpos, como las vacas de verdad: cana doblada hacia atras
+                  right_front_leg={'position': [0, -6, 0], 'rotation': [-20, 0, 0]},
+                  left_front_leg={'position': [0, -6, 0], 'rotation': [-20, 0, 0]},
+                  right_front_leg_lower={'rotation': [140, 0, 0]},
+                  left_front_leg_lower={'rotation': [140, 0, 0]})
     anims['lie_down'] = keyed(2.0, poses_to_tracks([(0, STAND), (0.8, kneel), (1.0, kneel), (1.7, lerp_pose(LIE, kneel, 0.05)), (2.0, LIE)]))
     anims['lie'] = static(LIE, 4.0)
     # Cabeza quieta: a donde mira lo decide la capa procedural.
@@ -333,7 +428,9 @@ def construir(especie):
                     body={'position': [0, -5, 0], 'rotation': [16, 0, 0]},
                     head={'position': [0, -7, 0], 'rotation': [4, 0, 0]},
                     right_hind_leg={'position': [0, -2, 0], 'rotation': [0, 0, 0]},
-                    left_hind_leg={'position': [0, -2, 0], 'rotation': [0, 0, 0]})
+                    left_hind_leg={'position': [0, -2, 0], 'rotation': [0, 0, 0]},
+                    right_hind_leg_lower={'rotation': [0, 0, 0]},
+                    left_hind_leg_lower={'rotation': [0, 0, 0]})
     anims['get_up'] = keyed(1.6, poses_to_tracks([(0, LIE), (0.7, rump_up), (0.85, rump_up), (1.6, STAND)]))
 
     # Dormir: tumbada con la cabeza apoyada de lado.
@@ -355,12 +452,14 @@ def construir(especie):
     # Respingo: un brinco corto con la cabeza hacia arriba.
     st = {}
     up = [(0, [0, 0, 0]), (0.12, [0, 1.8, 0]), (0.3, [0, 0.4, 0]), (0.5, [0, 0, 0]), (0.8, [0, 0, 0])]
-    for b in ALL_ROOT:
+    for b in ['head', 'body'] + LEGS:
         merge(st, b, 'position', up)
     merge(st, 'head', 'rotation', [(0, [0, 0, 0]), (0.1, [-25, 0, 0]), (0.45, [-15, 0, 0]), (0.8, [0, 0, 0])])
     merge(st, 'body', 'rotation', [(0, [0, 0, 0]), (0.12, [-6, 0, 3]), (0.4, [-2, 0, 0]), (0.8, [0, 0, 0])])
     for b, a in [('right_front_leg', -25), ('left_front_leg', -25), ('right_hind_leg', 10), ('left_hind_leg', 10)]:
         merge(st, b, 'rotation', [(0, [0, 0, 0]), (0.12, [a, 0, 0]), (0.45, [0, 0, 0]), (0.8, [0, 0, 0])])
+        k = 35 * knee_sign(b)
+        merge(st, knee_name(b), 'rotation', [(0, [0, 0, 0]), (0.12, [k, 0, 0]), (0.45, [0, 0, 0]), (0.8, [0, 0, 0])])
     anims['startle'] = {'loop': False, 'animation_length': 0.8, 'bones': st}
 
     # Sacudirse (al salir del agua): cuerpo y cabeza de lado a lado, cada vez menos.

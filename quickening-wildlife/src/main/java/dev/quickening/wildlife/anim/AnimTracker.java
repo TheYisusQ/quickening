@@ -61,6 +61,7 @@ public final class AnimTracker {
         if (!(entity instanceof Mob mob)) return;
         Optional<EcoBrain> brain = QuickeningWorld.brainOf(mob);
         AnimSync next = brain.map(b -> summarize(mob, b)).orElse(AnimSync.NONE);
+        if (next.lookEntity() >= 0 || next.lookPos() != AnimSync.NO_POS) dev.quickening.wildlife.behavior.Medir.anotar("mira", mob);
         AnimSync current = mob.getExistingDataOrNull(ANIM.get());
         if (current == null ? !next.equals(AnimSync.NONE) : !current.equals(next)) {
             mob.setData(ANIM.get(), next); // setData lo sincroniza con los clientes
@@ -93,9 +94,17 @@ public final class AnimTracker {
         long lookPos = AnimSync.NO_POS;
         PerceptionMemory.Memory target = null;
         // Alerta, huyendo o defendiendose mira lo que lo ha puesto asi aunque ya lo recuerde poco.
-        float min = action == AnimAction.ALERT || action == AnimAction.FLEE || action == AnimAction.DEFEND ? 0f : NOTICE;
-        if (threat.isPresent() && threat.get().confidence() >= min) target = threat.get();
-        else if (unknown.isPresent() && unknown.get().confidence() >= min) target = unknown.get();
+        // 0.31.0: huyendo o tranquilo, mirar lo que le preocupa es un gesto de un momento (1,5 s de cada
+        // 7, distinto en cada animal), no una mirada fija; alerta o defendiendose, si la mantiene.
+        boolean glance = (now + mob.getId() * 37L) % 140 < 30;
+        boolean fixed = action == AnimAction.ALERT || action == AnimAction.DEFEND;
+        if (fixed) {
+            if (threat.isPresent()) target = threat.get();
+            else if (unknown.isPresent()) target = unknown.get();
+        } else if (glance) {
+            if (threat.isPresent() && (action == AnimAction.FLEE || threat.get().confidence() >= NOTICE)) target = threat.get();
+            else if (unknown.isPresent() && unknown.get().confidence() >= 0.3f) target = unknown.get();
+        }
         else if (action == AnimAction.DRINK) target = memory.strongest(StimulusKinds.WATER, now).orElse(null);
         if (target != null) {
             Entity seen = target.sourceKey() >= 0 && target.sourceKey() <= Integer.MAX_VALUE

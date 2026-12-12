@@ -521,7 +521,7 @@
           "input": {
             "type": "cooldown",
             "action": "quickening_wildlife:watch",
-            "seconds": 60
+            "seconds": 120
           }
         },
         {
@@ -688,7 +688,7 @@
           "input": {
             "type": "cooldown",
             "action": "quickening_wildlife:wary",
-            "seconds": 15
+            "seconds": 45
           }
         }
       ]

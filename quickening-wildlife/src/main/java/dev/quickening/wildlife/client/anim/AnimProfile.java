@@ -29,6 +29,12 @@ public final class AnimProfile {
     public String[] ears = {"right_ear", "left_ear"};
     /** delante derecha, delante izquierda, detras derecha, detras izquierda */
     public String[] legs = {"right_front_leg", "left_front_leg", "right_hind_leg", "left_hind_leg"};
+    /** Tramo de abajo de cada pata (rodilla, 0.31.0): {@code <pata>_lower}; si el modelo no lo tiene, la pata es de una pieza. */
+    public String[] legsLower = lowerOf(legs);
+    /** Limites de la rodilla en grados: lo que se dobla como mucho (carpo delante, corvejon detras) y lo que se pasa de recta. */
+    public float kneeMaxFlex = 155f, kneeMaxOver = 5f;
+    /** Mandibula (hueso jaw, 0.31.0): lo que abre con el sonido de ambiente y sus limites duros (grados). */
+    public float jawVocal = 20f, jawMaxOpen = 28f, jawMaxSide = 8f;
 
     // Mirar
     public float lookMaxYaw = 55, lookMaxPitchUp = 25, lookMaxPitchDown = 40, lookStiffness = 70, lookDamping = 18;
@@ -185,6 +191,7 @@ public final class AnimProfile {
             pupils = strs(b, "pupils", pupils);
             ears = strs(b, "ears", ears);
             legs = strs(b, "legs", legs);
+            legsLower = lowerOf(legs);
         }
         JsonObject l = obj(o, "look");
         if (l != null) {
@@ -418,6 +425,12 @@ public final class AnimProfile {
         JsonArray a = o.getAsJsonArray(key);
         String[] out = new String[a.size()];
         for (int i = 0; i < out.length; i++) out[i] = a.get(i).getAsString();
+        return out;
+    }
+
+    private static String[] lowerOf(String[] legs) {
+        String[] out = new String[legs.length];
+        for (int i = 0; i < legs.length; i++) out[i] = legs[i] + "_lower";
         return out;
     }
 }

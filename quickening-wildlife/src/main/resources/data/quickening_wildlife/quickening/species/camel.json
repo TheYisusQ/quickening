@@ -580,7 +580,7 @@
           "input": {
             "type": "cooldown",
             "action": "quickening_wildlife:wary",
-            "seconds": 15
+            "seconds": 45
           }
         }
       ]

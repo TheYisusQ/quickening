@@ -71,6 +71,9 @@ public final class CreatureAnimState {
     public float breath;
     /** Golpe: 0 nada, 1 encogida del todo. */
     public float flinch;
+    /** Mandibula abierta por el sonido de ambiente (radianes, 0.31.0); {@link #vocal()} la dispara. */
+    public float jawVocal;
+    private float vocalStart = -100f;
     /**
      * Cola, por tramo (de la raiz a la punta), en radianes y relativo al tramo anterior: lift la
      * levanta hacia atras y side la lleva hacia la derecha del animal (el renderizador pone los
@@ -167,6 +170,10 @@ public final class CreatureAnimState {
         lastTime = time;
         lastDt = dt;
         triggerBase = null;
+        // Boca del sonido: abre deprisa, se queda y cierra (0.8 s)
+        float vt = time - vocalStart;
+        float open = vt < 0f || vt > 0.8f ? 0f : vt < 0.1f ? vt / 0.1f : vt < 0.45f ? 1f : 1f - (vt - 0.45f) / 0.35f;
+        jawVocal = open * p.jawVocal * Mth.DEG_TO_RAD;
 
         double dist = Math.sqrt(distanceSq);
         lod = failed ? LOD_CLIPS : dist <= p.lodFull ? LOD_FULL : dist <= p.lodMedium ? LOD_MEDIUM : LOD_CLIPS;
@@ -291,6 +298,11 @@ public final class CreatureAnimState {
 
     private float lieRate(AnimProfile p) {
         return 1f + p.clumsyLieRate * clumsy;
+    }
+
+    /** El animal hace su sonido de ambiente: abre la boca. */
+    public void vocal() {
+        vocalStart = Float.isNaN(lastTime) ? 0f : lastTime;
     }
 
     private void chooseBase(AnimAction action, AnimSync sync, AnimProfile p) {

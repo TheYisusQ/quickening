@@ -176,7 +176,7 @@
       ]
     },
     {
-      "id": "quickening:flee",
+      "id": "quickening_wildlife:retreat",
       "weight": 3.5,
       "inertia": 0.4,
       "considerations": [
@@ -204,7 +204,7 @@
           "input": {
             "type": "proximity",
             "kind": "quickening:threat",
-            "range": 18
+            "range": 20
           },
           "curve": {
             "type": "polynomial",
@@ -486,7 +486,7 @@
           "input": {
             "type": "cooldown",
             "action": "quickening_wildlife:watch",
-            "seconds": 60
+            "seconds": 120
           }
         },
         {
@@ -653,7 +653,7 @@
           "input": {
             "type": "cooldown",
             "action": "quickening_wildlife:wary",
-            "seconds": 15
+            "seconds": 45
           }
         }
       ]

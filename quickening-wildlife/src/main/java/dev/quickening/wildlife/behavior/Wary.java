@@ -16,18 +16,19 @@ import java.util.Optional;
 
 /**
  * Ponerse alerta ante una figura que ve pero no reconoce (de noche, de lejos o con poca luz): el
- * animal deja lo que hace, levanta la cabeza y la mira. Si la figura se le acerca mas de lo que
- * aguanta, recula encarandola (o se aparta si su especie no sabe recular). Si en un rato no pasa
- * nada, se le pasa y vuelve a lo suyo; si la reconoce como amenaza, la huida gana sola.
+ * animal deja lo que hace, levanta la cabeza y la mira un momento, de 2 a 4 s (mas el miedoso). Si en
+ * ese rato se le acerca mas de lo que aguanta, se da la vuelta y se aleja andando; si no, vuelve a lo
+ * suyo. Si la reconoce como amenaza, la huida gana sola (0.31.0: ya no se queda mirandola ni recula
+ * encarandola; ver {@link Escape.Retreat}).
  *
- * <p>Lo que aguanta depende de lo valiente que sea: de unos 12 bloques el mas miedoso a 6 el mas
+ * <p>Lo que aguanta depende de lo valiente que sea: de unos 10 bloques el mas miedoso a 5 el mas
  * valiente.
  */
 public final class Wary implements ActionBehavior {
     public static final EcoId ID = EcoId.of(QuickeningWildlifeMod.MOD_ID, "wary");
 
-    /** Cuanto dura como mucho la alerta antes de volver a lo suyo. */
-    private static final long MAX_TICKS = 200;
+    /** Marca en el temporizador: se esta alejando. */
+    private static final long LEAVING = Long.MAX_VALUE;
 
     public static void registerAll() {
         Behaviors.register(ID, new Wary());
@@ -41,31 +42,31 @@ public final class Wary implements ActionBehavior {
 
     @Override
     public void start(Mob mob, EcoBrain brain) {
+        Medir.anotar("vigila", mob);
         Movement.stop(mob);
     }
 
     @Override
     public Status tick(Mob mob, EcoBrain brain, long now, float seconds) {
+        if (brain.actionTimer() == LEAVING) return Movement.isDone(mob) ? Status.SUCCESS : Status.RUNNING;
         Optional<PerceptionMemory.Memory> figure = brain.memory().strongest(StimulusKinds.UNKNOWN, now);
         if (figure.isEmpty()) return Status.SUCCESS;
-        if (brain.actionTimer() == 0L) brain.setActionTimer(now + MAX_TICKS);
-        if (now >= brain.actionTimer()) return Status.SUCCESS;
+        float boldness = brain.personality().get(Trait.BOLDNESS);
+        if (brain.actionTimer() == 0L) brain.setActionTimer(now + 40 + Math.round(40 * (1 - boldness)));
 
         PerceptionMemory.Memory f = figure.get();
         Vec3 at = new Vec3(f.x(), f.y() + 1.0, f.z());
-        Movement.face(mob, at);
-
-        float boldness = brain.personality().get(Trait.BOLDNESS);
-        double comfort = 12.0 - 6.0 * boldness;
+        double comfort = 10.0 - 5.0 * boldness;
         if (mob.position().distanceToSqr(at) < comfort * comfort) {
-            if (Movement.isDone(mob)) {
-                Vec3 away = Movement.awayFrom(mob, 6, at);
-                if (away != null) Movement.moveTo(mob, away.x, away.y, away.z, 0.8);
-            }
-        } else if (!Movement.isDone(mob)) {
-            Movement.stop(mob);
+            // Demasiado cerca: media vuelta y se aleja andando, sin mirar atras.
+            Movement.stopFacing(mob);
+            Vec3 away = Movement.awayFrom(mob, 10, at);
+            if (away == null || !Movement.moveTo(mob, away.x, away.y, away.z, 1.0)) return Status.SUCCESS;
+            brain.setActionTimer(LEAVING);
+            return Status.RUNNING;
         }
-        return Status.RUNNING;
+        Movement.face(mob, at);
+        return now >= brain.actionTimer() ? Status.SUCCESS : Status.RUNNING;
     }
 
     @Override

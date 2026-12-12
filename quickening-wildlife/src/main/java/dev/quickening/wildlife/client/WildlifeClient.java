@@ -34,6 +34,7 @@ public final class WildlifeClient {
                 net.neoforged.neoforge.client.gui.ConfigurationScreen::new);
         modBus.addListener(WildlifeClient::renderers);
         modBus.addListener(WildlifeClient::reloadListeners);
+        dev.quickening.wildlife.client.anim.Vocal.init();
     }
 
     private static void renderers(EntityRenderersEvent.RegisterRenderers event) {

@@ -112,7 +112,9 @@ def surface():
 NOT_ANIMALS = {"cod", "salmon", "tropical_fish", "pufferfish", "squid", "glow_squid", "dolphin", "tadpole", "allay", "bat", "silverfish"}
 # Quien planta cara si le atacan (peso de defenderse). El resto huye.
 DEFENDERS = {"wolf": 3.0, "polar_bear": 3.5, "dolphin": 2.5, "panda": 2.5, "fox": 2.0, "axolotl": 2.5,
-              "cat": 1.5, "ocelot": 1.5, "pig": 1.2}
+              "cat": 1.5, "ocelot": 1.5, "pig": 1.2,
+              # 0.31.0: la cabra planta cara embistiendo (tiene cuernos y fuerza de ataque).
+              "goat": 2.4}
 # Quien necesita salir a respirar.
 AIR_BREATHERS_IN_WATER = {"dolphin"}
 
@@ -215,7 +217,7 @@ def add_specials(name, obj):
     if name in SENTINELS:
         acts.append(special("watch", 0.9, C("en rebano", knows("kin")), C("adulto", {"type": "is_baby"}, "inverse"),
                             C("nadie vigila", kin_doing("watch", 20), "inverse"),
-                            C("le toca", cooldown("watch", 60)),
+                            C("le toca", cooldown("watch", 120)),
                             C("sin mucha hambre", need("hunger"), logi(-10, 0.7)),
                             C("valiente", trait("boldness"), lin(0.6, 0.4)), inertia=0.7))
     if name == "rabbit":
@@ -677,7 +679,7 @@ def unknown_reaction(name, obj):
         C("figura sin reconocer", {"type": "stimulus", "kind": "quickening:unknown"}, logi(12, 0.2)),
         C("a la vista", {"type": "proximity", "kind": "quickening:unknown", "range": sight}, poly(0.5)),
         C("miedo", trait("boldness"), lin(-0.4, 1)),
-        C("no acaba de vigilar", cooldown("wary", 15)), inertia=0.6))
+        C("no acaba de vigilar", cooldown("wary", 45)), inertia=0.6))
     return obj
 
 def add_movement(name, obj):
@@ -696,6 +698,8 @@ ZIGZAG = {"rabbit", "chicken", "frog", "silverfish"}
 # Peces y calamares: huida a quiebros en 3D, avisando al banco (R4).
 DART = {"cod", "salmon", "tropical_fish", "tadpole", "squid", "glow_squid"}
 RETREAT = {"cow", "mooshroom", "sheep", "pig", "goat", "llama", "trader_llama", "panda", "hoglin", "polar_bear",
+           # 0.31.0: los caballos huyen con la huida larga de Wildlife (ver susto.json) en vez de la del motor.
+           "horse", "donkey", "mule",
            "wolf", "fox", "cat", "ocelot", "camel", "sniffer", "turtle"}
 # Rebanos que siguen al lider en fila suelta.
 TRAIL = {"sheep", "cow", "mooshroom", "horse", "donkey", "mule", "llama", "trader_llama", "goat", "camel", "hoglin",
@@ -789,6 +793,42 @@ def escape_style(name, obj):
             C("lejos del lider", {"type": "leader_far", "range": 12}, poly(0.7)),
             C("sociable", trait("sociability"), lin(0.5, 0.5)), CALM, inertia=0.5))
     return obj
+
+# --- El susto de un golpe (0.31.0, ver Fright.java) ---
+# run: bloques que corre tras un golpe (los de su rebano, herd_run de eso). nervous: segundos que
+# sigue nervioso despues. grudge: segundos que recuerda a quien le pego (si se le acerca, vuelve a
+# correr). stand_ground: lo que planta cara a algo pequeno que se acerca despacio (0 nunca; con 0.4,
+# el 40 % mas valiente).
+def susto(run, nervous=(30, 50), grudge=180, herd_run=0.6, stand_ground=0.0):
+    return {"run": run, "nervous": list(nervous), "grudge": grudge, "herd_run": herd_run, "stand_ground": stand_ground}
+
+SUSTO = {
+    "cow": susto(20, (30, 50), 180, stand_ground=0.3),     # la vaca valiente encara a un perro
+    "mooshroom": susto(16, (25, 40), 120, stand_ground=0.3),
+    "sheep": susto(24, (40, 60), 240, herd_run=0.8),          # la mas asustadiza: todo el rebano corre
+    "pig": susto(18, (30, 45), 180),
+    "goat": susto(18, (30, 45), 240, stand_ground=0.5),
+    "llama": susto(16, (30, 45), 240, stand_ground=0.5),
+    "trader_llama": susto(16, (30, 45), 240, stand_ground=0.5),
+    "camel": susto(20, (30, 45), 180, herd_run=0.5),
+    "horse": susto(32, (40, 60), 300, herd_run=0.8),         # vive de correr
+    "donkey": susto(22, (30, 50), 240, stand_ground=0.3),    # testarudo: a veces no se va
+    "mule": susto(24, (30, 50), 240, stand_ground=0.2),
+    "panda": susto(10, (20, 30), 120, stand_ground=0.6),
+    "turtle": susto(8, (20, 30), 60),
+    "hoglin": susto(10, (20, 30), 120, stand_ground=0.8),
+    "polar_bear": susto(10, (20, 30), 120, stand_ground=0.8),
+    "wolf": susto(14, (20, 30), 120, stand_ground=0.7),
+    "fox": susto(18, (30, 45), 180),
+    "cat": susto(16, (30, 45), 180),
+    "ocelot": susto(18, (30, 45), 180),
+    "sniffer": susto(10, (20, 30), 120),
+}
+assert set(SUSTO) == RETREAT, set(SUSTO) ^ RETREAT
+with open(d + '../susto.json', 'w', encoding='utf-8', newline='\n') as f:
+    json.dump({"_comment": "Lo genera tools/generar_especies.py. Ver Fright.java.",
+               **{"minecraft:" + k: v for k, v in sorted(SUSTO.items())}}, f, ensure_ascii=False, indent=2)
+    f.write('\n')
 
 for name, obj in species.items():
     add_basics(name, obj)

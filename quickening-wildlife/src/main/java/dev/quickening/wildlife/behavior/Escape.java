@@ -14,6 +14,7 @@ import dev.quickening.api.world.behavior.Movement;
 import dev.quickening.wildlife.QuickeningWildlifeMod;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
@@ -179,57 +180,140 @@ public final class Escape {
     }
 
     /**
-     * Recular encarando: mientras la amenaza esta a cierta distancia, se aparta mirandola (de
-     * espaldas, si su especie sabe; si no, gira y se aparta). Si se acerca a menos de su distancia
-     * de panico, se da la vuelta y corre. La distancia de panico depende de lo valiente que sea:
-     * de unos 10 bloques el mas miedoso a 4 el mas valiente.
+     * Ante una amenaza (0.31.0). Lo normal es lo de una presa: darse la vuelta y huir, o alejarse
+     * andando si aun esta lejos. Solo se queda encarandola (recula de espaldas mirandola) en los casos
+     * en que un animal de verdad lo hace:
+     *
+     * <ul>
+     *   <li>una madre con su cria cerca;</li>
+     *   <li>acorralado, sin sitio adonde huir;</li>
+     *   <li>un animal con defensas y valiente (cabra, llama, vaca: {@code stand_ground} en
+     *       {@code susto.json}) ante algo mas pequeno que el que se acerca despacio.</li>
+     * </ul>
+     *
+     * <p>Tras un golpe manda {@link Fright}: corre hasta alejarse lo de su especie, sin mirar atras;
+     * despues, nervioso, se aparta andando si se le acerca y mira atras de vez en cuando.
      */
     public static final class Retreat implements ActionBehavior {
         private static final long REPATH_TICKS = 30;
-        /** Bloques que recula de una vez y pausa entre una vez y otra. */
+        /** Bloques que recula de una vez y pausa entre una vez y otra (encarando). */
         private static final int BACK_STEP = 3;
         private static final long PAUSE_TICKS = 50;
         /** Marca en el temporizador: esta reculando. */
         private static final long MOVING = Long.MAX_VALUE;
+        /** Cada cuanto mira atras, nervioso, y cuanto rato. */
+        private static final int GLANCE_EVERY = 140, GLANCE_FOR = 30;
 
         @Override
         public Status tick(Mob mob, EcoBrain brain, long now, float seconds) {
             Optional<PerceptionMemory.Memory> t = threat(brain, now);
             if (t.isEmpty()) return Status.SUCCESS;
             Vec3 from = new Vec3(t.get().x(), t.get().y(), t.get().z());
+            Entity source = mob.level().getEntity((int) t.get().sourceKey());
+            if (source != null && !source.isAlive()) source = null;
             double d2 = mob.distanceToSqr(from);
-            double safe = brain.species().perception().sightRange();
-            if (d2 > safe * safe) return Status.SUCCESS;
+            double sight = brain.species().perception().sightRange();
+            Fright.State fright = Fright.get(mob);
+
+            // Recien golpeado (o con quien le pego encima): carrera larga, sin mirar atras.
+            if (fright != null && fright.running()) {
+                Movement.stopFacing(mob);
+                return run(mob, brain, now, seconds, from);
+            }
+            if (d2 > sight * sight) return Status.SUCCESS;
 
             float boldness = brain.personality().get(Trait.BOLDNESS);
+            String why = guardsBaby(mob) ? "madre" : standsGround(mob, brain, source, boldness) ? "defensa"
+                    : cornered(mob, from) ? "acorralado" : null;
+            if (why != null) {
+                if (brain.actionTimer() == 0L) Medir.anotar("encara_" + why, mob);
+                return face(mob, brain, now, seconds, from, source);
+            }
             double panic = 4.0 + 6.0 * (1.0 - boldness);
             if (d2 < panic * panic) {
-                // Demasiado cerca: media vuelta y a correr.
-                brain.needs().add(Needs.FATIGUE, seconds / 60f);
                 Movement.stopFacing(mob);
-                long timer = brain.actionTimer();
-                // Mientras corre, el temporizador va en negativo para distinguirlo de recular.
-                if (Movement.isDone(mob) || timer >= 0 || now >= -timer) {
-                    Vec3 away = Movement.awayFrom(mob, 16, from);
-                    if (away != null) Movement.moveTo(mob, away.x, away.y, away.z, fleeSpeed(brain));
-                    brain.setActionTimer(-(now + REPATH_TICKS));
+                return run(mob, brain, now, seconds, from);
+            }
+            // Lejos: se aleja andando, de cara a donde va. Si esta nervioso, mira atras a ratos.
+            if (brain.actionTimer() < 0) brain.setActionTimer(0);
+            boolean nervous = fright != null && fright.nervous(now);
+            if (nervous && (now + mob.getId() * 37L) % GLANCE_EVERY < GLANCE_FOR) {
+                Movement.stop(mob);
+                if (source != null) Movement.face(mob, source);
+                else Movement.face(mob, from.add(0, 1, 0));
+                return Status.RUNNING;
+            }
+            Movement.stopFacing(mob);
+            double calm = nervous ? 14 : 10;
+            if (d2 < calm * calm) {
+                if (Movement.isDone(mob)) {
+                    Vec3 away = Movement.awayFrom(mob, 10, from);
+                    if (away != null) Movement.moveTo(mob, away.x, away.y, away.z, 1.0);
                 }
                 return Status.RUNNING;
             }
-            // A distancia: lo encara y se aparta despacio.
+            if (nervous) {
+                Movement.stop(mob);
+                return Status.RUNNING;
+            }
+            return Status.SUCCESS;
+        }
+
+        /** Huir corriendo: lejos y en linea recta si se puede (asi la carrera es larga). */
+        private static Status run(Mob mob, EcoBrain brain, long now, float seconds, Vec3 from) {
+            brain.needs().add(Needs.FATIGUE, seconds / 60f);
+            long timer = brain.actionTimer();
+            if (Movement.isDone(mob) || timer >= 0 || now >= -timer) {
+                Vec3 dir = new Vec3(mob.getX() - from.x, 0, mob.getZ() - from.z);
+                Vec3 away = dir.lengthSqr() < 1.0E-4 ? null : runToward(mob, dir.normalize(), 14);
+                if (away == null) away = Movement.awayFrom(mob, 16, from);
+                if (away != null) Movement.moveTo(mob, away.x, away.y, away.z, fleeSpeed(brain));
+                brain.setActionTimer(-(now + REPATH_TICKS));
+            }
+            return Status.RUNNING;
+        }
+
+        /** Sin salida: no puede correr ni recto ni torcido (hasta 70 grados) lejos de la amenaza. */
+        private static boolean cornered(Mob mob, Vec3 from) {
+            Vec3 dir = new Vec3(mob.getX() - from.x, 0, mob.getZ() - from.z);
+            if (dir.lengthSqr() < 1.0E-4) return false;
+            dir = dir.normalize();
+            for (double a : new double[] {0, 35, -35, 70, -70}) {
+                if (runToward(mob, rotate(dir, a), 6) != null) return false;
+            }
+            return Movement.awayFrom(mob, 8, from) == null;
+        }
+
+        /** Una madre con su cria a menos de 10 bloques. */
+        private static boolean guardsBaby(Mob mob) {
+            if (!(mob instanceof AgeableMob ageable) || ageable.isBaby()) return false;
+            return !mob.level().getEntitiesOfClass(AgeableMob.class, mob.getBoundingBox().inflate(10),
+                    m -> m.getType() == mob.getType() && m.isBaby() && m.isAlive()).isEmpty();
+        }
+
+        /** Con defensas y valiente, ante algo mas pequeno que se acerca despacio. */
+        private static boolean standsGround(Mob mob, EcoBrain brain, Entity threat, float boldness) {
+            double stand = Fright.params(mob).standGround();
+            if (stand <= 0 || threat == null || boldness < 1.0 - stand) return false;
+            if (mob instanceof AgeableMob a && a.isBaby()) return false;
+            Fright.State f = Fright.get(mob);
+            if (f != null && f.attacker() == threat.getId()) return false; // quien ya le ha pegado no es pequeno
+            double size = threat.getBbWidth() * threat.getBbWidth() * threat.getBbHeight();
+            double own = mob.getBbWidth() * mob.getBbWidth() * mob.getBbHeight();
+            return size < own * 0.5 && threat.getDeltaMovement().horizontalDistanceSqr() < 0.15 * 0.15;
+        }
+
+        /** Encarar: recula unos pasos de espaldas mirandola, se para y vuelve a recular. */
+        private Status face(Mob mob, EcoBrain brain, long now, float seconds, Vec3 from, Entity source) {
             brain.needs().add(Needs.FATIGUE, seconds / 200f);
-            // Si viene de correr, acaba la carrera antes de volver a encararlo.
             if (brain.actionTimer() < 0) {
                 if (!Movement.isDone(mob)) return Status.RUNNING;
                 brain.setActionTimer(0);
             }
-            Entity source = mob.level().getEntity((int) t.get().sourceKey());
-            if (source != null && source.isAlive()) Movement.face(mob, source);
+            if (source != null) Movement.face(mob, source);
             else Movement.face(mob, from.add(0, 1, 0));
-            // Recula unos pasos en linea recta (de espaldas solo avanza bien hacia atras: de lado no
-            // sabe), se para a mirarlo y vuelve a recular. La pausa deja que se le pase el limite
-            // de pasos seguidos de espaldas de su especie (backward_max_distance).
-            // Lo que estuviera haciendo antes (pastar, pasear) se corta en seco.
+            // De espaldas solo avanza bien hacia atras (de lado no sabe). La pausa deja que se le pase
+            // el limite de pasos seguidos de espaldas de su especie (backward_max_distance).
             if (brain.actionTimer() == 0L && !Movement.isDone(mob)) Movement.stop(mob);
             if (!Movement.isDone(mob)) return Status.RUNNING;
             if (brain.actionTimer() == MOVING) {
@@ -239,13 +323,11 @@ public final class Escape {
             if (now < brain.actionTimer()) return Status.RUNNING;
             Vec3 back = straightBack(mob, from, BACK_STEP);
             if (back != null && Movement.moveTo(mob, back.x, back.y, back.z, 1.0)) {
-                // Un tick sin encarar al arrancar: el motor cuenta los pasos de espaldas seguidos
-                // y solo pone la cuenta a cero cuando anda sin encarar; sin esto, la segunda tanda
-                // ya pasaria del limite y se daria la vuelta a medio camino.
+                // Un tick sin encarar al arrancar: el motor cuenta los pasos de espaldas seguidos y
+                // solo pone la cuenta a cero cuando anda sin encarar.
                 Movement.stopFacing(mob);
                 brain.setActionTimer(MOVING);
             } else {
-                // Acorralado de espaldas: se queda plantado encarandolo.
                 brain.setActionTimer(now + PAUSE_TICKS);
             }
             return Status.RUNNING;

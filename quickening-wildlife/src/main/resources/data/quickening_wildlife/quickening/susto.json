@@ -1,0 +1,203 @@
+{
+  "_comment": "Lo genera tools/generar_especies.py. Ver Fright.java.",
+  "minecraft:camel": {
+    "run": 20,
+    "nervous": [
+      30,
+      45
+    ],
+    "grudge": 180,
+    "herd_run": 0.5,
+    "stand_ground": 0.0
+  },
+  "minecraft:cat": {
+    "run": 16,
+    "nervous": [
+      30,
+      45
+    ],
+    "grudge": 180,
+    "herd_run": 0.6,
+    "stand_ground": 0.0
+  },
+  "minecraft:cow": {
+    "run": 20,
+    "nervous": [
+      30,
+      50
+    ],
+    "grudge": 180,
+    "herd_run": 0.6,
+    "stand_ground": 0.3
+  },
+  "minecraft:donkey": {
+    "run": 22,
+    "nervous": [
+      30,
+      50
+    ],
+    "grudge": 240,
+    "herd_run": 0.6,
+    "stand_ground": 0.3
+  },
+  "minecraft:fox": {
+    "run": 18,
+    "nervous": [
+      30,
+      45
+    ],
+    "grudge": 180,
+    "herd_run": 0.6,
+    "stand_ground": 0.0
+  },
+  "minecraft:goat": {
+    "run": 18,
+    "nervous": [
+      30,
+      45
+    ],
+    "grudge": 240,
+    "herd_run": 0.6,
+    "stand_ground": 0.5
+  },
+  "minecraft:hoglin": {
+    "run": 10,
+    "nervous": [
+      20,
+      30
+    ],
+    "grudge": 120,
+    "herd_run": 0.6,
+    "stand_ground": 0.8
+  },
+  "minecraft:horse": {
+    "run": 32,
+    "nervous": [
+      40,
+      60
+    ],
+    "grudge": 300,
+    "herd_run": 0.8,
+    "stand_ground": 0.0
+  },
+  "minecraft:llama": {
+    "run": 16,
+    "nervous": [
+      30,
+      45
+    ],
+    "grudge": 240,
+    "herd_run": 0.6,
+    "stand_ground": 0.5
+  },
+  "minecraft:mooshroom": {
+    "run": 16,
+    "nervous": [
+      25,
+      40
+    ],
+    "grudge": 120,
+    "herd_run": 0.6,
+    "stand_ground": 0.3
+  },
+  "minecraft:mule": {
+    "run": 24,
+    "nervous": [
+      30,
+      50
+    ],
+    "grudge": 240,
+    "herd_run": 0.6,
+    "stand_ground": 0.2
+  },
+  "minecraft:ocelot": {
+    "run": 18,
+    "nervous": [
+      30,
+      45
+    ],
+    "grudge": 180,
+    "herd_run": 0.6,
+    "stand_ground": 0.0
+  },
+  "minecraft:panda": {
+    "run": 10,
+    "nervous": [
+      20,
+      30
+    ],
+    "grudge": 120,
+    "herd_run": 0.6,
+    "stand_ground": 0.6
+  },
+  "minecraft:pig": {
+    "run": 18,
+    "nervous": [
+      30,
+      45
+    ],
+    "grudge": 180,
+    "herd_run": 0.6,
+    "stand_ground": 0.0
+  },
+  "minecraft:polar_bear": {
+    "run": 10,
+    "nervous": [
+      20,
+      30
+    ],
+    "grudge": 120,
+    "herd_run": 0.6,
+    "stand_ground": 0.8
+  },
+  "minecraft:sheep": {
+    "run": 24,
+    "nervous": [
+      40,
+      60
+    ],
+    "grudge": 240,
+    "herd_run": 0.8,
+    "stand_ground": 0.0
+  },
+  "minecraft:sniffer": {
+    "run": 10,
+    "nervous": [
+      20,
+      30
+    ],
+    "grudge": 120,
+    "herd_run": 0.6,
+    "stand_ground": 0.0
+  },
+  "minecraft:trader_llama": {
+    "run": 16,
+    "nervous": [
+      30,
+      45
+    ],
+    "grudge": 240,
+    "herd_run": 0.6,
+    "stand_ground": 0.5
+  },
+  "minecraft:turtle": {
+    "run": 8,
+    "nervous": [
+      20,
+      30
+    ],
+    "grudge": 60,
+    "herd_run": 0.6,
+    "stand_ground": 0.0
+  },
+  "minecraft:wolf": {
+    "run": 14,
+    "nervous": [
+      20,
+      30
+    ],
+    "grudge": 120,
+    "herd_run": 0.6,
+    "stand_ground": 0.7
+  }
+}

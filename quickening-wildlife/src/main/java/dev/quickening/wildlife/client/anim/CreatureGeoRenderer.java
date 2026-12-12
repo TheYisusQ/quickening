@@ -139,6 +139,7 @@ public abstract class CreatureGeoRenderer<E extends Mob, S extends LivingEntityR
             st.forceRate = 1f;
             st.rear = 0f;
             beforeUpdate(entity, st);
+            if (Vocal.take(entity)) st.vocal();
             st.update(entity, sync == null ? AnimSync.NONE : sync, state.bodyRot, state.yRot, state.xRot,
                     state.distanceToCameraSq, partialTick, profile, feet(profile));
         } catch (RuntimeException e) {
@@ -238,6 +239,15 @@ public abstract class CreatureGeoRenderer<E extends Mob, S extends LivingEntityR
             head.setRotX(head.getRotX() + st.headPitch + st.flinch * p.flinchHead * Mth.DEG_TO_RAD);
             head.setTranslateY(head.getTranslateY() - st.flinch * p.flinchDrop);
         }
+        // Mandibula: clip + sonido, con limites duros para que nunca atraviese la cabeza. En el convenio
+        // interno X negativa baja la punta (abre); cerrada del todo es 0.
+        BoneSnapshot jaw = snap(model, snapshots, "jaw");
+        if (jaw != null) {
+            float max = p.jawMaxOpen * Mth.DEG_TO_RAD, side = p.jawMaxSide * Mth.DEG_TO_RAD;
+            jaw.setRotX(Mth.clamp(jaw.getRotX() - st.jawVocal, -max, 0f));
+            jaw.setRotY(Mth.clamp(jaw.getRotY(), -side, side));
+            jaw.setRotZ(Mth.clamp(jaw.getRotZ(), -side, side));
+        }
         // Parpado: 1 pixel de alto con el pivote en su borde de arriba (el de arriba del ojo), que se
         // estira hasta cubrir lo que toque. Medidas desde el fondo del ojo (eyeHeight pixeles de alto):
         // en reposo tapa lidRest pixeles; abrir (lidOpen) sube el borde de abajo y el de arriba sube
@@ -306,8 +316,44 @@ public abstract class CreatureGeoRenderer<E extends Mob, S extends LivingEntityR
             if (side != 0f) leg.setRotZ(leg.getRotZ() + side);
             // Reculando o de lado el clip levanta menos el pie (liftScale)
             float up = st.legOffset[i] + st.footLift[i];
-            if (up != 0f || st.liftScale != 1f) leg.setTranslateY(leg.getTranslateY() * st.liftScale + up);
+            BoneSnapshot low = snap(model, snapshots, p.legsLower[i]);
+            if (low == null) {
+                if (up != 0f || st.liftScale != 1f) leg.setTranslateY(leg.getTranslateY() * st.liftScale + up);
+                continue;
+            }
+            // Con rodilla: subir el pie dobla la rodilla (IK de dos huesos) en vez de meter la pata en el cuerpo;
+            // solo lo que haya que bajar (alcanzar un suelo mas hondo) se sigue haciendo estirando hacia abajo.
+            float total = leg.getTranslateY() * st.liftScale + up;
+            leg.setTranslateY(Math.min(0f, total));
+            low.setRotX(low.getRotX() * st.liftScale);
+            knee(model, leg, low, p, i, Math.max(0f, total));
         }
+    }
+
+    /**
+     * Rodilla (0.31.0): sube el pie {@code raise} pixeles doblando la pata en dos tramos y deja el pie
+     * debajo de la cadera, y luego aplica los limites duros de la articulacion. Delante es el carpo
+     * (apunta adelante: el tramo de abajo lleva el pie hacia atras); detras, el corvejon (apunta atras:
+     * el tramo de abajo lleva el pie hacia delante). Convenio interno: X positiva lleva el pie adelante.
+     */
+    private static void knee(BakedGeoModel model, BoneSnapshot leg, BoneSnapshot low, AnimProfile p, int i, float raise) {
+        boolean front = i < 2;
+        float sign = front ? -1f : 1f;
+        if (raise > 0.01f) {
+            // Tramo de arriba: la mitad redondeada hacia arriba (como lo corta tools/rodillas.py)
+            float len = p.legLength;
+            float a = Math.max(1f, (float) Math.floor(len / 2f + 0.5f));
+            float b = Math.max(1f, len - a);
+            float dist = Math.max(Math.abs(a - b) + 0.5f, Math.min(a + b, a + b - Math.min(raise, 0.6f * len)));
+            float cosInside = Mth.clamp((a * a + b * b - dist * dist) / (2f * a * b), -1f, 1f);
+            float flex = (float) (Math.PI - Math.acos(cosInside));
+            float alpha = (float) Math.atan2(b * Math.sin(flex), a + b * Math.cos(flex));
+            low.setRotX(low.getRotX() + sign * flex);
+            leg.setRotX(leg.getRotX() - sign * alpha);
+        }
+        float maxFlex = p.kneeMaxFlex * Mth.DEG_TO_RAD, over = p.kneeMaxOver * Mth.DEG_TO_RAD;
+        float bend = sign * low.getRotX();
+        low.setRotX(sign * Mth.clamp(bend, -over, maxFlex));
     }
 
     /** Cola: suma lo procedural y la deja dentro de sus limites duros (nunca atraviesa el cuerpo ni las patas). */
