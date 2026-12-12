@@ -86,11 +86,7 @@ public final class WorldVision {
         float seeing = Math.max(light, binding.vision().nightVisionOrDefault());
         boolean bright = conspicuous(other);
         if (bright) seeing = 1f;
-        double detect = sight * (0.25 + 0.75 * seeing);
-        double moving = other.getDeltaMovement().horizontalDistanceSqr();
-        if (moving > 0.0025) detect *= 1.15;
-        if (other.isCrouching()) detect *= 0.75;
-        detect = Math.min(detect, sight);
+        double detect = sight * visibility(mob, binding.vision().nightVisionOrDefault(), other);
         if (dist > detect) return Seen.NO;
 
         // Ya sabe lo que es: no lo pierde por alejarse un poco o porque se haga de noche.
@@ -121,6 +117,24 @@ public final class WorldVision {
             return Seen.RECOGNIZED;
         }
         return Seen.UNKNOWN;
+    }
+
+    /**
+     * Lo facil que es ver a alguien, de 0 a 1 (fraccion del alcance de vista a la que se le detecta):
+     * la luz donde esta (o lo bien que ve de noche quien mira), si se mueve, si va agachado o lleva una
+     * luz, y la invisibilidad, la armadura y la cabeza de la especie que mira como en Minecraft.
+     * Es la entrada {@code target_visibility}.
+     */
+    public static float visibility(Mob mob, float nightVision, Entity other) {
+        float light = mob.level().getMaxLocalRawBrightness(other.blockPosition()) / 15f;
+        float seeing = Math.max(light, nightVision);
+        if (conspicuous(other)) seeing = 1f;
+        double v = 0.25 + 0.75 * seeing;
+        if (other.getDeltaMovement().horizontalDistanceSqr() > 0.0025) v *= 1.15;
+        if (other.isCrouching()) v *= 0.75;
+        if (other instanceof net.minecraft.world.entity.LivingEntity l && mob.level() instanceof net.minecraft.server.level.ServerLevel server)
+            v *= l.getVisibilityPercent(server, mob);
+        return (float) Math.max(0.0, Math.min(1.0, v));
     }
 
     private static void clear(Mob mob, Entity other) {

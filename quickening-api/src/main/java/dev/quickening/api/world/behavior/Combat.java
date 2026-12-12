@@ -3,6 +3,7 @@ package dev.quickening.api.world.behavior;
 import dev.quickening.api.brain.EcoBrain;
 import dev.quickening.api.core.EcoId;
 import dev.quickening.api.core.EcoMath;
+import dev.quickening.api.need.NeedType;
 import dev.quickening.api.need.Needs;
 import dev.quickening.api.perception.PerceptionMemory;
 import dev.quickening.api.perception.StimulusKinds;
@@ -150,20 +151,49 @@ public final class Combat {
      * Cuerpo a cuerpo: perseguir a la presa elegida y golpearla al alcance, con los brazos en alto
      * (como los zombis de Minecraft). Si le pierde el rastro, falla.
      *
+     * <p>Opciones por especie: saltar sobre la presa en los ultimos metros ({@code leapChance}, como
+     * la araña de Minecraft), apartarse tras cada golpe ({@code retreatTicks}, golpear y retirarse) y
+     * que necesidad le quita atacar ({@code feeds}: el ansia de los no muertos, el hambre de una araña).
+     *
      * @param chaseSpeed     velocidad al perseguir
      * @param sprintSpeed    velocidad en los ultimos metros
      * @param sprintDistance a cuantos bloques esprinta
      * @param cooldownTicks  ticks entre golpes (20 en Minecraft)
      * @param preference     a quien prefiere
      * @param kind           que ataca (normalmente {@code quickening:prey})
+     * @param leapChance     probabilidad de saltar sobre la presa cada vez que piensa, a 2-4 bloques (0 nunca)
+     * @param retreatTicks   ticks que se aparta tras un golpe (0 nunca)
+     * @param feeds          necesidad que le quita (ansia o hambre)
+     * @param perHit         cuanto le quita cada golpe
+     * @param perKill        cuanto le quita matar (comerse la presa)
      */
     public record Melee(double chaseSpeed, double sprintSpeed, double sprintDistance, int cooldownTicks,
-                        Preference preference, EcoId kind) implements ActionBehavior {
-        public static final Melee DEFAULT = new Melee(1.0, 1.25, 5.0, 20, Preference.NONE, StimulusKinds.PREY);
+                        Preference preference, EcoId kind, float leapChance, int retreatTicks,
+                        NeedType feeds, float perHit, float perKill) implements ActionBehavior {
+        public static final Melee DEFAULT = new Melee(1.0, 1.25, 5.0, 20, Preference.NONE, StimulusKinds.PREY,
+                0f, 0, Needs.CRAVING, 0.05f, 0f);
+
+        /** Cuando puede volver a atacar cada uno tras apartarse. */
+        private static final Map<Mob, Long> RETREATING = new WeakHashMap<>();
 
         /** El mismo, con otras preferencias. */
         public Melee withPreference(Preference p) {
-            return new Melee(chaseSpeed, sprintSpeed, sprintDistance, cooldownTicks, p, kind);
+            return new Melee(chaseSpeed, sprintSpeed, sprintDistance, cooldownTicks, p, kind, leapChance, retreatTicks, feeds, perHit, perKill);
+        }
+
+        /** El mismo, saltando sobre la presa. */
+        public Melee withLeap(float chance) {
+            return new Melee(chaseSpeed, sprintSpeed, sprintDistance, cooldownTicks, preference, kind, chance, retreatTicks, feeds, perHit, perKill);
+        }
+
+        /** El mismo, apartandose tras cada golpe. */
+        public Melee withHitAndRun(int ticks) {
+            return new Melee(chaseSpeed, sprintSpeed, sprintDistance, cooldownTicks, preference, kind, leapChance, ticks, feeds, perHit, perKill);
+        }
+
+        /** El mismo, quitandole otra necesidad. */
+        public Melee feeding(NeedType need, float hit, float kill) {
+            return new Melee(chaseSpeed, sprintSpeed, sprintDistance, cooldownTicks, preference, kind, leapChance, retreatTicks, need, hit, kill);
         }
 
         @Override
@@ -179,20 +209,148 @@ public final class Combat {
             mob.setAggressive(true);
             brain.needs().add(Needs.FATIGUE, seconds / 90f);
             mob.getLookControl().setLookAt(target, 30f, 30f);
+            Long away = RETREATING.get(mob);
+            if (away != null) {
+                if (now < away) {
+                    // Se aparta encarandolo y vuelve cuando pasa el rato.
+                    Vec3 back = Vantage.retreat(mob, target, 5);
+                    if (back != null) Movement.moveTo(mob, back.x, back.y, back.z, sprintSpeed);
+                    return Status.RUNNING;
+                }
+                RETREATING.remove(mob);
+            }
+            double distSq = mob.distanceToSqr(target);
             if (mob.isWithinMeleeAttackRange(target) && mob.getSensing().hasLineOfSight(target)) {
                 if (now >= brain.actionTimer() && mob.level() instanceof ServerLevel server) {
                     mob.swingForAttack(InteractionHand.MAIN_HAND);
-                    if (mob.doHurtTarget(server, target)) brain.needs().satisfy(Needs.CRAVING, 0.05f);
+                    if (mob.doHurtTarget(server, target)) {
+                        brain.needs().satisfy(feeds, target.isAlive() ? perHit : perHit + perKill);
+                        if (retreatTicks > 0) RETREATING.put(mob, now + retreatTicks);
+                    }
                     brain.setActionTimer(now + cooldownTicks);
                 }
+            } else if (leapChance > 0f && distSq > 4.0 && distSq < 16.0 && mob.onGround()
+                    && mob.getRandom().nextFloat() < leapChance) {
+                leap(mob, target, 0.4);
             }
-            double speed = mob.distanceToSqr(target) < sprintDistance * sprintDistance ? sprintSpeed : chaseSpeed;
+            double speed = distSq < sprintDistance * sprintDistance ? sprintSpeed : chaseSpeed;
             Movement.follow(mob, target, speed);
             return Status.RUNNING;
         }
 
         @Override
         public void stop(Mob mob, EcoBrain brain) {
+            mob.setAggressive(false);
+            RETREATING.remove(mob);
+            clearTarget(mob);
+            Movement.stop(mob);
+        }
+    }
+
+    /** Saltar hacia alguien, como la araña de Minecraft: un impulso hacia el y hacia arriba. */
+    public static void leap(Mob mob, Entity target, double up) {
+        Vec3 movement = mob.getDeltaMovement();
+        Vec3 delta = new Vec3(target.getX() - mob.getX(), 0.0, target.getZ() - mob.getZ());
+        if (delta.lengthSqr() > 1.0E-7) delta = delta.normalize().scale(0.4).add(movement.scale(0.2));
+        mob.setDeltaMovement(delta.x, up, delta.z);
+    }
+
+    // ---- Habilidad con carga ----
+
+    /**
+     * Lo que se prepara en una {@link Charged}: el siseo del creeper, un hechizo, el rugido del
+     * devastador. Cada mod pone el suyo.
+     */
+    public interface Charge {
+        /** Si ahora puede prepararla. */
+        default boolean canCharge(Mob mob) {
+            return true;
+        }
+
+        /** Empieza a prepararla (se ve o se oye: es el aviso justo). */
+        void start(Mob mob, LivingEntity target);
+
+        /** Cada vez que piensa mientras la prepara. */
+        default void tick(Mob mob, LivingEntity target, int ticks) {
+        }
+
+        /** La deja a medias (el objetivo se alejo). */
+        void cancel(Mob mob);
+
+        /** Termina de prepararla y la suelta. */
+        void release(Mob mob, LivingEntity target);
+    }
+
+    /**
+     * Habilidad con carga: acercarse a la presa, prepararla al llegar a {@code triggerRange} (quieto y
+     * mirandola), cancelarla si la presa se aleja mas de {@code cancelRange} o se pierde de vista, y
+     * soltarla tras {@code chargeTicks}. Despues descansa {@code cooldownTicks}.
+     */
+    public record Charged(double approachSpeed, float triggerRange, float cancelRange, int chargeTicks,
+                          int cooldownTicks, Charge charge, Preference preference, EcoId kind) implements ActionBehavior {
+        private static final Map<Mob, long[]> CHARGING = new WeakHashMap<>();
+
+        /** Pura: que hacer segun la distancia (sin efectos: se prueba aparte). */
+        public static boolean shouldStart(double distance, boolean sees, float triggerRange) {
+            return sees && distance <= triggerRange;
+        }
+
+        public static boolean shouldCancel(double distance, boolean sees, long ticksUnseen, float cancelRange) {
+            return distance > cancelRange || (!sees && ticksUnseen > 20);
+        }
+
+        @Override
+        public void start(Mob mob, EcoBrain brain) {
+            mob.setAggressive(true);
+        }
+
+        @Override
+        public Status tick(Mob mob, EcoBrain brain, long now, float seconds) {
+            LivingEntity target = pickTarget(mob, brain, now, kind, preference, LOST_SECONDS);
+            long[] st = CHARGING.get(mob);
+            if (target == null || !charge.canCharge(mob)) {
+                if (st != null) {
+                    charge.cancel(mob);
+                    CHARGING.remove(mob);
+                }
+                return Status.FAILURE;
+            }
+            markTarget(mob, target);
+            mob.getLookControl().setLookAt(target, 30f, 30f);
+            double dist = mob.distanceTo(target);
+            boolean sees = mob.getSensing().hasLineOfSight(target);
+            if (st != null) {
+                if (sees) st[1] = now;
+                if (shouldCancel(dist, sees, now - st[1], cancelRange)) {
+                    charge.cancel(mob);
+                    CHARGING.remove(mob);
+                    brain.setActionTimer(now + cooldownTicks / 2);
+                    return Status.FAILURE;
+                }
+                Movement.stop(mob);
+                int ticks = (int) (now - st[0]);
+                charge.tick(mob, target, ticks);
+                if (ticks >= chargeTicks) {
+                    charge.release(mob, target);
+                    CHARGING.remove(mob);
+                    brain.setActionTimer(now + cooldownTicks);
+                    return Status.SUCCESS;
+                }
+                return Status.RUNNING;
+            }
+            if (now >= brain.actionTimer() && shouldStart(dist, sees, triggerRange)) {
+                Movement.stop(mob);
+                charge.start(mob, target);
+                CHARGING.put(mob, new long[]{now, now});
+                return Status.RUNNING;
+            }
+            Movement.follow(mob, target, approachSpeed);
+            return Status.RUNNING;
+        }
+
+        @Override
+        public void stop(Mob mob, EcoBrain brain) {
+            if (CHARGING.remove(mob) != null) charge.cancel(mob);
             mob.setAggressive(false);
             clearTarget(mob);
             Movement.stop(mob);

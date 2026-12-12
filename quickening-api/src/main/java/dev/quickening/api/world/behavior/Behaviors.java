@@ -45,6 +45,14 @@ public final class Behaviors {
     public static final EcoId SEEK_SHADE = EcoId.of("seek_shade");
     /** Ir al ultimo sitio donde noto a la presa y buscar alrededor ({@link Search}). */
     public static final EcoId SEARCH = EcoId.of("search");
+    /** Acercarse a la presa por donde no mira y quedarse quieto si le miran ({@link Stalking.Stalk}). */
+    public static final EcoId STALK = EcoId.of("stalk");
+    /** Esperar escondido a que la presa se acerque y saltar sobre ella ({@link Stalking.Ambush}). */
+    public static final EcoId AMBUSH = EcoId.of("ambush");
+    /** Seguir el rastro de sangre hasta su origen ({@link Stalking.FollowScent}). */
+    public static final EcoId FOLLOW_SCENT = EcoId.of("follow_scent");
+    /** De dia, a la sombra: para los seres vivos de noche, como las arañas ({@link SeekShade#fromDaylight}). */
+    public static final EcoId SHELTER = EcoId.of("shelter");
 
     /** Registra (o sustituye) el comportamiento de una accion. */
     public static void register(EcoId action, ActionBehavior behavior) {
@@ -71,6 +79,10 @@ public final class Behaviors {
         register(RANGED, Combat.Ranged.DEFAULT);
         register(SEEK_SHADE, new SeekShade(12, 1.2, true));
         register(SEARCH, new Search(StimulusKinds.PREY, 3f));
+        register(STALK, new Stalking.Stalk(StimulusKinds.PREY, 1.0, 3f, 0.9, Combat.Preference.NONE));
+        register(AMBUSH, new Stalking.Ambush(StimulusKinds.PREY, 4f, 20f, 8, Combat.Preference.NONE));
+        register(FOLLOW_SCENT, new Stalking.FollowScent(dev.quickening.api.pheromone.Pheromones.BLOOD, 4, 1.0));
+        register(SHELTER, SeekShade.fromDaylight(12, 1.0));
         BasicBehaviors.registerAll();
     }
 

@@ -3,7 +3,7 @@
 El motor de IA de Quickening. Por sí solo no cambia el juego: lo usan otros mods, como Quickening: Wildlife, para dar comportamiento a las criaturas.
 
 - **Mod ID:** `quickening_api`
-- **Versión:** 0.31.0+26.3 (Minecraft 26.3, NeoForge 26.3.0.118, Java 25)
+- **Versión:** 0.32.0+26.3 (Minecraft 26.3, NeoForge 26.3.0.118, Java 25)
 - **Licencia:** LGPL-3.0 (textos en `COPYING` y `COPYING.LESSER`)
 - **Paquete Java:** `dev.quickening.api`
 

@@ -42,6 +42,8 @@ import java.util.Map;
  * {"type": "dimension", "dimension": "minecraft:overworld"}
  * {"type": "difficulty"} / "moon_phase" / "light_level" / "daylight_burns" / "sun_exposed" / "on_fire"
  * {"type": "in_water"} / "holding_ranged"
+ * {"type": "looked_at", "range": 24, "cone": 0.9}      1 si un jugador le esta mirando
+ * {"type": "target_visibility", "kind": "quickening:prey"}   lo facil que es ver a esa presa (luz, sigilo)
  * </pre>
  */
 public sealed interface InputSpec extends Input {
@@ -235,6 +237,37 @@ public sealed interface InputSpec extends Input {
         }
     }
 
+    /**
+     * 1 si algun jugador le esta mirando (cerca del centro de su vista y sin nada en medio):
+     * {@code {"type": "looked_at", "range": 24, "cone": 0.9}}.
+     */
+    record LookedAt(float range, float cone) implements InputSpec {
+        public String type() { return "looked_at"; }
+        public float read(DecisionContext ctx) {
+            if (!(ctx instanceof WorldDecisionContext w)) return 0f;
+            return dev.quickening.api.world.WorldEnvironment.lookedAt(w.mob(), range, cone) ? 1f : 0f;
+        }
+    }
+
+    /**
+     * Lo facil que es ver ahora a lo que mas recuerda de ese tipo, de 0 a 1: luz donde esta, si se mueve,
+     * si va agachado, invisibilidad y armadura ({@code {"type": "target_visibility", "kind": "quickening:prey"}}).
+     * 0 si no recuerda nada.
+     */
+    record TargetVisibility(EcoId kind) implements InputSpec {
+        public String type() { return "target_visibility"; }
+        public float read(DecisionContext ctx) {
+            if (!(ctx instanceof WorldDecisionContext w)) return 0f;
+            return ctx.memory().strongest(kind, ctx.gameTime())
+                    .filter(m -> m.sourceKey() >= 0 && m.sourceKey() <= Integer.MAX_VALUE)
+                    .map(m -> w.mob().level().getEntity((int) m.sourceKey()))
+                    .map(e -> dev.quickening.api.world.WorldVision.visibility(w.mob(),
+                            dev.quickening.api.world.QuickeningSpecies.get(w.mob().getType())
+                                    .map(b -> b.vision().nightVisionOrDefault()).orElse(0.3f), e))
+                    .orElse(0f);
+        }
+    }
+
     record LeaderFar(float range) implements InputSpec {
         public String type() { return "leader_far"; }
         public float read(DecisionContext ctx) {
@@ -349,6 +382,11 @@ public sealed interface InputSpec extends Input {
                     EcoCodecs.ID.fieldOf("kind").forGetter(TargetInWater::kind)).apply(i, TargetInWater::new))),
             Map.entry("dimension", RecordCodecBuilder.<DimensionIs>mapCodec(i -> i.group(
                     Codec.STRING.fieldOf("dimension").forGetter(DimensionIs::dimension)).apply(i, DimensionIs::new))),
+            Map.entry("looked_at", RecordCodecBuilder.<LookedAt>mapCodec(i -> i.group(
+                    Codec.FLOAT.optionalFieldOf("range", 24f).forGetter(LookedAt::range),
+                    Codec.FLOAT.optionalFieldOf("cone", 0.9f).forGetter(LookedAt::cone)).apply(i, LookedAt::new))),
+            Map.entry("target_visibility", RecordCodecBuilder.<TargetVisibility>mapCodec(i -> i.group(
+                    EcoCodecs.ID.fieldOf("kind").forGetter(TargetVisibility::kind)).apply(i, TargetVisibility::new))),
             Map.entry("any", RecordCodecBuilder.<Any>mapCodec(i -> i.group(
                     Codec.lazyInitialized(() -> InputSpec.CODEC).listOf().fieldOf("inputs").forGetter(Any::inputs)).apply(i, Any::new))));
 

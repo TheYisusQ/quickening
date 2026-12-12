@@ -18,11 +18,17 @@ public final class Pheromones {
     public static final PheromoneType HOME = new PheromoneType(EcoId.of("home"), 900f, 2);
     /** Territorio: marca de un individuo o grupo sobre su zona. */
     public static final PheromoneType MARK = new PheromoneType(EcoId.of("mark"), 1800f, 2);
+    /**
+     * Sangre: la deja quien recibe una herida (y, un rato despues, por donde pasa mientras sangra).
+     * La huelen los cazadores (arañas, zombis). Vida corta.
+     */
+    public static final PheromoneType BLOOD = new PheromoneType(EcoId.of("blood"), 30f, 2);
 
     public static void registerDefaults(EcoRegistry<PheromoneType> registry) {
         registry.register(TRAIL);
         registry.register(ALARM);
         registry.register(HOME);
         registry.register(MARK);
+        registry.register(BLOOD);
     }
 }

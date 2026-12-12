@@ -76,4 +76,45 @@ class HostileTest {
         var lost = InputSpec.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"type\":\"lost\",\"kind\":\"quickening:prey\"}")).getOrThrow();
         assertEquals(3f, ((InputSpec.Lost) lost).seconds(), "3 s por defecto");
     }
+
+    @Test
+    void chargedAbilityStartsCloseAndCancelsFar() {
+        assertTrue(Combat.Charged.shouldStart(2.5, true, 3f));
+        assertFalse(Combat.Charged.shouldStart(2.5, false, 3f), "sin verlo no empieza");
+        assertFalse(Combat.Charged.shouldStart(4, true, 3f));
+        assertTrue(Combat.Charged.shouldCancel(7, true, 0, 6f), "se aleja: se desinfla");
+        assertFalse(Combat.Charged.shouldCancel(5, true, 0, 6f));
+        assertTrue(Combat.Charged.shouldCancel(2, false, 30, 6f), "un rato sin verlo");
+    }
+
+    @Test
+    void lookFactorSeesWhatIsInFront() {
+        var eye = new net.minecraft.world.phys.Vec3(0, 1.6, 0);
+        var view = new net.minecraft.world.phys.Vec3(1, 0, 0);
+        assertTrue(WorldEnvironment.lookFactor(view, eye, new net.minecraft.world.phys.Vec3(10, 1.6, 0), 1.7) > 0.99);
+        assertTrue(WorldEnvironment.lookFactor(view, eye, new net.minecraft.world.phys.Vec3(0, 1.6, 10), 1.7) < 0.1, "de lado");
+        assertTrue(WorldEnvironment.lookFactor(view, eye, new net.minecraft.world.phys.Vec3(-10, 1.6, 0), 1.7) < 0, "detras");
+        // Mirando al suelo delante: ve los pies del creeper aunque no los ojos.
+        var down = new net.minecraft.world.phys.Vec3(1, -0.3, 0).normalize();
+        assertTrue(WorldEnvironment.lookFactor(down, eye, new net.minecraft.world.phys.Vec3(5, 1.6, 0), 1.7) > 0.95);
+    }
+
+    @Test
+    void ambushPrefersDarkHighCover() {
+        float open = dev.quickening.api.world.behavior.Stalking.Ambush.hideScore(0f, 0, 0);
+        assertTrue(dev.quickening.api.world.behavior.Stalking.Ambush.hideScore(1f, 0, 0) > open, "oscuro");
+        assertTrue(dev.quickening.api.world.behavior.Stalking.Ambush.hideScore(0f, 3, 0) > open, "alto");
+        assertTrue(dev.quickening.api.world.behavior.Stalking.Ambush.hideScore(0f, 0, 3) > open, "con paredes");
+        assertTrue(dev.quickening.api.world.behavior.Stalking.Ambush.hideScore(1f, 4, 3) <= 1f);
+    }
+
+    @Test
+    void parsesStageThreeInputs() {
+        var r = InputSpec.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(
+                "{\"type\": \"any\", \"inputs\": [{\"type\": \"looked_at\"}, {\"type\": \"target_visibility\", \"kind\": \"quickening:prey\"}]}"));
+        assertTrue(r.isSuccess(), () -> r.error().orElseThrow().message());
+        var looked = (InputSpec.LookedAt) InputSpec.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"type\": \"looked_at\"}")).getOrThrow();
+        assertEquals(24f, looked.range());
+        assertEquals(0.9f, looked.cone(), 1e-6);
+    }
 }

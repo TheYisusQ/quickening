@@ -1,5 +1,23 @@
 # Cambios de Quickening (antes Ecotone)
 
+## 0.32.0 (12 de diciembre de 2026)
+
+Hacen falta los tres .jar de esta versión y GeckoLib 5.5.7 o superior. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.
+
+**Quickening: Nightfall** (etapa 3: creeper y arañas)
+- Creeper: lo mueve la curiosidad por los jugadores. Se acerca por la espalda y se queda quieto mientras le miras. Solo se hincha cuando está al lado y se desinfla si te alejas o le pierdes de vista. Huye de gatos y ocelotes. Cargado por un rayo es más atrevido: no se para aunque le mires, se hincha desde un poco más lejos y no huye de los gatos.
+- Araña: hambre de verdad. Caza pollos, conejos, ranas, loros (y al jugador y al gólem) de noche o a oscuras, y salta sobre la presa. Teje telarañas de noche en rincones oscuros y cerrados (con `mobGriefing`): lo que cae en una la avisa y va a por ello. Las telarañas que nadie usa se deshacen a los 5 minutos. Espera emboscada en sitios oscuros y altos si tiene poca hambre, sigue el rastro de sangre, de día busca sombra y huye de los armadillos. Malherida se retira.
+- Araña de cueva: igual, pero muerde, envenena y se aparta.
+- Jinete de araña: la araña caza y el esqueleto pelea desde encima.
+
+**Quickening API**
+- Entradas nuevas: `looked_at` (un jugador me mira) y `target_visibility` (lo visible que es el objetivo: luz, visión nocturna de la especie, agacharse, moverse, invisibilidad y cabezas).
+- La vista de todas las criaturas tiene en cuenta lo visible que es cada cosa (antes solo su silueta y la distancia).
+- Feromona `quickening:blood`: quien recibe daño deja sangre, y sigue goteando unos segundos (no los no muertos ni los gólems).
+- Comportamientos nuevos: `quickening:stalk` (acercarse por la espalda y pararse si te miran), `quickening:ambush` (esperar escondido en un sitio oscuro y alto y saltar), `quickening:follow_scent` (seguir la sangre) y `quickening:shelter` (sombra de día, para quien no se quema).
+- Combate: el ataque cuerpo a cuerpo puede saltar, golpear y apartarse, y saciar el hambre al morder o matar; habilidad con carga (`Combat.Charged`: preparar, cancelar si el objetivo se aleja, descanso).
+
+
 ## 0.31.0 (11 de diciembre de 2026)
 
 Hacen falta los tres .jar de esta versión y GeckoLib 5.5.7 o superior. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior. Wildlife ya no controla el husk: si se usa Nightfall, Wildlife tiene que ser de esta versión o más nueva.

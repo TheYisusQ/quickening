@@ -1,0 +1,289 @@
+{
+  "entity": "minecraft:creeper",
+  "social": "solitary",
+  "perception": {
+    "sight": 16,
+    "fov": 200,
+    "hearing": 12,
+    "smell": 4,
+    "memory": 12,
+    "memory_half_life": 30,
+    "threat_half_life": 8
+  },
+  "senses": [
+    "noise",
+    "light"
+  ],
+  "default_relations": false,
+  "need_rates": {
+    "quickening:hunger": 0,
+    "quickening:thirst": 0,
+    "quickening:social": 0,
+    "quickening:play": 0,
+    "quickening:fatigue": 0,
+    "quickening:sleep": 0,
+    "quickening:craving": 0.6
+  },
+  "relations": {
+    "minecraft:player": "quickening:prey",
+    "minecraft:cat": "quickening:threat",
+    "minecraft:ocelot": "quickening:threat",
+    "minecraft:creeper": "quickening:kin"
+  },
+  "locomotion": {
+    "turn_rate": 300,
+    "turn_rate_sprint": 200,
+    "acceleration": 2.0,
+    "pivot_when_stopped": true,
+    "strafe_speed": 0.6,
+    "backward_speed": 0.4,
+    "backward_max_distance": 2,
+    "separation": 0.4
+  },
+  "vision": {
+    "night_vision": 0.6,
+    "silhouette": "humanoid"
+  },
+  "actions": [
+    {
+      "id": "quickening:idle",
+      "weight": 0.25,
+      "considerations": [
+        {
+          "name": "tranquilo",
+          "input": {
+            "type": "knows",
+            "kind": "quickening:prey"
+          },
+          "curve": "inverse"
+        }
+      ]
+    },
+    {
+      "id": "quickening:wander",
+      "weight": 0.3,
+      "considerations": [
+        {
+          "name": "ansia",
+          "input": {
+            "type": "need",
+            "need": "quickening:craving"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.7,
+            "y_shift": 0.3
+          }
+        },
+        {
+          "name": "activo",
+          "input": {
+            "type": "trait",
+            "trait": "activity"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.6,
+            "y_shift": 0.4
+          }
+        }
+      ]
+    },
+    {
+      "id": "quickening:investigate",
+      "weight": 1.0,
+      "inertia": 0.5,
+      "considerations": [
+        {
+          "name": "ruido o luz",
+          "input": {
+            "type": "any",
+            "inputs": [
+              {
+                "type": "stimulus",
+                "kind": "quickening:noise"
+              },
+              {
+                "type": "stimulus",
+                "kind": "quickening:light"
+              }
+            ]
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": 12,
+            "x_shift": 0.2
+          }
+        },
+        {
+          "name": "curiosidad",
+          "input": {
+            "type": "trait",
+            "trait": "curiosity"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.6,
+            "y_shift": 0.4
+          }
+        },
+        {
+          "name": "no acaba de mirar",
+          "input": {
+            "type": "cooldown",
+            "action": "quickening:investigate",
+            "seconds": 15
+          }
+        }
+      ]
+    },
+    {
+      "id": "quickening_nightfall:creeper_stalk",
+      "weight": 1.8,
+      "inertia": 0.6,
+      "considerations": [
+        {
+          "name": "hay un jugador",
+          "input": {
+            "type": "knows",
+            "kind": "quickening:prey"
+          }
+        },
+        {
+          "name": "no le ha perdido el rastro",
+          "input": {
+            "type": "not",
+            "input": {
+              "type": "lost",
+              "kind": "quickening:prey",
+              "seconds": 3
+            }
+          }
+        },
+        {
+          "name": "curiosidad",
+          "input": {
+            "type": "need",
+            "need": "quickening:craving"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.5,
+            "y_shift": 0.5
+          }
+        },
+        {
+          "name": "cerca",
+          "input": {
+            "type": "proximity",
+            "kind": "quickening:prey",
+            "range": 32
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "quickening_nightfall:swell",
+      "weight": 3.0,
+      "inertia": 0.8,
+      "considerations": [
+        {
+          "name": "hay un jugador",
+          "input": {
+            "type": "knows",
+            "kind": "quickening:prey"
+          }
+        },
+        {
+          "name": "al lado",
+          "input": {
+            "type": "proximity",
+            "kind": "quickening:prey",
+            "range": 6
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": 14,
+            "x_shift": 0.35
+          }
+        },
+        {
+          "name": "no le ha perdido el rastro",
+          "input": {
+            "type": "not",
+            "input": {
+              "type": "lost",
+              "kind": "quickening:prey",
+              "seconds": 3
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "quickening:search",
+      "weight": 1.3,
+      "inertia": 0.6,
+      "considerations": [
+        {
+          "name": "le ha perdido el rastro",
+          "input": {
+            "type": "lost",
+            "kind": "quickening:prey",
+            "seconds": 3
+          }
+        },
+        {
+          "name": "ansia",
+          "input": {
+            "type": "need",
+            "need": "quickening:craving"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.5,
+            "y_shift": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "quickening:flee",
+      "weight": 3.2,
+      "inertia": 0.4,
+      "considerations": [
+        {
+          "name": "algo que temer",
+          "input": {
+            "type": "knows",
+            "kind": "quickening:threat"
+          }
+        },
+        {
+          "name": "cerca",
+          "input": {
+            "type": "proximity",
+            "kind": "quickening:threat",
+            "range": 8
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 0.5
+          }
+        },
+        {
+          "name": "no cargado",
+          "input": {
+            "type": "data",
+            "key": "quickening_nightfall:powered"
+          },
+          "curve": "inverse"
+        }
+      ]
+    }
+  ]
+}

@@ -102,7 +102,7 @@ Ansia, ruidos, luces, gemido y horda, rompe puertas en Difícil, rodea el agua, 
 - **Ahogado:** caza desde el agua; de noche o con lluvia sale a la orilla. Con tridente ataca desde lejos y mantiene distancia. Oye a los jugadores que nadan o reman en barca encima.
 - **Esqueleto (y stray, bogged y parched si existen en 26.3):** combate a distancia de verdad: mantiene una distancia cómoda, se mueve de lado, busca altura y algo detrás de lo que cubrirse, retrocede si te acercas y se aleja de los lobos. Si no tiene línea de tiro, se recoloca antes de disparar. El stray y el bogged cambian el tipo de flecha.
 
-### Etapa 3: creeper y arañas
+### Etapa 3 (hecha, 0.32.0): creeper y arañas
 - **Creeper:** cazador al acecho. Se acerca por donde no lo ves, se para si lo miras y espera, y solo se hincha cerca. Si te alejas mientras se hincha, se desinfla y vuelve a esconderse. Huye de gatos y ocelotes. Sin ansia ni hambre: lo mueve la "curiosidad" por los jugadores (una necesidad sencilla de ir hacia ellos). Cargado por un rayo, es más atrevido.
 - **Araña:** depredadora con hambre real. Teje telarañas en su zona (rincones, techos de cuevas, entre árboles): la presa que cae queda atrapada y la araña acude. Respeta `mobGriefing`, y las telarañas que teje se deshacen con el tiempo si no las usa, para no llenar el mundo. Trepa paredes y techos, acecha desde arriba y salta sobre la presa (reutiliza el salto de zorros y gatos). De día descansa. Huele sangre.
 - **Araña de cueva:** igual, más pequeña, en grupo cerca de su generador; envenena y se retira (golpea y se aparta).
@@ -152,17 +152,17 @@ Los hostiles son muchos (hasta 70 por jugador en Minecraft) y aparecen y desapar
 
 Piezas nuevas en Quickening API (LGPL, reutilizables por otros mods de monstruos):
 
-1. **Entrada `target_visibility`:** lo visible que es un objetivo (luz, agacharse, movimiento, invisibilidad, cabeza puesta).
-2. **Entrada `looked_at`:** el jugador me está mirando.
+1. **Entrada `target_visibility`** (hecha, 0.32.0): lo visible que es un objetivo (luz, agacharse, movimiento, invisibilidad, cabeza puesta).
+2. **Entrada `looked_at`** (hecha, 0.32.0): el jugador me está mirando.
 3. **Entradas de entorno** (hechas, 0.31.0): `difficulty`, `moon_phase`, `light_level` y `dimension`.
 4. **Entrada `spawn_reason`:** si vino de un generador, una cámara de pruebas, un asalto o una patrulla (los de la cámara de pruebas no se aletargan).
 5. **Comportamiento `quickening:seek_shade`** (hecho, 0.31.0): buscar sombra o refugio (sol, lluvia).
 6. **Comportamiento `quickening:search`** (hecho, 0.31.0): ir al último sitio conocido del objetivo y buscar alrededor.
-7. **Combate genérico:** `quickening:melee` y `quickening:ranged` (con proyectil configurable; hechos en la 0.31.0) y `quickening:charged_ability` (preparar, cancelar, descanso).
-8. **Modos de movimiento:** trepar (arañas), teletransportarse (enderman), volar (phantom, ghast, vex, blaze, breeze), saltar (slime) y nadar (ahogado, guardián). El murciélago y el calamar ya abrieron este camino.
+7. **Combate genérico:** `quickening:melee` y `quickening:ranged` (con proyectil configurable; hechos en la 0.31.0) y `quickening:charged_ability` (preparar, cancelar, descanso; hecha en la 0.32.0 como `Combat.Charged`, que cada mod registra con su habilidad).
+8. **Modos de movimiento:** trepar (arañas; con la navegación de Minecraft, 0.32.0), teletransportarse (enderman), volar (phantom, ghast, vex, blaze, breeze), saltar (slime) y nadar (ahogado, guardián). El murciélago y el calamar ya abrieron este camino.
 9. **Monturas:** el jinete decide y la montura obedece.
 10. **Rencor:** recuerdo de un individuo concreto con duración propia por especie y reparto al grupo (con `Signals.share`).
-11. **Feromona "sangre"** para el olfato de los cazadores.
+11. **Feromona "sangre"** (hecha, 0.32.0: `quickening:blood`, con `quickening:follow_scent`) para el olfato de los cazadores. También emboscada (`quickening:ambush`) y acecho (`quickening:stalk`).
 12. **Respeto de reglas del juego:** `mobGriefing` para todo lo que toca bloques, y Pacífico.
 
 ## 12. Configuración

@@ -1,7 +1,9 @@
 package dev.quickening.nightfall;
 
 import com.mojang.logging.LogUtils;
+import dev.quickening.nightfall.behavior.Creepers;
 import dev.quickening.nightfall.behavior.Skeletons;
+import dev.quickening.nightfall.behavior.Spiders;
 import dev.quickening.nightfall.behavior.Tides;
 import dev.quickening.nightfall.behavior.Undead;
 import net.neoforged.bus.api.IEventBus;
@@ -30,6 +32,11 @@ public final class QuickeningNightfallMod {
         Tides.registerAll();
         NeoForge.EVENT_BUS.addListener(Tides::listen);
         Skeletons.registerAll();
+        Creepers.registerAll();
+        NeoForge.EVENT_BUS.addListener(Creepers::onJoin);
+        NeoForge.EVENT_BUS.addListener(Creepers::onLightning);
+        Spiders.registerAll();
+        NeoForge.EVENT_BUS.addListener(Spiders::onLevelTick);
         LOGGER.info("Quickening: Nightfall loaded");
     }
 }

@@ -28,6 +28,8 @@ public final class SeekShade implements ActionBehavior {
     private final int radius;
     private final double speed;
     private final boolean acceptsWater;
+    private final java.util.function.Predicate<Mob> danger;
+    private final java.util.function.Predicate<Mob> exposed;
     private final Map<Mob, Vec3> spots = new WeakHashMap<>();
 
     /**
@@ -36,15 +38,36 @@ public final class SeekShade implements ActionBehavior {
      * @param acceptsWater si meterse en el agua cuenta como refugio (no se quema en ella)
      */
     public SeekShade(int radius, double speed, boolean acceptsWater) {
+        this(radius, speed, acceptsWater, WorldEnvironment::daylightBurns, WorldEnvironment::sunExposed);
+    }
+
+    /**
+     * Con otra idea de peligro: {@code danger} dice si hay que estar a cubierto (para los no muertos,
+     * que el sol queme) y {@code exposed} si ahora mismo esta a la vista del cielo.
+     */
+    public SeekShade(int radius, double speed, boolean acceptsWater,
+                     java.util.function.Predicate<Mob> danger, java.util.function.Predicate<Mob> exposed) {
         this.radius = radius;
         this.speed = speed;
         this.acceptsWater = acceptsWater;
+        this.danger = danger;
+        this.exposed = exposed;
+    }
+
+    /**
+     * Para los seres vivos de noche (las arañas): de dia descansan a la sombra. Peligro = es de dia y
+     * no llueve; expuesto = ve el cielo.
+     */
+    public static SeekShade fromDaylight(int radius, double speed) {
+        return new SeekShade(radius, speed, false,
+                m -> m.level().isBrightOutside() && !m.level().isRainingAt(m.blockPosition()),
+                m -> WorldEnvironment.isUnderOpenSky(m.level(), net.minecraft.core.BlockPos.containing(m.getX(), m.getEyeY(), m.getZ())));
     }
 
     @Override
     public Status tick(Mob mob, EcoBrain brain, long now, float seconds) {
-        if (!WorldEnvironment.daylightBurns(mob)) return Status.SUCCESS;
-        if (!WorldEnvironment.sunExposed(mob) && !mob.isOnFire()) {
+        if (!danger.test(mob)) return Status.SUCCESS;
+        if (!exposed.test(mob) && !mob.isOnFire()) {
             // A cubierto: espera quieto mirando alrededor.
             spots.remove(mob);
             Movement.stop(mob);

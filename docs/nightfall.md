@@ -4,7 +4,7 @@ Nightfall es el mod de los enemigos de las tres dimensiones, más los gólems y 
 
 ## Estado
 
-**0.31.0:** hechas la fase 1 y la etapa 2. Nightfall controla el husk (mudado desde Wildlife), el zombi, el ahogado y los cuatro esqueletos (esqueleto, stray, bogged y parched). Cada enemigo tiene su interruptor en la configuración de la API. El aldeano zombi sigue con la IA de Minecraft hasta que lo coja Folk. Lo siguiente es la etapa 3 (creeper y arañas).
+**0.32.0:** hechas la fase 1 y las etapas 2 y 3. Nightfall controla el husk (mudado desde Wildlife), el zombi, el ahogado, los cuatro esqueletos (esqueleto, stray, bogged y parched), el creeper, la araña y la araña de cueva. Cada enemigo tiene su interruptor en la configuración de la API. El aldeano zombi sigue con la IA de Minecraft hasta que lo coja Folk. Lo siguiente es la etapa 4 (enderman, bruja, slime, cubo de magma y phantom).
 
 Medido en la 0.31.0 (servidor de pruebas en mundo plano, de noche, 70 no muertos y 100 animales de Wildlife, todos pensando a ritmo completo como si hubiera un jugador al lado y con otro servidor y un cliente abiertos en el mismo PC): unos 9-11 ms por tick durante el primer minuto, cuando todos cazan a la vez, y 5,5-6 ms después. Con esos mismos enemigos con la IA de Minecraft, 5 ms (pero sin jugador se quedan quietos); el mundo vacío, 2 ms. El primer minuto queda por encima del objetivo: pendiente de optimizar (sobre todo el movimiento y las rutas de muchos mobs a la vez).
 
@@ -36,13 +36,21 @@ Subproyecto Gradle, `neoforge.mods.toml`, clase principal, licencia GPL-3.0 y en
 - **Decisiones tomadas** (lo más fiel a hostiles.md): los no muertos no huyen de quien les pega; solo del gólem si van solos y de quien les cura con pociones (`quickening_nightfall:bane`), y los esqueletos de los lobos. "Perder el rastro" es la entrada `lost` (3 s sin notarlo) más `quickening:search`. Buscan sombra cuando el sol les quemaría (`daylight_burns`), no solo cuando ya les da. Ven algo mejor de noche que los animales (`night_vision` 0,75). Los esqueletos también ven a los aldeanos como presa (todos los humanos son presa, apartado 5 bis).
 - **Pendiente:** jinetes (jinete de araña, pollo jinete), los ajustes globales de agresividad y de sombra del apartado 12, y que el primer minuto con muchos enemigos baje de 6 ms. Oír a nadadores y barcas solo se ha probado con el código, no con un jugador de verdad.
 
+### Etapa 3: cómo quedó (0.32.0)
+- **Piezas en la API:** entradas `looked_at` y `target_visibility`; la vista usa la visibilidad del objetivo (`WorldVision.visibility`); `Combat.Charged` (preparar, cancelar, descanso); opciones del cuerpo a cuerpo (salto, golpear y apartarse, saciar el hambre); `quickening:stalk`, `quickening:ambush`, `quickening:follow_scent` y `quickening:shelter`; la feromona `quickening:blood` (`world.Blood`).
+- **Creeper** (`behavior.Creepers`): la "curiosidad" es el ansia del motor (sube despacio). `creeper_stalk` se acerca por detrás de la presa y se para si alguien le mira (cono de 0,9, con línea de vista). `swell` se hincha a 3 bloques y se desinfla a 6 o tras 1 s sin verla; la explosión es la de Minecraft (respeta `mobGriefing`). Cargado (`quickening_nightfall:powered`, también si le cae un rayo) no se para al mirarle, se hincha a 4,5 y no huye de los gatos.
+- **Arañas** (`behavior.Spiders`): trepan con la navegación de Minecraft. Cazan de noche o a oscuras; de día `shelter`. `weave` busca el rincón más cerrado y oscuro a 4 bloques; como mucho 3 telarañas en 8 bloques y 400 en total por dimensión, guardadas en el mundo (`quickening_nightfall:spider_webs`). Cada segundo se mira qué ha caído en ellas: avisa a las arañas a 16 bloques. Si en 5 minutos (6000 ticks) no atrapan nada, se quitan. La emboscada se rinde si la presa ya está en una telaraña.
+- **Probado en el servidor:** el creeper acecha a la presa, se hincha al lado, se desinfla si la presa se aleja, huye de un gato y cargado no; la araña caza pollos de noche, se pone a la sombra de día, se defiende si le pegan, teje en un rincón, acude a lo que cae y la telaraña desaparece sola; la araña de cueva muerde y se aparta; el jinete de araña caza con los dos. El creeper se probó contra un aldeano (con un paquete de datos de prueba que lo hacía presa). El "se para si le miras" y el no tejer con `mobGriefing` apagado solo se han comprobado en el código (no hay jugador en el servidor de pruebas).
+- **Rendimiento** (58 no muertos, 14 arañas, 6 de cueva, 12 creepers y 100 animales; el PC tenía a la vez otros dos servidores de Minecraft): de 6 a 11 ms por tick de media pasado el primer minuto (20 ms el primer medio minuto). Con creepers y arañas devueltos a la IA de Minecraft daba lo mismo (9 a 11 ms): las piezas nuevas no se notan, pero la medida está por encima del objetivo de 6 ms por la carga del PC y no se puede comparar con la de la etapa 2.
+- **Pendiente:** el pollo jinete; que `follow_scent` gane más a menudo (en la prueba la araña llegó a la vaca herida, pero investigando); repetir la medida con el PC libre.
+
 ### Fase 2 en adelante: el resto, por etapas
 Siguen las etapas de hostiles.md (apartado 8), solo con los mobs cuyo reparto está cerrado:
 
 | Etapa | Mobs | Piezas nuevas de la API que necesita (hostiles.md, apartado 11) |
 | --- | --- | --- |
 | 2 (hecha, 0.31.0) | Zombi, ahogado, esqueleto, stray, bogged, parched | `seek_shade`, `search`, `quickening:melee`, `quickening:ranged`, nadar (ahogado), entradas de entorno |
-| 3 | Creeper, araña, araña de cueva | `looked_at`, `target_visibility`, `charged_ability`, trepar, emboscada, feromona "sangre" |
+| 3 (hecha, 0.32.0) | Creeper, araña, araña de cueva | `looked_at`, `target_visibility`, `charged_ability`, trepar, emboscada, feromona "sangre" |
 | 4 | Enderman, bruja, slime, cubo de magma, phantom | teletransportarse, saltar, volar, `charged_ability` (pociones), colección de bloques |
 | 5 | (Los illagers pasan a Quickening: Folk; ver folk.md) | |
 | 6 | Guardián, breeze, creaking | nadar, volar a saltos, `looked_at` (creaking) |

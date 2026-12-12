@@ -203,6 +203,108 @@ species["bogged"] = skeleton("minecraft:bogged")
 # El parched (esqueleto del desierto) no se quema con el sol, como el husk.
 species["parched"] = skeleton("minecraft:parched", burns=False)
 
+
+# --- Etapa 3: creeper y arañas (hostiles.md, apartado 8) ---
+# Seres vivos: tienen instinto de supervivencia (se retiran malheridos) y no se queman.
+night = {"type": "night"}
+dark = any_of(night, NOT(world("light_level")))
+looked_at = {"type": "looked_at"}
+blood = {"type": "pheromone", "pheromone": "quickening:blood"}
+powered = {"type": "data", "key": NF + "powered"}
+
+
+def idle(w=0.25):
+    return {"id": "quickening:idle", "weight": w, "considerations": [
+        C("tranquilo", knows("prey"), "inverse")]}
+
+
+def flee_threat(w=2.4, rng=8, extra=None):
+    cs = [C("algo que temer", knows("threat")), C("cerca", prox("threat", rng), poly(0.5))]
+    if extra:
+        cs.extend(extra)
+    return {"id": "quickening:flee", "weight": w, "inertia": 0.4, "considerations": cs}
+
+
+# El creeper: cazador al acecho. Lo mueve la curiosidad por los jugadores (el ansia del motor, que
+# sube despacio y no debilita). Se acerca por la espalda y se queda quieto si le miras; solo se
+# hincha cuando esta al lado y se desinfla si te alejas. Huye de gatos y ocelotes salvo cargado.
+CREEPER_NEEDS = dict(UNDEAD_NEEDS)
+CREEPER_NEEDS["quickening:craving"] = 0.6
+species["creeper"] = {
+    "entity": "minecraft:creeper", "social": "solitary", "perception": perception(16, 200, 12, 4),
+    "senses": ["noise", "light"], "default_relations": False, "need_rates": CREEPER_NEEDS,
+    "relations": {"minecraft:player": P, "minecraft:cat": "quickening:threat", "minecraft:ocelot": "quickening:threat",
+                  "minecraft:creeper": KIN},
+    "locomotion": {"turn_rate": 300, "turn_rate_sprint": 200, "acceleration": 2.0, "pivot_when_stopped": True,
+                   "strafe_speed": 0.6, "backward_speed": 0.4, "backward_max_distance": 2, "separation": 0.4},
+    "vision": {"night_vision": 0.6, "silhouette": "humanoid"},
+    "actions": [
+        idle(), wander(),
+        {"id": "quickening:investigate", "weight": 1.0, "inertia": 0.5, "considerations": [
+            C("ruido o luz", NOISE_OR_LIGHT, logi(12, 0.2)), C("curiosidad", trait("curiosity"), lin(0.6, 0.4)),
+            C("no acaba de mirar", cooldown("quickening:investigate", 15))]},
+        {"id": NF + "creeper_stalk", "weight": 1.8, "inertia": 0.6, "considerations": [
+            C("hay un jugador", knows("prey")), C("no le ha perdido el rastro", NOT(lost())),
+            C("curiosidad", need("craving"), lin(0.5, 0.5)), C("cerca", prox("prey", 32), poly(0.5))]},
+        {"id": NF + "swell", "weight": 3.0, "inertia": 0.8, "considerations": [
+            C("hay un jugador", knows("prey")), C("al lado", prox("prey", 6), logi(14, 0.35)),
+            C("no le ha perdido el rastro", NOT(lost()))]},
+        search(1.3),
+        flee_threat(3.2, 8, [C("no cargado", powered, "inverse")]),
+    ]}
+
+
+def spider(entity, hunt_action, sight, smell, extra_relations=None):
+    rel = {"minecraft:player": P, "minecraft:chicken": P, "minecraft:rabbit": P, "minecraft:frog": P,
+           "minecraft:parrot": P, "minecraft:iron_golem": P, "minecraft:armadillo": "quickening:threat",
+           "minecraft:spider": KIN, "minecraft:cave_spider": KIN}
+    if extra_relations:
+        rel.update(extra_relations)
+    needs = {"quickening:hunger": 1, "quickening:thirst": 0, "quickening:social": 0, "quickening:play": 0,
+             "quickening:fatigue": 1, "quickening:sleep": 0, "quickening:craving": 0}
+    hunting_time = C("de noche o a oscuras", dark, logi(10, 0.5))
+    return {
+        "entity": entity, "social": "solitary", "perception": perception(sight, 270, 12, smell),
+        "senses": ["noise", "light"], "default_relations": False, "need_rates": needs, "relations": rel,
+        # Las arañas se mueven en cualquier direccion (decisiones.md, 4 de diciembre).
+        "locomotion": {"turn_rate": 540, "turn_rate_sprint": 360, "acceleration": 3.0, "pivot_when_stopped": False,
+                       "strafe_speed": 1.0, "backward_speed": 0.9, "backward_max_distance": 0, "separation": 0.3},
+        "vision": {"night_vision": 0.9, "silhouette": "spider"},
+        "actions": [
+            idle(0.2), wander(),
+            {"id": "quickening:shelter", "weight": 2.0, "inertia": 0.5, "considerations": [
+                C("de dia", night, "inverse"), C("nada que la provoque", world("hurt_recently"), "inverse"),
+                C("no acaba de fallar", cooldown("quickening:shelter", 20))]},
+            {"id": "quickening:defend", "weight": 3.0, "inertia": 0.6, "considerations": [
+                C("la han provocado", world("hurt_recently"))]},
+            {"id": hunt_action, "weight": 1.8, "inertia": 0.6, "considerations": [
+                C("hay presa", knows("prey")), C("no le ha perdido el rastro", NOT(lost())),
+                C("cerca", prox("prey", 24), poly(0.5)), C("hambre", need("hunger"), lin(0.6, 0.4)), hunting_time]},
+            {"id": "quickening:ambush", "weight": 1.5, "inertia": 0.7, "considerations": [
+                C("hay presa", knows("prey")), C("aun lejos", prox("prey", 6), "inverse"),
+                C("cauta", trait("boldness"), lin(-0.6, 1)), C("sin mucha hambre", need("hunger"), lin(-0.8, 1)), hunting_time,
+                C("no acaba de esperar", cooldown("quickening:ambush", 30))]},
+            {"id": "quickening:follow_scent", "weight": 1.4, "inertia": 0.5, "considerations": [
+                C("huele sangre", blood, logi(10, 0.15)), C("hambre", need("hunger"), lin(0.8, 0.2)), hunting_time,
+                C("no acaba de seguir uno", cooldown("quickening:follow_scent", 20))]},
+            {"id": "quickening:investigate", "weight": 1.0, "inertia": 0.5, "considerations": [
+                C("ruido o luz", NOISE_OR_LIGHT, logi(12, 0.2)), C("hambre", need("hunger"), lin(0.6, 0.4)),
+                hunting_time, C("no acaba de mirar", cooldown("quickening:investigate", 15))]},
+            {"id": NF + "weave", "weight": 1.6, "inertia": 0.5, "considerations": [
+                C("de noche", night), C("sin presa cerca", prox("prey", 16), "inverse"),
+                C("no acaba de tejer", cooldown(NF + "weave", 90), poly(3))]},
+            search(1.3, [hunting_time]),
+            flee_threat(2.6, 6),
+            {"id": NF + "spider_retreat", "weight": 2.8, "inertia": 0.5, "considerations": [
+                C("malherida", world("health_low"), logi(12, 0.65)), C("con quien pelea", knows("prey"))]},
+        ]}
+
+
+# La araña: depredadora con hambre real (hostiles.md, etapa 3). Teje, acecha desde arriba, salta.
+species["spider"] = spider("minecraft:spider", NF + "spider_hunt", 16, 10)
+# La araña de cueva: igual, mas pequeña; envenena y se aparta tras cada mordisco.
+species["cave_spider"] = spider("minecraft:cave_spider", NF + "cave_spider_hunt", 12, 8)
+
 for name, obj in species.items():
     with open(d + name + '.json', 'w', encoding='utf-8', newline='\n') as f:
         json.dump(obj, f, ensure_ascii=False, indent=2)

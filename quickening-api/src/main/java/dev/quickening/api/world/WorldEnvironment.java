@@ -68,6 +68,40 @@ public final class WorldEnvironment {
         return Math.abs(4 - i) / 4f;
     }
 
+    /**
+     * Si algun jugador le esta mirando: lo tiene cerca del centro de la vista ({@code cone}: coseno
+     * del angulo, 0,9 son unos 25 grados), a menos de {@code range} bloques y sin nada en medio. Los
+     * jugadores en espectador no cuentan. Lo usan el creeper (se queda quieto) y el enderman.
+     */
+    public static boolean lookedAt(Mob mob, double range, double cone) {
+        for (net.minecraft.world.entity.player.Player p : mob.level().players()) {
+            if (p.isSpectator() || !p.isAlive() || p.distanceToSqr(mob) > range * range) continue;
+            if (lookFactor(p.getViewVector(1f), p.getEyePosition(), mob.getEyePosition(), mob.getBbHeight()) >= cone
+                    && p.hasLineOfSight(mob)) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Lo centrado que esta un punto en la vista de alguien: el coseno entre hacia donde mira y hacia
+     * el punto (1 justo delante, 0 de lado, -1 detras). Un mob alto se ve aunque no le mires a los ojos:
+     * se toma el punto de su cuerpo mas cercano a la linea de vista.
+     */
+    public static double lookFactor(net.minecraft.world.phys.Vec3 view, net.minecraft.world.phys.Vec3 eye,
+                                    net.minecraft.world.phys.Vec3 targetEye, double height) {
+        net.minecraft.world.phys.Vec3 to = targetEye.subtract(eye);
+        double len = to.length();
+        if (len < 1.0E-4) return 1.0;
+        double best = view.dot(to) / len;
+        // Tambien los pies y el centro del cuerpo.
+        for (double dy : new double[]{-height * 0.5, -height * 0.9}) {
+            net.minecraft.world.phys.Vec3 t = to.add(0, dy, 0);
+            double l = t.length();
+            if (l > 1.0E-4) best = Math.max(best, view.dot(t) / l);
+        }
+        return best;
+    }
+
     /** La luz donde esta, de 0 a 1 (la mayor entre la del cielo, ya oscurecida por la hora, y la de bloques). */
     public static float lightLevel(Mob mob) {
         return mob.level().getMaxLocalRawBrightness(mob.blockPosition()) / 15f;
