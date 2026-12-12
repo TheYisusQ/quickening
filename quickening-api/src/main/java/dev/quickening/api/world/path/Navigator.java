@@ -148,6 +148,7 @@ public final class Navigator {
     public static boolean handles(Mob mob) {
         return modeOf(mob) != null
                 && QuickeningControl.isControlled(mob)
+                && !QuickeningControl.isDelegated(mob)
                 && configOn(QuickeningConfig.INSTANCE.quickeningPaths::get);
     }
 

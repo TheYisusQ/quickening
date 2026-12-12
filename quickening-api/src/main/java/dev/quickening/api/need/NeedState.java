@@ -20,7 +20,7 @@ public final class NeedState {
         int n = registry.size();
         this.values = new float[n];
         this.rateMultipliers = new float[n];
-        Arrays.fill(rateMultipliers, 1f);
+        for (int i = 0; i < n; i++) rateMultipliers[i] = registry.byIndex(i).optIn() ? 0f : 1f;
         for (int i = 0; i < n; i++) {
             values[i] = registry.byIndex(i).initialValue();
         }
@@ -32,6 +32,9 @@ public final class NeedState {
             float rate = registry.byIndex(i).ratePerSecond() * rateMultipliers[i];
             if (rate != 0f) {
                 values[i] = EcoMath.clamp01(values[i] + rate * seconds);
+            } else if (rateMultipliers[i] == 0f && registry.byIndex(i).optIn()) {
+                // Una necesidad que esta especie no tiene (las guardadas antes de 0.36.0 traian 0.2).
+                values[i] = 0f;
             }
         }
     }

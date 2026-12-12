@@ -1,9 +1,12 @@
 package dev.quickening.nightfall;
 
 import com.mojang.logging.LogUtils;
+import dev.quickening.nightfall.behavior.Breezes;
+import dev.quickening.nightfall.behavior.Creakings;
 import dev.quickening.nightfall.behavior.Creepers;
 import dev.quickening.nightfall.behavior.Cubes;
 import dev.quickening.nightfall.behavior.Endermen;
+import dev.quickening.nightfall.behavior.Guardians;
 import dev.quickening.nightfall.behavior.Phantoms;
 import dev.quickening.nightfall.behavior.Skeletons;
 import dev.quickening.nightfall.behavior.Spiders;
@@ -52,6 +55,11 @@ public final class QuickeningNightfallMod {
         NeoForge.EVENT_BUS.addListener(Cubes::onDamage);
         Phantoms.registerAll();
         NeoForge.EVENT_BUS.addListener(Phantoms::onTick);
+        Guardians.registerAll();
+        NeoForge.EVENT_BUS.addListener(Guardians::onTick);
+        Breezes.registerAll();
+        Creakings.registerAll();
+        NeoForge.EVENT_BUS.addListener(Creakings::onTick);
         LOGGER.info("Quickening: Nightfall loaded");
     }
 }

@@ -282,6 +282,46 @@ public final class Combat {
     }
 
     /**
+     * El rayo del guardian: apunta (se ve el rayo cargarse) y, si no le pierde de vista durante la carga,
+     * hace el daño de Minecraft (magia, mas en Dificil) y un golpe. Si la presa se escapa se cancela.
+     */
+    public static final Charge GUARDIAN_BEAM = new Charge() {
+        @Override
+        public boolean canCharge(Mob mob) {
+            return mob instanceof net.minecraft.world.entity.monster.Guardian;
+        }
+
+        @Override
+        public void start(Mob mob, LivingEntity target) {
+            var guardian = (net.minecraft.world.entity.monster.Guardian) mob;
+            mob.getNavigation().stop();
+            mob.getLookControl().setLookAt(target, 90f, 90f);
+            guardian.setActiveAttackTarget(target.getId());
+            if (!mob.isSilent()) mob.level().broadcastEntityEvent(mob, (byte) 21);
+        }
+
+        @Override
+        public void tick(Mob mob, LivingEntity target, int ticks) {
+            mob.getNavigation().stop();
+            mob.getLookControl().setLookAt(target, 90f, 90f);
+        }
+
+        @Override
+        public void cancel(Mob mob) {
+            ((net.minecraft.world.entity.monster.Guardian) mob).setActiveAttackTarget(0);
+        }
+
+        @Override
+        public void release(Mob mob, LivingEntity target) {
+            if (!(mob.level() instanceof ServerLevel level)) return;
+            float magic = level.getDifficulty() == net.minecraft.world.Difficulty.HARD ? 3f : 1f;
+            target.hurtServer(level, mob.damageSources().indirectMagic(mob, mob), magic);
+            mob.doHurtTarget(level, target);
+            ((net.minecraft.world.entity.monster.Guardian) mob).setActiveAttackTarget(0);
+        }
+    };
+
+    /**
      * Habilidad con carga: acercarse a la presa, prepararla al llegar a {@code triggerRange} (quieto y
      * mirandola), cancelarla si la presa se aleja mas de {@code cancelRange} o se pierde de vista, y
      * soltarla tras {@code chargeTicks}. Despues descansa {@code cooldownTicks}.

@@ -133,5 +133,19 @@ class HostileTest {
     void collectionNeedIsRegistered() {
         assertEquals(dev.quickening.api.core.EcoId.of("collection"), dev.quickening.api.need.Needs.COLLECTION.id());
         assertTrue(dev.quickening.api.need.Needs.COLLECTION.ratePerSecond() > 0);
+        assertTrue(dev.quickening.api.need.Needs.COLLECTION.optIn(), "solo en quien la declara");
+    }
+
+    @Test
+    void optInNeedOnlyRisesWhenDeclared() {
+        var registry = new dev.quickening.api.core.EcoRegistry<dev.quickening.api.need.NeedType>("needs");
+        dev.quickening.api.need.Needs.registerDefaults(registry);
+        var plain = new dev.quickening.api.need.NeedState(registry);
+        plain.tick(600f);
+        assertEquals(0f, plain.get(dev.quickening.api.need.Needs.COLLECTION), 1e-6, "un animal no la nota");
+        var collector = new dev.quickening.api.need.NeedState(registry);
+        collector.setRateMultiplier(dev.quickening.api.need.Needs.COLLECTION.id(), 1f);
+        collector.tick(60f);
+        assertTrue(collector.get(dev.quickening.api.need.Needs.COLLECTION) > 0.1f, "el enderman si");
     }
 }

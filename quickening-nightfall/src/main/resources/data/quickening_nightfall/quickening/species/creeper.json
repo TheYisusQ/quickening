@@ -22,8 +22,7 @@
     "quickening:play": 0,
     "quickening:fatigue": 0,
     "quickening:sleep": 0,
-    "quickening:craving": 0.6,
-    "quickening:collection": 0
+    "quickening:craving": 0.6
   },
   "relations": {
     "minecraft:player": "quickening:prey",

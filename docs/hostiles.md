@@ -32,7 +32,7 @@ Los sentidos ya existen (vista, oído, olfato, ruidos y luces con contraste). Pa
 | **Hambre** real | Arañas, araña de cueva, pececillo de plata, slime y cubo de magma | Como en los animales: cazan para comer, el hambre debilita y sin comida ahorran energía. |
 | **Sueño o descanso** | Arañas (descansan de día), brujas, illagers, phantom (de día no sale) | Marca su horario. |
 | **Seguridad** | Seres vivos: arañas, brujas, illagers, enderman | Se retiran malheridos o en clara desventaja. Los no muertos no la tienen. |
-| **Colección** (nueva; hecha, 0.34.0: `quickening:collection`) | Enderman | Ganas de coger un bloque y llevarlo a otro sitio. |
+| **Colección** (nueva; hecha, 0.34.0: `quickening:collection`; desde la 0.36.0 solo sube en quien la declara) | Enderman | Ganas de coger un bloque y llevarlo a otro sitio. |
 | **Territorio** (ya existe en animales) | Guardianes, enderman, hoglins, illagers de la mansión | Defienden su zona. |
 
 ## 4. Relación con el jugador
@@ -118,7 +118,7 @@ Ansia, ruidos, luces, gemido y horda, rompe puertas en Difícil, rodea el agua, 
 Pasan a Quickening: Folk (decidido el 4 de diciembre; ver [folk.md](folk.md)). Lo de aquí queda como referencia para su diseño allí.
 Saqueador, vindicador, invocador (con sus vex), devastador e ilusionista. Patrullas con capitán, asaltos, puestos y mansiones (territorio). Seres vivos: se retiran malheridos y se reagrupan.
 
-### Etapa 6: océano y especiales
+### Etapa 6 (hecha, 0.36.0): océano y especiales
 - **Guardián:** territorial en su monumento; ataca con el rayo y mantiene distancia. El guardián anciano va a Quickening: Bosses.
 - **Breeze:** se mueve a saltos y devuelve proyectiles; mantiene su comportamiento de Minecraft dentro del sistema.
 - **Creaking:** su regla de no moverse si lo miran y su vínculo con el corazón se conservan tal cual; Quickening solo decide adónde va.
@@ -159,7 +159,7 @@ Piezas nuevas en Quickening API (LGPL, reutilizables por otros mods de monstruos
 5. **Comportamiento `quickening:seek_shade`** (hecho, 0.31.0): buscar sombra o refugio (sol, lluvia).
 6. **Comportamiento `quickening:search`** (hecho, 0.31.0): ir al último sitio conocido del objetivo y buscar alrededor.
 7. **Combate genérico:** `quickening:melee` y `quickening:ranged` (con proyectil configurable; hechos en la 0.31.0) y `quickening:charged_ability` (preparar, cancelar, descanso; hecha en la 0.32.0 como `Combat.Charged`, que cada mod registra con su habilidad; las pociones de la bruja, en la 0.34.0, con `Combat.Shooter.THROW`).
-8. **Modos de movimiento:** trepar (arañas; con la navegación de Minecraft, 0.32.0), teletransportarse (enderman; `Teleport`, 0.34.0), volar (phantom con `Movement.GLIDE`, 0.34.0; ghast, vex, blaze, breeze), saltar (slime y cubo de magma con `Movement.HOP`, 0.34.0) y nadar (ahogado, guardián). El murciélago y el calamar ya abrieron este camino.
+8. **Modos de movimiento:** trepar (arañas; con la navegación de Minecraft, 0.32.0), teletransportarse (enderman; `Teleport`, 0.34.0), volar (phantom con `Movement.GLIDE`, 0.34.0; ghast, vex, blaze; el breeze usa su cerebro de Minecraft al pelear con `VanillaBrain`, 0.36.0), saltar (slime y cubo de magma con `Movement.HOP`, 0.34.0) y nadar (ahogado; guardián, 0.36.0, con la navegación de Minecraft). El murciélago y el calamar ya abrieron este camino.
 9. **Monturas:** el jinete decide y la montura obedece.
 10. **Rencor:** recuerdo de un individuo concreto con duración propia por especie y reparto al grupo (con `Signals.share`).
 11. **Feromona "sangre"** (hecha, 0.32.0: `quickening:blood`, con `quickening:follow_scent`) para el olfato de los cazadores. También emboscada (`quickening:ambush`) y acecho (`quickening:stalk`).

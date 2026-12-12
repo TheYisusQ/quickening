@@ -47,7 +47,7 @@ ZOMBIE_RELATIONS = {**HUMANS, **ANIMALS, "minecraft:iron_golem": BANE, "#quicken
 SKELETON_RELATIONS = {**HUMANS, "minecraft:iron_golem": P, "minecraft:wolf": BANE, "#minecraft:skeletons": KIN}
 
 UNDEAD_NEEDS = {"quickening:hunger": 0, "quickening:thirst": 0, "quickening:social": 0, "quickening:play": 0,
-                "quickening:fatigue": 0, "quickening:sleep": 0, "quickening:craving": 1, "quickening:collection": 0}
+                "quickening:fatigue": 0, "quickening:sleep": 0, "quickening:craving": 1}
 
 
 def perception(sight, fov, hearing, smell, memory=12, half=30, threat=8):
@@ -309,7 +309,7 @@ species["cave_spider"] = spider("minecraft:cave_spider", NF + "cave_spider_hunt"
 # --- Etapa 4: enderman, bruja, slime, cubo de magma y phantom (hostiles.md, apartado 8) ---
 def needs_only(**rates):
     base = {"quickening:hunger": 0, "quickening:thirst": 0, "quickening:social": 0, "quickening:play": 0,
-            "quickening:fatigue": 0, "quickening:sleep": 0, "quickening:craving": 0, "quickening:collection": 0}
+            "quickening:fatigue": 0, "quickening:sleep": 0, "quickening:craving": 0}
     for k, v in rates.items():
         base["quickening:" + k] = v
     return base
@@ -403,6 +403,63 @@ species["phantom"] = {
             C("cerca", prox("prey", 64), poly(0.3)), C("ansia", need("craving"), lin(0.5, 0.5)),
             C("ningun gato cerca", prox("threat", 24), "inverse")]},
         flee_threat(3.0, 24),
+    ]}
+
+# --- Etapa 6: guardian, breeze y creaking (hostiles.md, apartado 8). El anciano va a Bosses. ---
+far_home = {"type": "data", "key": NF + "far_from_home"}
+
+# El guardian: territorial. Ataca con el rayo (habilidad con carga) a quien entra en su territorio y
+# guarda la distancia; vuelve a casa si se aleja. Ve bien bajo el agua y nota a los nadadores.
+species["guardian"] = {
+    "entity": "minecraft:guardian", "social": "solitary", "perception": perception(24, 300, 16, 0),
+    "senses": ["noise"], "default_relations": False, "need_rates": needs_only(craving=0.4),
+    "relations": {"minecraft:player": P, "minecraft:squid": P, "minecraft:glow_squid": P, "minecraft:axolotl": P,
+                  "minecraft:guardian": KIN, "minecraft:elder_guardian": KIN},
+    "vision": {"night_vision": 0.9, "silhouette": "other"},
+    "actions": [
+        idle(0.3),
+        {"id": "quickening:wander", "weight": 0.35, "considerations": [C("cerca de casa", far_home, "inverse")]},
+        {"id": NF + "guardian_home", "weight": 1.4, "inertia": 0.6, "considerations": [
+            C("lejos de casa", far_home, logi(10, 0.3))]},
+        {"id": NF + "guardian_beam", "weight": 2.2, "inertia": 0.7, "considerations": [
+            C("hay presa", knows("prey")), C("no le ha perdido el rastro", NOT(lost(4))),
+            C("cerca", prox("prey", 24), poly(0.4)), C("ansia", need("craving"), lin(0.4, 0.6)),
+            C("no acaba de fallar", cooldown(NF + "guardian_beam", 4))]},
+        search(0.8, [C("cerca de casa", far_home, "inverse")]),
+    ]}
+
+# El breeze: pelea como en Minecraft (saltos, cargas de viento, devuelve proyectiles), pero Quickening
+# decide cuando, contra quien y si busca a quien ha perdido. Fuera de la pelea vaga y curiosea.
+species["breeze"] = {
+    "entity": "minecraft:breeze", "social": "solitary", "perception": perception(24, 300, 16, 0),
+    "senses": ["noise"], "default_relations": False, "need_rates": needs_only(craving=0.6),
+    "relations": {"minecraft:player": P, "minecraft:iron_golem": P, "minecraft:breeze": KIN},
+    "vision": {"night_vision": 0.8, "silhouette": "other"},
+    "actions": [
+        idle(0.25),
+        {"id": "quickening:wander", "weight": 0.4, "considerations": [C("activo", trait("activity"), lin(0.6, 0.4))]},
+        {"id": "quickening:investigate", "weight": 0.9, "inertia": 0.5, "considerations": [
+            C("ruido", stim("noise"), logi(12, 0.2)), C("no acaba de mirar", cooldown("quickening:investigate", 15))]},
+        {"id": NF + "breeze_fight", "weight": 2.4, "inertia": 0.8, "considerations": [
+            C("hay presa", knows("prey")), C("no le ha perdido el rastro", NOT(lost(5))),
+            C("cerca", prox("prey", 24), poly(0.4))]},
+        search(1.2),
+    ]}
+
+# El creaking: sus reglas de Minecraft siguen tal cual (quieto si le miran, atado a su corazon); solo
+# persigue a quien le ha despertado mirandole y, si no, vaga despacio cerca del corazon.
+awake = {"type": "data", "key": NF + "active"}
+species["creaking"] = {
+    "entity": "minecraft:creaking", "social": "solitary", "perception": perception(24, 200, 12, 0),
+    "senses": ["noise"], "default_relations": False, "need_rates": needs_only(craving=0.5),
+    "relations": {"minecraft:player": P},
+    "vision": {"night_vision": 0.9, "silhouette": "humanoid"},
+    "actions": [
+        idle(0.2),
+        {"id": NF + "creaking_wander", "weight": 0.35, "considerations": [C("dormido", awake, "inverse")]},
+        {"id": NF + "creaking_hunt", "weight": 2.5, "inertia": 0.8, "considerations": [
+            C("despierto", awake), C("hay presa", knows("prey")), C("no le ha perdido el rastro", NOT(lost(5)))]},
+        search(1.2, [C("despierto", awake)]),
     ]}
 
 for name, obj in species.items():

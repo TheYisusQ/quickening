@@ -1,5 +1,20 @@
 # Cambios de Quickening (antes Ecotone)
 
+## 0.36.0 (12 de diciembre de 2026)
+
+Hacen falta los tres .jar de esta versión y GeckoLib 5.5.7 o superior. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.
+
+**Quickening: Nightfall** (etapa 6: guardián, breeze y creaking)
+- Guardián: territorial. Defiende la zona donde apareció (más grande dentro de un monumento) y vuelve a ella si se aleja. Ataca con su rayo de siempre, que se ve cargar 4 segundos y se cancela si la presa se esconde o se aleja; entre rayo y rayo guarda la distancia y, si te acercas mucho, se aparta. Caza calamares y ajolotes como en Minecraft. El guardián anciano no cambia (irá a Quickening: Bosses).
+- Breeze: pelea como en Minecraft (saltos largos, cargas de viento, se desliza y devuelve los proyectiles), pero Quickening decide cuándo pelea, contra quién, cuándo busca a quien ha perdido y cuándo vaga o curiosea un ruido.
+- Creaking: sus reglas siguen tal cual: se queda quieto mientras un jugador le mira, se despierta si le miran de cerca, no se aleja de su corazón y muere si el corazón deja de protegerle. Quickening solo decide adónde va: vaga despacio cerca del corazón, persigue a quien le ha despertado y le busca si le pierde. Solo golpea si puede moverse.
+
+**Quickening API**
+- Necesidades solo para quien las declara (`NeedType.optIn`): la colección (`quickening:collection`) ya no sube en ninguna especie que no la nombre en `need_rates`, así que los mods de animales no tienen que apagarla. Las criaturas guardadas con la de antes la ponen a 0 solas.
+- Pelear como en Minecraft dentro del sistema (`VanillaBrain`): mientras dura la acción, el cerebro de Minecraft del mob vuelve a mandar contra el objetivo que elige Quickening.
+- Mobs que siguen usando los sentidos de su cerebro de Minecraft para reglas propias (`QuickeningControl.keepSensors`, el creaking).
+- El rayo del guardián como habilidad con carga (`Combat.GUARDIAN_BEAM`).
+
 ## 0.35.0 (12 de diciembre de 2026)
 
 Hacen falta los tres .jar de esta versión y GeckoLib 5.5.7 o superior. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.

@@ -1,0 +1,129 @@
+{
+  "entity": "minecraft:creaking",
+  "social": "solitary",
+  "perception": {
+    "sight": 24,
+    "fov": 200,
+    "hearing": 12,
+    "smell": 0,
+    "memory": 12,
+    "memory_half_life": 30,
+    "threat_half_life": 8
+  },
+  "senses": [
+    "noise"
+  ],
+  "default_relations": false,
+  "need_rates": {
+    "quickening:hunger": 0,
+    "quickening:thirst": 0,
+    "quickening:social": 0,
+    "quickening:play": 0,
+    "quickening:fatigue": 0,
+    "quickening:sleep": 0,
+    "quickening:craving": 0.5
+  },
+  "relations": {
+    "minecraft:player": "quickening:prey"
+  },
+  "vision": {
+    "night_vision": 0.9,
+    "silhouette": "humanoid"
+  },
+  "actions": [
+    {
+      "id": "quickening:idle",
+      "weight": 0.2,
+      "considerations": [
+        {
+          "name": "tranquilo",
+          "input": {
+            "type": "knows",
+            "kind": "quickening:prey"
+          },
+          "curve": "inverse"
+        }
+      ]
+    },
+    {
+      "id": "quickening_nightfall:creaking_wander",
+      "weight": 0.35,
+      "considerations": [
+        {
+          "name": "dormido",
+          "input": {
+            "type": "data",
+            "key": "quickening_nightfall:active"
+          },
+          "curve": "inverse"
+        }
+      ]
+    },
+    {
+      "id": "quickening_nightfall:creaking_hunt",
+      "weight": 2.5,
+      "inertia": 0.8,
+      "considerations": [
+        {
+          "name": "despierto",
+          "input": {
+            "type": "data",
+            "key": "quickening_nightfall:active"
+          }
+        },
+        {
+          "name": "hay presa",
+          "input": {
+            "type": "knows",
+            "kind": "quickening:prey"
+          }
+        },
+        {
+          "name": "no le ha perdido el rastro",
+          "input": {
+            "type": "not",
+            "input": {
+              "type": "lost",
+              "kind": "quickening:prey",
+              "seconds": 5
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "quickening:search",
+      "weight": 1.2,
+      "inertia": 0.6,
+      "considerations": [
+        {
+          "name": "le ha perdido el rastro",
+          "input": {
+            "type": "lost",
+            "kind": "quickening:prey",
+            "seconds": 3
+          }
+        },
+        {
+          "name": "ansia",
+          "input": {
+            "type": "need",
+            "need": "quickening:craving"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.5,
+            "y_shift": 0.5
+          }
+        },
+        {
+          "name": "despierto",
+          "input": {
+            "type": "data",
+            "key": "quickening_nightfall:active"
+          }
+        }
+      ]
+    }
+  ]
+}
