@@ -1,5 +1,27 @@
 # Cambios de Quickening (antes Ecotone)
 
+## 0.38.0 (13 de diciembre de 2026)
+
+Hacen falta los tres .jar de esta versión y GeckoLib 5.5.7 o superior. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.
+
+**Quickening: Nightfall** (etapa 8: gólems, ghast feliz y allay)
+- Gólem de hierro: el de una aldea protege a los aldeanos de su zona (32 bloques alrededor de donde apareció); el que construye un jugador protege a quien lo construyó y le acompaña mientras esté cerca. Caza a los monstruos (menos a los creepers), se revuelve contra quien le pega o hace daño a lo que protege durante 30 s y regala amapolas a los aldeanos y a los gólems de cobre. El que construye un jugador sigue sin atacar nunca a los jugadores.
+- Gólem de nieve: tira bolas de nieve a los monstruos como siempre, acompaña a quien lo construyó y le defiende. No se revuelve contra quien le pega.
+- Gólem de cobre: ordena cofres como en Minecraft y huye de zombis e illagers que se le acercan.
+- Ghast feliz: el adulto salvaje flota por su cuenta. La cría, el que lleva arnés, el atado, el montado y el que sigue a quien lleva bolas de nieve funcionan igual que en Minecraft (montarlo, el arnés y criarlo no cambian).
+- Allay: pasa de Wildlife a Nightfall. Sin objeto vaga, descansa y duerme; con un objeto en la mano recoge los iguales y se los lleva al jugador o al bloque musical, como en Minecraft.
+- Ghast: al perseguir y al perder a la presa se queda alto (al menos 8 bloques por encima de ella y unos 12 sobre el suelo).
+
+**Quickening: Wildlife**
+- El allay ya no es de Wildlife (lo controla Nightfall). Si no usas Nightfall, el allay vuelve a la IA de Minecraft.
+
+**Quickening API**
+- Proteger una zona o a alguien (`Guard`): un punto y un radio, o una entidad a la que acompaña; quien hace daño allí a lo que protege se gana su rencor. Acciones `quickening:guard_return` y `quickening:patrol` y la entrada `quickening:guard_far` para los JSON.
+- Dejar hacer a Minecraft (`VanillaRoutine`): mientras dura la acción manda la IA de Minecraft entera, sin objetivo puesto por Quickening.
+- El rencor puede no despertarse al pegarle (`provokable`) y respeta a quien el mob no puede atacar (el gólem construido por un jugador).
+- `Combat.Standoff` puede acercarse por encima de la presa (`hover`).
+- Interruptores nuevos en la configuración: gólem de hierro, de nieve y de cobre, ghast feliz y allay.
+
 ## 0.37.0 (12 de diciembre de 2026)
 
 Hacen falta los tres .jar de esta versión y GeckoLib 5.5.7 o superior. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.

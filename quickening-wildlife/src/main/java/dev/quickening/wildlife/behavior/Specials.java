@@ -23,8 +23,6 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.Pose;
-import net.minecraft.world.entity.ai.memory.MemoryModuleType;
-import net.minecraft.world.entity.animal.allay.Allay;
 import net.minecraft.world.entity.animal.armadillo.Armadillo;
 import net.minecraft.world.entity.animal.axolotl.Axolotl;
 import net.minecraft.world.entity.animal.camel.Camel;
@@ -39,16 +37,12 @@ import net.minecraft.world.entity.animal.polarbear.PolarBear;
 import net.minecraft.world.entity.animal.sniffer.Sniffer;
 import net.minecraft.world.entity.animal.squid.Squid;
 import net.minecraft.world.entity.animal.turtle.Turtle;
-import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.TurtleEggBlock;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
-import java.util.Comparator;
 import java.util.Optional;
 
 /**
@@ -77,7 +71,6 @@ public final class Specials {
     public static final EcoId BEAR_CHARGE = id("bear_charge");
     public static final EcoId LAY_EGG = id("lay_egg");
     public static final EcoId DIG = id("dig");
-    public static final EcoId FETCH = id("fetch");
     public static final EcoId LEAP = id("leap");
 
     public static void registerAll() {
@@ -95,7 +88,6 @@ public final class Specials {
         Behaviors.register(BEAR_CHARGE, new BearCharge());
         Behaviors.register(LAY_EGG, new LayEgg());
         Behaviors.register(DIG, new Dig());
-        Behaviors.register(FETCH, new Fetch());
         Behaviors.register(LEAP, new Leap());
         // La tortuga no tiene la cria al momento: queda preñada y luego pone huevos en su playa.
         BasicBehaviors.setBreedingHandler(EntityTypes.TURTLE, (mother, father) -> {
@@ -619,46 +611,6 @@ public final class Specials {
             if (mob instanceof Sniffer sniffer && sniffer.getState() != Sniffer.State.IDLING) {
                 sniffer.transitionTo(Sniffer.State.IDLING);
             }
-        }
-    }
-
-    /**
-     * Traer objetos (allay): si lleva un objeto en la mano, busca otros iguales tirados cerca, los
-     * recoge (Minecraft los recoge al tocarlos) y se los lleva al jugador que se lo dio.
-     */
-    public static final class Fetch implements ActionBehavior {
-        @Override
-        public Status tick(Mob mob, EcoBrain brain, long now, float seconds) {
-            if (!(mob instanceof Allay allay) || !allay.hasItemInHand() || !(allay.level() instanceof ServerLevel server)) {
-                return Status.FAILURE;
-            }
-            ItemStack wanted = allay.getMainHandItem();
-            if (allay.getInventory().isEmpty() || allay.getInventory().getItem(0).getCount() < 8) {
-                ItemEntity item = server.getEntitiesOfClass(ItemEntity.class, allay.getBoundingBox().inflate(16),
-                                e -> ItemStack.isSameItem(e.getItem(), wanted) && allay.wantsToPickUp(server, e.getItem()))
-                        .stream().min(Comparator.comparingDouble(allay::distanceToSqr)).orElse(null);
-                if (item != null) {
-                    Movement.moveTo(allay, item.getX(), item.getY(), item.getZ(), 1.2);
-                    return Status.RUNNING;
-                }
-            }
-            if (allay.getInventory().isEmpty()) return Status.SUCCESS;
-            Player owner = allay.getBrain().getMemory(MemoryModuleType.LIKED_PLAYER).map(server::getPlayerByUUID).orElse(null);
-            if (owner == null) return Status.FAILURE;
-            if (allay.distanceToSqr(owner) > 3 * 3) {
-                Movement.follow(allay, owner, 1.2);
-                return Status.RUNNING;
-            }
-            ItemStack carried = allay.getInventory().removeAllItems().stream().findFirst().orElse(ItemStack.EMPTY);
-            if (!carried.isEmpty()) {
-                ItemEntity dropped = new ItemEntity(server, allay.getX(), allay.getY(), allay.getZ(), carried);
-                dropped.setDeltaMovement(owner.position().subtract(allay.position()).normalize().scale(0.3));
-                // Que no lo vuelva a recoger al instante (le gusta ese objeto): da tiempo al jugador.
-                dropped.setPickUpDelay(40);
-                server.addFreshEntity(dropped);
-                allay.playSound(SoundEvents.ALLAY_THROW, 1f, 1f);
-            }
-            return Status.SUCCESS;
         }
     }
 

@@ -2,6 +2,8 @@ package dev.quickening.nightfall;
 
 import com.mojang.logging.LogUtils;
 import dev.quickening.nightfall.behavior.Breezes;
+import dev.quickening.nightfall.behavior.Companions;
+import dev.quickening.nightfall.behavior.Golems;
 import dev.quickening.nightfall.behavior.Creakings;
 import dev.quickening.nightfall.behavior.Creepers;
 import dev.quickening.nightfall.behavior.Cubes;
@@ -61,6 +63,10 @@ public final class QuickeningNightfallMod {
         NeoForge.EVENT_BUS.addListener(Creakings::onTick);
         Nether.registerAll();
         NeoForge.EVENT_BUS.addListener(Nether::onTick);
+        Golems.registerAll();
+        NeoForge.EVENT_BUS.addListener(Golems::onJoin);
+        Companions.registerAll();
+        NeoForge.EVENT_BUS.addListener(Companions::onTick);
         LOGGER.info("Quickening: Nightfall loaded");
     }
 }

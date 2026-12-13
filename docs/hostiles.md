@@ -126,6 +126,9 @@ Saqueador, vindicador, invocador (con sus vex), devastador e ilusionista. Patrul
 ### Etapa 7 (hecha, 0.37.0): Nether y End
 Solo los enemigos (reparto en [alcance.md](alcance.md)). Los piglins y piglins brutos van a Quickening: Folk. Aquí: piglin zombificado (rencor de grupo, ya existe en Minecraft), zoglin, ghast, blaze, esqueleto wither, cubo de magma, endermite y shulker. El hoglin y el strider van a Wildlife: el hoglin sigue siendo presa de los piglins y temiendo los hongos distorsionados, solo que lo lleva el otro mod. Necesita su propio repaso de presión de depredadores por bioma del Nether.
 
+### Etapa 8 (hecha, 0.38.0): gólems, ghast feliz y allay
+Gólems de hierro (protector de su aldea o de quien lo construyó), de nieve y de cobre, el ghast feliz y el allay (mudado desde Wildlife). Lo que Minecraft hace con el jugador (montar y criar el ghast feliz, el allay llevando objetos, el gólem de cobre ordenando cofres) se deja a Minecraft. Detalles en [nightfall.md](nightfall.md).
+
 ### Fuera del plan
 Los jefes (wither, dragón del End, warden y guardián anciano) irán en un mod propio, Quickening: Bosses, después de terminar Wildlife, Nightfall y Folk. Hasta entonces siguen con su IA de Minecraft.
 
@@ -164,6 +167,7 @@ Piezas nuevas en Quickening API (LGPL, reutilizables por otros mods de monstruos
 10. **Rencor** (hecho, 0.37.0: `Grudge`): recuerdo de un individuo concreto con duración propia por especie y reparto al grupo.
 11. **Feromona "sangre"** (hecha, 0.32.0: `quickening:blood`, con `quickening:follow_scent`) para el olfato de los cazadores. También emboscada (`quickening:ambush`) y acecho (`quickening:stalk`).
 12. **Respeto de reglas del juego:** `mobGriefing` para todo lo que toca bloques, y Pacífico.
+13. **Proteger una zona o a alguien** (hecho, 0.38.0: `Guard`), para los gólems.
 
 ## 12. Configuración
 

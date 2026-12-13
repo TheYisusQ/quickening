@@ -46,8 +46,14 @@ public final class Grudge {
      * @param ticks       cuanto dura sin volver a provocarle
      * @param shareRadius a que distancia se lo cuenta a los suyos (0 = a nadie)
      * @param reach       mas lejos que esto del culpable, deja de recordarle donde esta (sigue enfadado)
+     * @param provokable  si pegarle a el o tirarle un proyectil le enfada (false: solo le enfada lo que
+     *                    pida su mod, como el golem de nieve con {@link Guard}, que no se revuelve)
      */
-    public record Rule(long ticks, double shareRadius, double reach) {}
+    public record Rule(long ticks, double shareRadius, double reach, boolean provokable) {
+        public Rule(long ticks, double shareRadius, double reach) {
+            this(ticks, shareRadius, reach, true);
+        }
+    }
 
     public static final String UNTIL = "quickening:grudge_until";
     public static final String TARGET = "quickening:grudge_target";
@@ -61,6 +67,10 @@ public final class Grudge {
 
     public static @Nullable Rule rule(Entity entity) {
         return RULES.isEmpty() ? null : RULES.get(entity.getType());
+    }
+
+    public static @Nullable Rule rule(EntityType<?> type) {
+        return RULES.get(type);
     }
 
     static void register() {
@@ -97,7 +107,7 @@ public final class Grudge {
     public static boolean hold(Mob mob, LivingEntity culprit, long now, long ticks) {
         if (culprit == mob || !culprit.isAlive() || QuickeningWorld.brainOf(mob).isEmpty()) return false;
         if (culprit instanceof Player p && (p.isCreative() || p.isSpectator())) return false;
-        if (culprit.getType() == mob.getType()) return false;
+        if (culprit.getType() == mob.getType() || !mob.canAttack(culprit)) return false;
         var data = mob.getPersistentData();
         data.putLong(UNTIL, now + ticks);
         data.putString(TARGET, culprit.getUUID().toString());
@@ -159,7 +169,7 @@ public final class Grudge {
     }
 
     static void onDamage(LivingDamageEvent.Post event) {
-        if (!RULES.isEmpty() && event.getEntity() instanceof Mob mob && rule(mob) != null
+        if (!RULES.isEmpty() && event.getEntity() instanceof Mob mob && rule(mob) != null && rule(mob).provokable()
                 && mob.level() instanceof ServerLevel level && event.getSource().getEntity() instanceof LivingEntity attacker) {
             provoke(mob, attacker, level.getGameTime());
         }
@@ -168,7 +178,7 @@ public final class Grudge {
     /** Los proyectiles que esquiva (el enderman) tambien cuentan: quien los tira se gana su rencor. */
     static void onProjectile(ProjectileImpactEvent event) {
         if (!RULES.isEmpty() && event.getRayTraceResult() instanceof EntityHitResult hit && hit.getEntity() instanceof Mob mob
-                && rule(mob) != null && mob.level() instanceof ServerLevel level
+                && rule(mob) != null && rule(mob).provokable() && mob.level() instanceof ServerLevel level
                 && event.getProjectile() instanceof Projectile p && p.getOwner() instanceof LivingEntity owner) {
             provoke(mob, owner, level.getGameTime());
         }

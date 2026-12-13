@@ -17,6 +17,20 @@
     "quickening:play": 0,
     "quickening:craving": 0
   },
+  "default_relations": false,
+  "locomotion": {
+    "turn_rate": 540,
+    "turn_rate_sprint": 360,
+    "acceleration": 4,
+    "pivot_when_stopped": false,
+    "strafe_speed": 0,
+    "backward_speed": 0.0,
+    "backward_max_distance": 0,
+    "separation": 0.4
+  },
+  "vision": {
+    "night_vision": 0.5
+  },
   "actions": [
     {
       "id": "quickening:idle",
@@ -130,8 +144,8 @@
       ]
     },
     {
-      "id": "quickening_wildlife:fetch",
-      "weight": 1.5,
+      "id": "quickening_nightfall:allay_fetch",
+      "weight": 3.0,
       "inertia": 0.5,
       "considerations": [
         {
@@ -142,19 +156,5 @@
         }
       ]
     }
-  ],
-  "default_relations": false,
-  "locomotion": {
-    "turn_rate": 540,
-    "turn_rate_sprint": 360,
-    "acceleration": 4,
-    "pivot_when_stopped": false,
-    "strafe_speed": 0,
-    "backward_speed": 0.0,
-    "backward_max_distance": 0,
-    "separation": 0.4
-  },
-  "vision": {
-    "night_vision": 0.5
-  }
+  ]
 }

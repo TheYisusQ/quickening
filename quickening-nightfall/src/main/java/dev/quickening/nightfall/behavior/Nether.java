@@ -8,13 +8,16 @@ import dev.quickening.api.world.QuickeningWorld;
 import dev.quickening.api.world.behavior.ActionBehavior;
 import dev.quickening.api.world.behavior.Behaviors;
 import dev.quickening.api.world.behavior.Combat;
+import dev.quickening.api.world.behavior.Movement;
 import dev.quickening.api.world.behavior.VanillaBrain;
 import dev.quickening.nightfall.QuickeningNightfallMod;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Ghast;
 import net.minecraft.world.entity.monster.Shulker;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
 /**
@@ -52,8 +55,8 @@ public final class Nether {
         // Ghast: dispara a 64 bloques (como Minecraft), 1 s de carga y 2 s de descanso; entre disparos
         // a unos 20 bloques y se aleja si te acercas a menos de 10.
         Behaviors.register(GHAST_FIREBALL, new Combat.Standoff(new Combat.Charged(1.0, 64f, 72f, 20, 40,
-                Combat.GHAST_FIREBALL, Combat.Preference.NONE, StimulusKinds.PREY), 10f, 20f, 1.0));
-        Behaviors.register(GHAST_FLOAT, new Behaviors.Wander(16, 1.0));
+                Combat.GHAST_FIREBALL, Combat.Preference.NONE, StimulusKinds.PREY), 10f, 20f, 1.0, 8f));
+        Behaviors.register(GHAST_FLOAT, new Soar(16, 12));
         Behaviors.register(BLAZE_FIGHT, new VanillaBrain(StimulusKinds.PREY, Combat.Preference.NONE));
         // Shulker: alcance de 20 bloques; 1 s apuntando y entre 1 y 5 s de descanso, como Minecraft.
         Behaviors.register(SHULKER_FIGHT, new ShellClosesAfter(new Combat.Charged(0.0, 20f, 20f, 20, 50,
@@ -66,6 +69,39 @@ public final class Nether {
         if (event.getEntity() instanceof Ghast ghast && ghast.level() instanceof ServerLevel
                 && QuickeningWorld.brainOf(ghast).isPresent()) {
             Ghast.faceMovementDirection(ghast);
+        }
+    }
+
+    /**
+     * Flotar alto (ghast): como vagar, pero si esta a menos de {@code minHeight} bloques del suelo busca
+     * un sitio mas alto. Asi, al perder a la presa no se queda a su altura y vuelve a subir.
+     */
+    record Soar(int radius, int minHeight) implements ActionBehavior {
+        @Override
+        public Status tick(Mob mob, EcoBrain brain, long now, float seconds) {
+            if (!Movement.isDone(mob)) return Status.RUNNING;
+            Vec3 p = Movement.randomTarget(mob, radius);
+            if (p == null) return Status.SUCCESS;
+            int height = heightAboveGround(mob, minHeight);
+            if (height < minHeight) {
+                double up = p.y + (minHeight - height);
+                if (mob.level().isEmptyBlock(BlockPos.containing(p.x, up, p.z))) p = new Vec3(p.x, up, p.z);
+            }
+            return Movement.moveTo(mob, p.x, p.y, p.z, 1.0) ? Status.RUNNING : Status.SUCCESS;
+        }
+
+        @Override
+        public void stop(Mob mob, EcoBrain brain) {
+            Movement.stop(mob);
+        }
+
+        private static int heightAboveGround(Mob mob, int max) {
+            BlockPos.MutableBlockPos cursor = mob.blockPosition().mutable();
+            for (int i = 0; i < max; i++) {
+                cursor.move(0, -1, 0);
+                if (!mob.level().isEmptyBlock(cursor)) return i;
+            }
+            return max;
         }
     }
 

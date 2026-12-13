@@ -1,0 +1,89 @@
+{
+  "entity": "minecraft:copper_golem",
+  "social": "solitary",
+  "perception": {
+    "sight": 12,
+    "fov": 240,
+    "hearing": 12,
+    "smell": 0,
+    "memory": 12,
+    "memory_half_life": 30,
+    "threat_half_life": 8
+  },
+  "default_relations": false,
+  "need_rates": {
+    "quickening:hunger": 0,
+    "quickening:thirst": 0,
+    "quickening:social": 0,
+    "quickening:play": 0,
+    "quickening:fatigue": 0,
+    "quickening:sleep": 0,
+    "quickening:craving": 0
+  },
+  "relations": {
+    "#minecraft:zombies": "quickening:threat",
+    "#minecraft:raiders": "quickening:threat",
+    "minecraft:copper_golem": "quickening:kin"
+  },
+  "vision": {
+    "night_vision": 0.5,
+    "silhouette": "small"
+  },
+  "actions": [
+    {
+      "id": "quickening:idle",
+      "weight": 0.2,
+      "considerations": [
+        {
+          "name": "tranquilo",
+          "input": {
+            "type": "knows",
+            "kind": "quickening:prey"
+          },
+          "curve": "inverse"
+        }
+      ]
+    },
+    {
+      "id": "quickening_nightfall:copper_work",
+      "weight": 0.8,
+      "inertia": 0.3,
+      "considerations": [
+        {
+          "name": "tranquilo",
+          "input": {
+            "type": "knows",
+            "kind": "quickening:threat"
+          },
+          "curve": "inverse"
+        }
+      ]
+    },
+    {
+      "id": "quickening:flee",
+      "weight": 2.4,
+      "inertia": 0.4,
+      "considerations": [
+        {
+          "name": "algo que temer",
+          "input": {
+            "type": "knows",
+            "kind": "quickening:threat"
+          }
+        },
+        {
+          "name": "cerca",
+          "input": {
+            "type": "proximity",
+            "kind": "quickening:threat",
+            "range": 6
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 0.5
+          }
+        }
+      ]
+    }
+  ]
+}

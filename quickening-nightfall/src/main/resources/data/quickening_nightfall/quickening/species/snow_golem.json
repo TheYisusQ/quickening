@@ -1,0 +1,130 @@
+{
+  "entity": "minecraft:snow_golem",
+  "social": "solitary",
+  "perception": {
+    "sight": 16,
+    "fov": 200,
+    "hearing": 12,
+    "smell": 0,
+    "memory": 12,
+    "memory_half_life": 30,
+    "threat_half_life": 8
+  },
+  "default_relations": false,
+  "need_rates": {
+    "quickening:hunger": 0,
+    "quickening:thirst": 0,
+    "quickening:social": 0,
+    "quickening:play": 0,
+    "quickening:fatigue": 0,
+    "quickening:sleep": 0,
+    "quickening:craving": 0
+  },
+  "relations": {
+    "#quickening_nightfall:golem_prey": "quickening:prey",
+    "minecraft:creeper": "quickening:prey",
+    "minecraft:snow_golem": "quickening:kin"
+  },
+  "vision": {
+    "night_vision": 0.6,
+    "silhouette": "humanoid"
+  },
+  "actions": [
+    {
+      "id": "quickening:idle",
+      "weight": 0.3,
+      "considerations": [
+        {
+          "name": "tranquilo",
+          "input": {
+            "type": "knows",
+            "kind": "quickening:prey"
+          },
+          "curve": "inverse"
+        }
+      ]
+    },
+    {
+      "id": "quickening:patrol",
+      "weight": 0.45,
+      "considerations": [
+        {
+          "name": "activo",
+          "input": {
+            "type": "trait",
+            "trait": "activity"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.6,
+            "y_shift": 0.4
+          }
+        }
+      ]
+    },
+    {
+      "id": "quickening:guard_return",
+      "weight": 1.8,
+      "inertia": 0.6,
+      "considerations": [
+        {
+          "name": "lejos de su zona o de su protegido",
+          "input": {
+            "type": "data",
+            "key": "quickening:guard_far"
+          },
+          "curve": {
+            "type": "logistic",
+            "slope": 10,
+            "x_shift": 0.2
+          }
+        }
+      ]
+    },
+    {
+      "id": "quickening_nightfall:snow_golem_fight",
+      "weight": 2.2,
+      "inertia": 0.7,
+      "considerations": [
+        {
+          "name": "hay un monstruo o alguien a quien odia",
+          "input": {
+            "type": "knows",
+            "kind": "quickening:prey"
+          }
+        },
+        {
+          "name": "no le ha perdido el rastro",
+          "input": {
+            "type": "not",
+            "input": {
+              "type": "lost",
+              "kind": "quickening:prey",
+              "seconds": 5
+            }
+          }
+        },
+        {
+          "name": "cerca",
+          "input": {
+            "type": "proximity",
+            "kind": "quickening:prey",
+            "range": 16
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 0.4
+          }
+        },
+        {
+          "name": "sin alejarse mucho de lo que protege",
+          "input": {
+            "type": "data",
+            "key": "quickening:guard_far"
+          },
+          "curve": "inverse"
+        }
+      ]
+    }
+  ]
+}

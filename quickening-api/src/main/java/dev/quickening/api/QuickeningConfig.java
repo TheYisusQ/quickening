@@ -24,13 +24,14 @@ public final class QuickeningConfig {
             "skeleton_horse", "zombie_horse", "nautilus", "zombie_nautilus");
 
     /**
-     * Enemigos de Minecraft, cada uno con su interruptor: true = lo controla Quickening (si algun mod,
+     * Enemigos de Minecraft (y los golems, el ghast feliz y el allay, que tambien son de Nightfall), cada uno con su interruptor: true = lo controla Quickening (si algun mod,
      * como Quickening: Nightfall, le da una especie); false = se queda con la IA de Minecraft.
      */
     public static final List<String> VANILLA_HOSTILES = List.of(
             "zombie", "husk", "drowned", "skeleton", "stray", "bogged", "parched", "creeper", "spider",
             "cave_spider", "enderman", "witch", "slime", "magma_cube", "phantom", "guardian", "breeze",
-            "creaking", "zombified_piglin", "zoglin", "ghast", "blaze", "wither_skeleton", "endermite", "shulker");
+            "creaking", "zombified_piglin", "zoglin", "ghast", "blaze", "wither_skeleton", "endermite", "shulker",
+            "iron_golem", "snow_golem", "copper_golem", "happy_ghast", "allay");
 
     /** Interruptor por enemigo: true = lo controla Quickening. */
     public final Map<String, ModConfigSpec.BooleanValue> hostiles = new LinkedHashMap<>();
@@ -62,7 +63,7 @@ public final class QuickeningConfig {
                 .defineListAllowEmpty("other_disabled", List.of(), () -> "", o -> o instanceof String s && s.contains(":"));
         b.pop();
 
-        b.comment("Enemigos que controla Quickening. true = cerebro de Quickening (si un mod como Quickening: Nightfall",
+        b.comment("Enemigos (y los golems, el ghast feliz y el allay) que controla Quickening. true = cerebro de Quickening (si un mod como Quickening: Nightfall",
                         "le da una especie); false = ese enemigo vuelve a la IA de Minecraft. Se puede cambiar con el juego en marcha.")
                 .translation("quickening_api.configuration.hostiles")
                 .push("hostiles");

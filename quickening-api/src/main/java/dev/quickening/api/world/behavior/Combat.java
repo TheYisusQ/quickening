@@ -417,7 +417,20 @@ public final class Combat {
      *
      * @param speed velocidad al acercarse (al apartarse, un 20 % mas)
      */
-    public record Standoff(Charged attack, float tooClose, float preferred, double speed) implements ActionBehavior {
+    public record Standoff(Charged attack, float tooClose, float preferred, double speed, float hover) implements ActionBehavior {
+        /** Sin altura propia: se acerca a la altura de la presa (el guardian). */
+        public Standoff(Charged attack, float tooClose, float preferred, double speed) {
+            this(attack, tooClose, preferred, speed, 0f);
+        }
+
+        /**
+         * A que altura acercarse (sin efectos: se prueba aparte): con {@code hover} &gt; 0, al menos
+         * {@code hover} bloques por encima de la presa y nunca mas bajo de donde ya esta (el ghast).
+         */
+        public static double approachY(double mobY, double targetY, float hover) {
+            return hover <= 0 ? targetY : Math.max(mobY, targetY + hover);
+        }
+
         /** Que hacer entre cargas segun la distancia (sin efectos: se prueba aparte): -1 apartarse, 1 acercarse, 0 quedarse. */
         public static int between(double distance, float tooClose, float preferred) {
             if (distance < tooClose) return -1;
@@ -445,7 +458,7 @@ public final class Combat {
                         if (away != null) Movement.moveTo(mob, away.x, away.y, away.z, speed * 1.2);
                     }
                 } else if (move == 1) {
-                    Movement.follow(mob, target, speed);
+                    approach(mob, target);
                 } else {
                     Movement.stop(mob);
                 }
@@ -456,6 +469,14 @@ public final class Combat {
 
         private static Status keepGoing(Status s) {
             return s == Status.SUCCESS ? Status.RUNNING : s;
+        }
+
+        private void approach(Mob mob, LivingEntity target) {
+            if (hover <= 0) {
+                Movement.follow(mob, target, speed);
+            } else {
+                Movement.moveTo(mob, target.getX(), approachY(mob.getY(), target.getY(), hover), target.getZ(), speed);
+            }
         }
 
         @Override

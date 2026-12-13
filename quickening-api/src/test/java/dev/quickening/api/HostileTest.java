@@ -166,4 +166,20 @@ class HostileTest {
         assertEquals(0, dev.quickening.api.world.behavior.Combat.Standoff.between(22, 10, 20), "se queda");
         assertEquals(1, dev.quickening.api.world.behavior.Combat.Standoff.between(40, 10, 20), "se acerca");
     }
+
+    @Test
+    void standoffHoversAboveItsPrey() {
+        assertEquals(64, Combat.Standoff.approachY(70, 64, 0f), "sin altura propia va a la de la presa");
+        assertEquals(72, Combat.Standoff.approachY(70, 64, 8f), "sube a 8 por encima");
+        assertEquals(90, Combat.Standoff.approachY(90, 64, 8f), "si ya esta mas alto no baja");
+    }
+
+    @Test
+    void guardKnowsItsZone() {
+        assertEquals(0f, dev.quickening.api.world.Guard.far(10, 32), "dentro");
+        assertEquals(0.5f, dev.quickening.api.world.Guard.far(48, 32), 1e-6, "a medio radio de mas");
+        assertEquals(1f, dev.quickening.api.world.Guard.far(100, 32), "muy lejos");
+        assertTrue(dev.quickening.api.world.Guard.inZone(38, 32), "con margen");
+        assertFalse(dev.quickening.api.world.Guard.inZone(45, 32), "fuera");
+    }
 }

@@ -27,6 +27,7 @@ public final class QuickeningWorld {
         NeoForge.EVENT_BUS.addListener(WorldSenses::onGameEvent);
         Blood.init();
         Grudge.register();
+        Guard.register();
     }
 
     /** El cerebro de una entidad, si Quickening la controla. */

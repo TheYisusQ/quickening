@@ -563,6 +563,111 @@ species["shulker"] = {
             C("a tiro", prox("prey", 20), poly(0.3))]},
     ]}
 
+# --- Etapa 8: golems, ghast feliz y allay (alcance.md). Protegen con Guard de la API (behavior.Golems);
+# lo que Minecraft hace con el jugador (montar el ghast feliz, el allay llevando objetos, el golem de cobre
+# ordenando cofres) se deja a Minecraft con VanillaRoutine. ---
+data = lambda k: {"type": "data", "key": k}
+GOLEM_PREY = {"#quickening_nightfall:golem_prey": P}
+GOLEM_LOCO = {"turn_rate": 180, "turn_rate_sprint": 120, "acceleration": 1.5, "pivot_when_stopped": True,
+              "strafe_speed": 0.4, "backward_speed": 0.3, "backward_max_distance": 1, "separation": 0.8}
+
+
+def guard_return(w=1.8):
+    return {"id": "quickening:guard_return", "weight": w, "inertia": 0.6, "considerations": [
+        C("lejos de su zona o de su protegido", data("quickening:guard_far"), logi(10, 0.2))]}
+
+
+def golem_fight(action, w, rng):
+    return {"id": action, "weight": w, "inertia": 0.7, "considerations": [
+        C("hay un monstruo o alguien a quien odia", knows("prey")), C("no le ha perdido el rastro", NOT(lost(5))),
+        C("cerca", prox("prey", rng), poly(0.4)),
+        C("sin alejarse mucho de lo que protege", data("quickening:guard_far"), "inverse")]}
+
+
+# El golem de hierro: protector de su aldea (32 bloques de donde aparecio) o de quien lo construyo.
+species["iron_golem"] = {
+    "entity": "minecraft:iron_golem", "social": "solitary", "perception": perception(24, 200, 16, 0),
+    "senses": ["noise"], "default_relations": False, "need_rates": needs_only(),
+    "relations": {**GOLEM_PREY, "minecraft:villager": KIN, "minecraft:iron_golem": KIN},
+    "locomotion": GOLEM_LOCO, "vision": {"night_vision": 0.6, "silhouette": "humanoid"},
+    "actions": [
+        idle(0.3),
+        {"id": "quickening:patrol", "weight": 0.4, "considerations": [C("activo", trait("activity"), lin(0.6, 0.4))]},
+        guard_return(),
+        golem_fight("quickening:melee", 2.2, 24),
+        {"id": NF + "golem_flower", "weight": 0.5, "considerations": [
+            C("un aldeano o golem de cobre al lado", {"type": "entity_near", "entity": "#minecraft:candidate_for_iron_golem_gift", "range": 6}),
+            C("de dia", world("night"), "inverse"), C("tranquilo", knows("prey"), "inverse"),
+            C("hace mucho del ultimo regalo", cooldown(NF + "golem_flower", 240))]},
+    ]}
+
+# El golem de nieve: bolas de nieve a los monstruos (orden de Minecraft); acompaña a quien lo construyo.
+species["snow_golem"] = {
+    "entity": "minecraft:snow_golem", "social": "solitary", "perception": perception(16, 200, 12, 0),
+    "default_relations": False, "need_rates": needs_only(),
+    "relations": {**GOLEM_PREY, "minecraft:creeper": P, "minecraft:snow_golem": KIN},
+    "vision": {"night_vision": 0.6, "silhouette": "humanoid"},
+    "actions": [
+        idle(0.3),
+        {"id": "quickening:patrol", "weight": 0.45, "considerations": [C("activo", trait("activity"), lin(0.6, 0.4))]},
+        guard_return(),
+        golem_fight(NF + "snow_golem_fight", 2.2, 16),
+    ]}
+
+# El golem de cobre: ordena cofres con su cerebro de Minecraft; huye de los monstruos que se le acercan.
+species["copper_golem"] = {
+    "entity": "minecraft:copper_golem", "social": "solitary", "perception": perception(12, 240, 12, 0),
+    "default_relations": False, "need_rates": needs_only(),
+    "relations": {"#minecraft:zombies": THREAT, "#minecraft:raiders": THREAT, "minecraft:copper_golem": KIN},
+    "vision": {"night_vision": 0.5, "silhouette": "small"},
+    "actions": [
+        idle(0.2),
+        {"id": NF + "copper_work", "weight": 0.8, "inertia": 0.3, "considerations": [
+            C("tranquilo", knows("threat"), "inverse")]},
+        flee_threat(2.4, 6),
+    ]}
+
+# El ghast feliz: el adulto salvaje flota por su cuenta; con jugadores (cria, arnes, atado, montado,
+# quieto o tentado con bolas de nieve) manda Minecraft.
+species["happy_ghast"] = {
+    "entity": "minecraft:happy_ghast", "social": "solitary", "perception": perception(32, 300, 16, 0),
+    "default_relations": False, "need_rates": needs_only(),
+    "relations": {"minecraft:happy_ghast": KIN},
+    "vision": {"night_vision": 0.8, "silhouette": "flying"},
+    "actions": [
+        {"id": "quickening:idle", "weight": 0.3, "considerations": []},
+        {"id": NF + "ghast_float", "weight": 0.45, "considerations": [C("activo", trait("activity"), lin(0.6, 0.4))]},
+        {"id": NF + "happy_ghast_tended", "weight": 3.0, "inertia": 0.3, "considerations": [
+            C("con jugadores o tentado", any_of(data(NF + "tended"), world("tempted")))]},
+    ]}
+
+# El allay: sin objeto vaga, descansa y duerme (lo que tenia en Wildlife); con un objeto en la mano manda
+# su cerebro de Minecraft: recoge objetos iguales y se los lleva al jugador o al bloque musical.
+species["allay"] = {
+    "entity": "minecraft:allay", "social": "solitary", "perception": perception(16, 300, 16, 4, half=25),
+    "need_rates": {"quickening:hunger": 0, "quickening:thirst": 0, "quickening:social": 0, "quickening:play": 0,
+                   "quickening:craving": 0},
+    "default_relations": False,
+    "locomotion": {"turn_rate": 540, "turn_rate_sprint": 360, "acceleration": 4, "pivot_when_stopped": False,
+                   "strafe_speed": 0, "backward_speed": 0.0, "backward_max_distance": 0, "separation": 0.4},
+    "vision": {"night_vision": 0.5},
+    "actions": [
+        {"id": "quickening:idle", "weight": 0.4, "considerations": [
+            C("ahorra energia con hambre", need("hunger"),
+              {"type": "logistic", "slope": 12, "exponent": 0.65, "x_shift": 0.8, "y_shift": 0.375})]},
+        {"id": "quickening:wander", "weight": 0.3, "considerations": [
+            C("actividad", trait("activity"), lin(0.6, 0.4)),
+            C("ahorra energia", need("hunger"), {"type": "logistic", "slope": -10, "x_shift": 0.75}),
+            C("de dia", world("night"), "inverse")]},
+        {"id": "quickening:rest", "weight": 0.8, "considerations": [
+            C("cansancio", need("fatigue"), poly(2))]},
+        {"id": "quickening:sleep", "weight": 1, "inertia": 0.5, "considerations": [
+            C("sueno", need("sleep"), poly(1.5)), C("noche", world("night"), logi(10, 0.6)),
+            C("tranquilo", need("safety"), "inverse")]},
+        {"id": NF + "allay_fetch", "weight": 3.0, "inertia": 0.5, "considerations": [
+            C("lleva un objeto que le gusta", world("holding_item"))]},
+    ]}
+
 for name, obj in species.items():
     with open(d + name + '.json', 'w', encoding='utf-8', newline='\n') as f:
         json.dump(obj, f, ensure_ascii=False, indent=2)
