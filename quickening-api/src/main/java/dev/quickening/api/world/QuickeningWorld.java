@@ -26,6 +26,7 @@ public final class QuickeningWorld {
         dev.quickening.api.pheromone.PheromoneWorld.init();
         NeoForge.EVENT_BUS.addListener(WorldSenses::onGameEvent);
         Blood.init();
+        Grudge.register();
     }
 
     /** El cerebro de una entidad, si Quickening la controla. */

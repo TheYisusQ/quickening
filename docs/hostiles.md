@@ -123,7 +123,7 @@ Saqueador, vindicador, invocador (con sus vex), devastador e ilusionista. Patrul
 - **Breeze:** se mueve a saltos y devuelve proyectiles; mantiene su comportamiento de Minecraft dentro del sistema.
 - **Creaking:** su regla de no moverse si lo miran y su vínculo con el corazón se conservan tal cual; Quickening solo decide adónde va.
 
-### Etapa 7: Nether y End
+### Etapa 7 (hecha, 0.37.0): Nether y End
 Solo los enemigos (reparto en [alcance.md](alcance.md)). Los piglins y piglins brutos van a Quickening: Folk. Aquí: piglin zombificado (rencor de grupo, ya existe en Minecraft), zoglin, ghast, blaze, esqueleto wither, cubo de magma, endermite y shulker. El hoglin y el strider van a Wildlife: el hoglin sigue siendo presa de los piglins y temiendo los hongos distorsionados, solo que lo lleva el otro mod. Necesita su propio repaso de presión de depredadores por bioma del Nether.
 
 ### Fuera del plan
@@ -159,9 +159,9 @@ Piezas nuevas en Quickening API (LGPL, reutilizables por otros mods de monstruos
 5. **Comportamiento `quickening:seek_shade`** (hecho, 0.31.0): buscar sombra o refugio (sol, lluvia).
 6. **Comportamiento `quickening:search`** (hecho, 0.31.0): ir al último sitio conocido del objetivo y buscar alrededor.
 7. **Combate genérico:** `quickening:melee` y `quickening:ranged` (con proyectil configurable; hechos en la 0.31.0) y `quickening:charged_ability` (preparar, cancelar, descanso; hecha en la 0.32.0 como `Combat.Charged`, que cada mod registra con su habilidad; las pociones de la bruja, en la 0.34.0, con `Combat.Shooter.THROW`).
-8. **Modos de movimiento:** trepar (arañas; con la navegación de Minecraft, 0.32.0), teletransportarse (enderman; `Teleport`, 0.34.0), volar (phantom con `Movement.GLIDE`, 0.34.0; ghast, vex, blaze; el breeze usa su cerebro de Minecraft al pelear con `VanillaBrain`, 0.36.0), saltar (slime y cubo de magma con `Movement.HOP`, 0.34.0) y nadar (ahogado; guardián, 0.36.0, con la navegación de Minecraft). El murciélago y el calamar ya abrieron este camino.
+8. **Modos de movimiento:** trepar (arañas; con la navegación de Minecraft, 0.32.0), teletransportarse (enderman; `Teleport`, 0.34.0), volar (phantom con `Movement.GLIDE`, 0.34.0; ghast con `Movement.FLOAT`, 0.37.0; vex; el blaze pelea con `VanillaBrain`, 0.37.0; el breeze usa su cerebro de Minecraft al pelear con `VanillaBrain`, 0.36.0), saltar (slime y cubo de magma con `Movement.HOP`, 0.34.0) y nadar (ahogado; guardián, 0.36.0, con la navegación de Minecraft). El murciélago y el calamar ya abrieron este camino.
 9. **Monturas:** el jinete decide y la montura obedece.
-10. **Rencor:** recuerdo de un individuo concreto con duración propia por especie y reparto al grupo (con `Signals.share`).
+10. **Rencor** (hecho, 0.37.0: `Grudge`): recuerdo de un individuo concreto con duración propia por especie y reparto al grupo.
 11. **Feromona "sangre"** (hecha, 0.32.0: `quickening:blood`, con `quickening:follow_scent`) para el olfato de los cazadores. También emboscada (`quickening:ambush`) y acecho (`quickening:stalk`).
 12. **Respeto de reglas del juego:** `mobGriefing` para todo lo que toca bloques, y Pacífico.
 

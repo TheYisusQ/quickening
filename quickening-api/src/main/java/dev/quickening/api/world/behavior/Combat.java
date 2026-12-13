@@ -322,6 +322,149 @@ public final class Combat {
     };
 
     /**
+     * La bola de fuego del ghast: suena el aviso y abre la boca a la mitad de la carga, y al final la
+     * escupe hacia la presa (la explosion de Minecraft, que respeta {@code mobGriefing}).
+     */
+    public static final Charge GHAST_FIREBALL = new Charge() {
+        @Override
+        public boolean canCharge(Mob mob) {
+            return mob instanceof net.minecraft.world.entity.monster.Ghast;
+        }
+
+        @Override
+        public void start(Mob mob, LivingEntity target) {
+        }
+
+        @Override
+        public void tick(Mob mob, LivingEntity target, int ticks) {
+            if (ticks == 10) {
+                if (!mob.isSilent()) mob.level().levelEvent(null, 1015, mob.blockPosition(), 0);
+                ((net.minecraft.world.entity.monster.Ghast) mob).setCharging(true);
+            }
+        }
+
+        @Override
+        public void cancel(Mob mob) {
+            ((net.minecraft.world.entity.monster.Ghast) mob).setCharging(false);
+        }
+
+        @Override
+        public void release(Mob mob, LivingEntity target) {
+            var ghast = (net.minecraft.world.entity.monster.Ghast) mob;
+            ghast.setCharging(false);
+            if (!(mob.level() instanceof ServerLevel level)) return;
+            net.minecraft.world.phys.Vec3 view = mob.getViewVector(1f);
+            net.minecraft.world.phys.Vec3 dir = new net.minecraft.world.phys.Vec3(target.getX() - (mob.getX() + view.x * 4),
+                    target.getY(0.5) - (0.5 + mob.getY(0.5)), target.getZ() - (mob.getZ() + view.z * 4));
+            if (!mob.isSilent()) level.levelEvent(null, 1016, mob.blockPosition(), 0);
+            var ball = new net.minecraft.world.entity.projectile.hurtingprojectile.LargeFireball(level, mob, dir.normalize(),
+                    ghast.getExplosionPower());
+            ball.setPos(mob.getX() + view.x * 4, mob.getY(0.5) + 0.5, ball.getZ() + view.z * 4);
+            level.addFreshEntity(ball);
+        }
+    };
+
+    /** Abre (100), entreabre (30) o cierra (0) el caparazon de un shulker. */
+    public static void shulkerPeek(net.minecraft.world.entity.monster.Shulker shulker, int amount) {
+        shulker.setRawPeekAmount(amount);
+    }
+
+    public static int shulkerPeekAmount(net.minecraft.world.entity.monster.Shulker shulker) {
+        return shulker.getRawPeekAmount();
+    }
+
+    /**
+     * La bala del shulker: abre el caparazon (es cuando se le puede herir), apunta y dispara una bala
+     * que persigue a la presa y la hace levitar (la de Minecraft). El caparazon queda abierto entre
+     * disparos; lo cierra quien termina la pelea ({@link #shulkerPeek}).
+     */
+    public static final Charge SHULKER_BULLET = new Charge() {
+        @Override
+        public boolean canCharge(Mob mob) {
+            return mob instanceof net.minecraft.world.entity.monster.Shulker
+                    && mob.level().getDifficulty() != Difficulty.PEACEFUL;
+        }
+
+        @Override
+        public void start(Mob mob, LivingEntity target) {
+            shulkerPeek((net.minecraft.world.entity.monster.Shulker) mob, 100);
+        }
+
+        @Override
+        public void tick(Mob mob, LivingEntity target, int ticks) {
+            mob.getLookControl().setLookAt(target, 180f, 180f);
+        }
+
+        @Override
+        public void cancel(Mob mob) {
+        }
+
+        @Override
+        public void release(Mob mob, LivingEntity target) {
+            var shulker = (net.minecraft.world.entity.monster.Shulker) mob;
+            mob.level().addFreshEntity(new net.minecraft.world.entity.projectile.ShulkerBullet(mob.level(), shulker, target,
+                    shulker.getAttachFace().getAxis()));
+            mob.playSound(net.minecraft.sounds.SoundEvents.SHULKER_SHOOT, 2f,
+                    (mob.getRandom().nextFloat() - mob.getRandom().nextFloat()) * 0.2f + 1f);
+        }
+    };
+
+    /**
+     * Una habilidad con carga guardando la distancia: entre carga y carga se queda a unos
+     * {@code preferred} bloques de la presa (se acerca si esta mucho mas lejos) y, si la presa se le
+     * acerca a menos de {@code tooClose}, se aparta. Tras soltar la habilidad sigue en guardia en vez de
+     * acabar. El guardian, el ghast.
+     *
+     * @param speed velocidad al acercarse (al apartarse, un 20 % mas)
+     */
+    public record Standoff(Charged attack, float tooClose, float preferred, double speed) implements ActionBehavior {
+        /** Que hacer entre cargas segun la distancia (sin efectos: se prueba aparte): -1 apartarse, 1 acercarse, 0 quedarse. */
+        public static int between(double distance, float tooClose, float preferred) {
+            if (distance < tooClose) return -1;
+            return distance > preferred + 6 ? 1 : 0;
+        }
+
+        @Override
+        public void start(Mob mob, EcoBrain brain) {
+            attack.start(mob, brain);
+        }
+
+        @Override
+        public Status tick(Mob mob, EcoBrain brain, long now, float seconds) {
+            LivingEntity target = pickTarget(mob, brain, now, attack.kind(), attack.preference(), LOST_SECONDS);
+            if (target == null) return Status.FAILURE;
+            if (Charged.isCharging(mob)) return keepGoing(attack.tick(mob, brain, now, seconds));
+            boolean resting = now < brain.actionTimer();
+            int move = between(mob.distanceTo(target), tooClose, preferred);
+            if (move == -1 || resting) {
+                markTarget(mob, target);
+                Movement.face(mob, target);
+                if (move == -1) {
+                    if (Movement.isDone(mob)) {
+                        net.minecraft.world.phys.Vec3 away = Movement.awayFrom(mob, 8, target.position());
+                        if (away != null) Movement.moveTo(mob, away.x, away.y, away.z, speed * 1.2);
+                    }
+                } else if (move == 1) {
+                    Movement.follow(mob, target, speed);
+                } else {
+                    Movement.stop(mob);
+                }
+                return Status.RUNNING;
+            }
+            return keepGoing(attack.tick(mob, brain, now, seconds));
+        }
+
+        private static Status keepGoing(Status s) {
+            return s == Status.SUCCESS ? Status.RUNNING : s;
+        }
+
+        @Override
+        public void stop(Mob mob, EcoBrain brain) {
+            attack.stop(mob, brain);
+        }
+    }
+
+    /**
      * Habilidad con carga: acercarse a la presa, prepararla al llegar a {@code triggerRange} (quieto y
      * mirandola), cancelarla si la presa se aleja mas de {@code cancelRange} o se pierde de vista, y
      * soltarla tras {@code chargeTicks}. Despues descansa {@code cooldownTicks}.
@@ -329,6 +472,11 @@ public final class Combat {
     public record Charged(double approachSpeed, float triggerRange, float cancelRange, int chargeTicks,
                           int cooldownTicks, Charge charge, Preference preference, EcoId kind) implements ActionBehavior {
         private static final Map<Mob, long[]> CHARGING = new WeakHashMap<>();
+
+        /** Si ahora mismo esta preparando la habilidad. */
+        public static boolean isCharging(Mob mob) {
+            return CHARGING.containsKey(mob);
+        }
 
         /** Pura: que hacer segun la distancia (sin efectos: se prueba aparte). */
         public static boolean shouldStart(double distance, boolean sees, float triggerRange) {

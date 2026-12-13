@@ -16,9 +16,10 @@ import java.util.concurrent.ConcurrentHashMap;
  * <p>Dos excepciones, para enemigos cuyo comportamiento de Minecraft se quiere conservar dentro del
  * sistema:
  * <ul>
- *   <li>{@link #delegate}: mientras una accion de Quickening lo pida, el cerebro de Minecraft vuelve a
- *       funcionar entero (el breeze pelea con sus saltos y disparos de siempre, contra quien Quickening
- *       ha elegido). Lo usa {@link dev.quickening.api.world.behavior.VanillaBrain}.</li>
+ *   <li>{@link #delegate}: mientras una accion de Quickening lo pida, la IA de Minecraft (su
+ *       cerebro o sus ordenes) vuelve a funcionar entera (el breeze pelea con sus saltos y disparos de
+ *       siempre, el blaze con sus rafagas, contra quien Quickening ha elegido). Lo usa
+ *       {@link dev.quickening.api.world.behavior.VanillaBrain}.</li>
  *   <li>{@link #keepSensors}: el cerebro de Minecraft sigue apagado pero sus sentidos siguen
  *       actualizando la memoria, porque el mob los usa para reglas propias (el creaking se queda
  *       quieto si un jugador le mira, y eso lo mira con los jugadores cercanos de su memoria).</li>

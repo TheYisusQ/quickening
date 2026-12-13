@@ -3,14 +3,14 @@
 Los enemigos de Minecraft en las tres dimensiones, y los gólems, con el motor Quickening API. Más listos y más peligrosos que en Minecraft.
 
 - **Mod ID:** `quickening_nightfall`
-- **Versión:** 0.36.0+26.3
+- **Versión:** 0.37.0+26.3
 - **Licencia:** GPL-3.0 (texto en `COPYING`), con un permiso adicional para combinarlo con Minecraft, NeoForge y otros mods (`LICENSE-EXCEPTION.txt`)
 - **Paquete Java:** `dev.quickening.nightfall`
 - **Necesita:** Quickening API de la misma versión. Funciona sin Quickening: Wildlife; si está, tiene que ser de esta versión o más nueva (antes de la 0.31.0 Wildlife controlaba el husk)
 
 ## Estado
 
-Controla el husk, el zombi, el ahogado, los esqueletos (esqueleto, stray, bogged y parched), el creeper, la araña, la araña de cueva, el enderman, la bruja, el slime, el cubo de magma, el phantom, el guardián, el breeze y el creaking. El guardián anciano no (irá a Quickening: Bosses). El resto de enemigos siguen con la IA de Minecraft hasta su etapa. Cada enemigo se puede devolver a la IA de Minecraft con su interruptor en la configuración de Quickening API (`hostiles`).
+Controla el husk, el zombi, el ahogado, los esqueletos (esqueleto, stray, bogged y parched), el creeper, la araña, la araña de cueva, el enderman, la bruja, el slime, el cubo de magma, el phantom, el guardián, el breeze, el creaking, el piglin zombificado, el zoglin, el ghast, el blaze, el esqueleto wither, el endermite y el shulker. El guardián anciano no (irá a Quickening: Bosses). El resto de enemigos siguen con la IA de Minecraft hasta su etapa. Cada enemigo se puede devolver a la IA de Minecraft con su interruptor en la configuración de Quickening API (`hostiles`).
 
 - **Zombi y husk:** cazan por ansia, oyen ruidos, les atraen las luces, gimen y avisan a la horda, rompen puertas en Difícil (con `mobGriefing`), prefieren aldeanos y los convierten. El zombi busca sombra cuando el sol le quemaría.
 - **Ahogado:** espera en el agua, sale a la orilla de noche y vuelve de día. Con tridente ataca de lejos. Oye a quien nada o rema encima.

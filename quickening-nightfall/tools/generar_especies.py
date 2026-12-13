@@ -462,6 +462,107 @@ species["creaking"] = {
         search(1.2, [C("despierto", awake)]),
     ]}
 
+# --- Etapa 7: Nether y End (hostiles.md, apartado 8). Hoglin y strider van a Wildlife, piglins a Folk. ---
+THREAT = "quickening:threat"
+
+# El piglin zombificado: neutral. Nadie es presa por relacion: solo quien le provoca, por el rencor de
+# grupo de la API (pegar a uno enfada a todos los de 32 bloques durante 40 s). Entonces caza como un
+# no muerto; despues vuelve a vagar en grupo.
+species["zombified_piglin"] = undead(
+    "minecraft:zombified_piglin", {"minecraft:zombified_piglin": KIN}, perception(16, 200, 12, 4),
+    [idle(0.3), wander(), lethargy(),
+     {"id": NF + "undead_hunt", "weight": 2.4, "inertia": 0.7, "considerations": [
+         C("alguien a quien odia", knows("prey")), C("no le ha perdido el rastro", NOT(lost(8))),
+         C("no muy lejos", prox("prey", 48), poly(0.3))]},
+     search(1.4)], senses=("noise",))
+species["zombified_piglin"]["need_rates"] = needs_only(craving=0.3)
+
+# El zoglin: un hoglin no muerto que ataca a todo lo que se mueve (menos creepers y otros zoglins) y lo
+# lanza por los aires (golpe de Minecraft). Sin miedo a nada.
+ZOGLIN_PREY = {**HUMANS, **ANIMALS, "minecraft:iron_golem": P, "minecraft:snow_golem": P, "minecraft:piglin": P,
+               "minecraft:piglin_brute": P, "minecraft:hoglin": P, "minecraft:strider": P, "minecraft:wolf": P,
+               "minecraft:fox": P, "minecraft:zombie": P, "minecraft:skeleton": P, "minecraft:spider": P,
+               "minecraft:zoglin": KIN}
+species["zoglin"] = undead("minecraft:zoglin", ZOGLIN_PREY, perception(16, 240, 12, 8),
+                           [idle(0.2), wander(), investigate(), explore(0.6), hunt("quickening:melee", w=2.0),
+                            search(1.3)], senses=("noise",))
+species["zoglin"]["locomotion"] = {"turn_rate": 240, "turn_rate_sprint": 160, "acceleration": 2.0,
+                                   "pivot_when_stopped": True, "strafe_speed": 0.5, "backward_speed": 0.4,
+                                   "backward_max_distance": 1, "separation": 0.6}
+species["zoglin"]["vision"] = {"night_vision": 0.75, "silhouette": "large_quadruped"}
+
+# El esqueleto wither: cuerpo a cuerpo con la espada (el golpe marchita, de Minecraft). No se quema.
+# Caza jugadores, piglins y gólems; teme a los lobos solo si va solo.
+WITHER_RELATIONS = {**SKELETON_RELATIONS, "minecraft:piglin": P, "minecraft:piglin_brute": P,
+                    "minecraft:wither_skeleton": KIN}
+species["wither_skeleton"] = undead("minecraft:wither_skeleton", WITHER_RELATIONS, perception(16, 200, 12, 4),
+                                    [wander(), lethargy(), investigate(), explore(0.6),
+                                     hunt("quickening:melee", w=2.0), search(1.4), avoid_bane(1.6, alone=True, rng=8)])
+
+# El ghast: flota despacio y escupe bolas de fuego desde lejos guardando la distancia.
+species["ghast"] = {
+    "entity": "minecraft:ghast", "social": "solitary", "perception": perception(64, 300, 32, 0, half=40),
+    "senses": ["noise"], "default_relations": False, "need_rates": needs_only(craving=0.5),
+    "relations": {"minecraft:player": P, "minecraft:ghast": KIN},
+    "vision": {"night_vision": 0.9, "silhouette": "flying"},
+    "actions": [
+        idle(0.2),
+        {"id": NF + "ghast_float", "weight": 0.4, "considerations": [C("activo", trait("activity"), lin(0.6, 0.4))]},
+        {"id": NF + "ghast_fireball", "weight": 2.2, "inertia": 0.7, "considerations": [
+            C("hay presa", knows("prey")), C("no le ha perdido el rastro", NOT(lost(5))),
+            C("a tiro", prox("prey", 64), poly(0.3))]},
+    ]}
+
+# El blaze: pelea como en Minecraft (rafagas de bolas de fuego, sube a la altura de la presa); fuera de la
+# pelea vaga cerca de su generador e investiga ruidos. Avisa a los suyos si le pegan (rencor de grupo).
+species["blaze"] = {
+    "entity": "minecraft:blaze", "social": "solitary", "perception": perception(48, 300, 16, 0),
+    "senses": ["noise"], "default_relations": False, "need_rates": needs_only(craving=0.6),
+    "relations": {"minecraft:player": P, "minecraft:blaze": KIN},
+    "vision": {"night_vision": 1.0, "silhouette": "humanoid"},
+    "actions": [
+        idle(0.25),
+        {"id": "quickening:wander", "weight": 0.35, "considerations": [C("activo", trait("activity"), lin(0.6, 0.4))]},
+        {"id": "quickening:investigate", "weight": 0.8, "inertia": 0.5, "considerations": [
+            C("ruido", stim("noise"), logi(12, 0.2)), C("no acaba de mirar", cooldown("quickening:investigate", 15))]},
+        {"id": NF + "blaze_fight", "weight": 2.4, "inertia": 0.8, "considerations": [
+            C("hay presa", knows("prey")), C("no le ha perdido el rastro", NOT(lost(5))),
+            C("cerca", prox("prey", 48), poly(0.4))]},
+        search(1.0),
+    ]}
+
+# El endermite: bicho pequeño y de vida corta (Minecraft lo hace desaparecer a los 2 minutos). Muerde al
+# jugador y huye de los endermen, que lo cazan.
+species["endermite"] = {
+    "entity": "minecraft:endermite", "social": "solitary", "perception": perception(12, 270, 8, 6),
+    "senses": ["noise"], "default_relations": False, "need_rates": needs_only(craving=0.8),
+    "relations": {"minecraft:player": P, "minecraft:enderman": THREAT, "minecraft:endermite": KIN},
+    "vision": {"night_vision": 0.8, "silhouette": "small"},
+    "actions": [
+        idle(0.2),
+        {"id": "quickening:wander", "weight": 0.4, "considerations": [C("activo", trait("activity"), lin(0.6, 0.4))]},
+        {"id": "quickening:melee", "weight": 2.0, "inertia": 0.6, "considerations": [
+            C("hay presa", knows("prey")), C("no le ha perdido el rastro", NOT(lost())),
+            C("cerca", prox("prey", 12), poly(0.5)), C("ansia", need("craving"), lin(0.5, 0.5))]},
+        flee_threat(3.0, 10),
+    ]}
+
+# El shulker: no se mueve (solo se teletransporta, como en Minecraft). Se asoma de vez en cuando; con
+# una presa a tiro abre el caparazon y dispara balas que hacen levitar; al acabar lo cierra.
+species["shulker"] = {
+    "entity": "minecraft:shulker", "social": "solitary", "perception": perception(20, 360, 8, 0),
+    "senses": ["noise"], "default_relations": False, "need_rates": needs_only(craving=0.5),
+    "relations": {"minecraft:player": P, "minecraft:shulker": KIN},
+    "vision": {"night_vision": 1.0, "silhouette": "block"},
+    "actions": [
+        idle(0.3),
+        {"id": NF + "shulker_peek", "weight": 0.35, "considerations": [
+            C("tranquilo", knows("prey"), "inverse"), C("no acaba de asomarse", cooldown(NF + "shulker_peek", 4))]},
+        {"id": NF + "shulker_fight", "weight": 2.4, "inertia": 0.8, "considerations": [
+            C("hay presa", knows("prey")), C("no le ha perdido el rastro", NOT(lost(3))),
+            C("a tiro", prox("prey", 20), poly(0.3))]},
+    ]}
+
 for name, obj in species.items():
     with open(d + name + '.json', 'w', encoding='utf-8', newline='\n') as f:
         json.dump(obj, f, ensure_ascii=False, indent=2)

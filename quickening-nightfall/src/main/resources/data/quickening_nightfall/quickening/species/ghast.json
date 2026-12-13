@@ -1,0 +1,105 @@
+{
+  "entity": "minecraft:ghast",
+  "social": "solitary",
+  "perception": {
+    "sight": 64,
+    "fov": 300,
+    "hearing": 32,
+    "smell": 0,
+    "memory": 12,
+    "memory_half_life": 40,
+    "threat_half_life": 8
+  },
+  "senses": [
+    "noise"
+  ],
+  "default_relations": false,
+  "need_rates": {
+    "quickening:hunger": 0,
+    "quickening:thirst": 0,
+    "quickening:social": 0,
+    "quickening:play": 0,
+    "quickening:fatigue": 0,
+    "quickening:sleep": 0,
+    "quickening:craving": 0.5
+  },
+  "relations": {
+    "minecraft:player": "quickening:prey",
+    "minecraft:ghast": "quickening:kin"
+  },
+  "vision": {
+    "night_vision": 0.9,
+    "silhouette": "flying"
+  },
+  "actions": [
+    {
+      "id": "quickening:idle",
+      "weight": 0.2,
+      "considerations": [
+        {
+          "name": "tranquilo",
+          "input": {
+            "type": "knows",
+            "kind": "quickening:prey"
+          },
+          "curve": "inverse"
+        }
+      ]
+    },
+    {
+      "id": "quickening_nightfall:ghast_float",
+      "weight": 0.4,
+      "considerations": [
+        {
+          "name": "activo",
+          "input": {
+            "type": "trait",
+            "trait": "activity"
+          },
+          "curve": {
+            "type": "linear",
+            "slope": 0.6,
+            "y_shift": 0.4
+          }
+        }
+      ]
+    },
+    {
+      "id": "quickening_nightfall:ghast_fireball",
+      "weight": 2.2,
+      "inertia": 0.7,
+      "considerations": [
+        {
+          "name": "hay presa",
+          "input": {
+            "type": "knows",
+            "kind": "quickening:prey"
+          }
+        },
+        {
+          "name": "no le ha perdido el rastro",
+          "input": {
+            "type": "not",
+            "input": {
+              "type": "lost",
+              "kind": "quickening:prey",
+              "seconds": 5
+            }
+          }
+        },
+        {
+          "name": "a tiro",
+          "input": {
+            "type": "proximity",
+            "kind": "quickening:prey",
+            "range": 64
+          },
+          "curve": {
+            "type": "polynomial",
+            "exponent": 0.3
+          }
+        }
+      ]
+    }
+  ]
+}

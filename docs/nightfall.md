@@ -4,7 +4,7 @@ Nightfall es el mod de los enemigos de las tres dimensiones, más los gólems y 
 
 ## Estado
 
-**0.36.0:** hechas la fase 1 y las etapas 2, 3, 4 y 6. Nightfall controla el husk (mudado desde Wildlife), el zombi, el ahogado, los cuatro esqueletos (esqueleto, stray, bogged y parched), el creeper, la araña, la araña de cueva, el enderman, la bruja, el slime, el cubo de magma, el phantom, el guardián, el breeze y el creaking. Cada enemigo tiene su interruptor en la configuración de la API. El aldeano zombi sigue con la IA de Minecraft hasta que lo coja Folk, y el guardián anciano hasta Quickening: Bosses. Lo siguiente es la etapa 7 (Nether y End; la 5 son los illagers, que van a Folk).
+**0.37.0:** hechas la fase 1 y las etapas 2, 3, 4, 6 y 7. Nightfall controla el husk (mudado desde Wildlife), el zombi, el ahogado, los cuatro esqueletos (esqueleto, stray, bogged y parched), el creeper, la araña, la araña de cueva, el enderman, la bruja, el slime, el cubo de magma, el phantom, el guardián, el breeze, el creaking, el piglin zombificado, el zoglin, el ghast, el blaze, el esqueleto wither, el endermite y el shulker. Cada enemigo tiene su interruptor en la configuración de la API. El aldeano zombi sigue con la IA de Minecraft hasta que lo coja Folk, y el guardián anciano hasta Quickening: Bosses. Lo siguiente es la etapa 8 (gólems, ghast feliz y allay; la 5 son los illagers, que van a Folk).
 
 Medido en la 0.31.0 (servidor de pruebas en mundo plano, de noche, 70 no muertos y 100 animales de Wildlife, todos pensando a ritmo completo como si hubiera un jugador al lado y con otro servidor y un cliente abiertos en el mismo PC): unos 9-11 ms por tick durante el primer minuto, cuando todos cazan a la vez, y 5,5-6 ms después. Con esos mismos enemigos con la IA de Minecraft, 5 ms (pero sin jugador se quedan quietos); el mundo vacío, 2 ms. El primer minuto queda por encima del objetivo: pendiente de optimizar (sobre todo el movimiento y las rutas de muchos mobs a la vez).
 
@@ -64,6 +64,20 @@ Subproyecto Gradle, `neoforge.mods.toml`, clase principal, licencia GPL-3.0 y en
 - **Rendimiento** (unos 290 mobs: los de las medidas de las etapas 3 y 4 más 6 guardianes, 4 calamares, 4 breezes y 4 creakings; sin otros servidores de Minecraft; abiertos en el PC: Discord, Opera, un editor de código y las apps de Claude): 3,6 a 4,4 ms por tick con Quickening, 3,1 a 3,6 ms con los tres nuevos en la IA de Minecraft y 2,2 a 2,4 ms con todos los enemigos en la IA de Minecraft.
 - **Pendiente:** el guardián no distingue un monumento ya saqueado; el breeze no huye malherido (en Minecraft tampoco).
 
+### Etapa 7: cómo quedó (0.37.0)
+- **Piezas en la API:** `Grudge` (rencor): cada mod lo activa por tipo con `Grudge.enable(tipo, Rule(ticks, shareRadius, reach))`. Pegar o lanzar un proyectil que le da provoca solo; otras provocaciones con `Grudge.provoke` (la mirada del enderman). Se guarda en el mob (`quickening:grudge_until` y `quickening:grudge_target`); mientras dura, cada segundo recuerda al culpable como presa si está a menos de `reach`; con `shareRadius` se lo cuenta a los de su tipo que no estén ya enfadados con él; a los `NeutralMob` de Minecraft también les pone su enfado. El rencor del enderman pasa a ser este. `Movement.FLOAT` (el control de vuelo del ghast; al parar se le da su propio sitio para que no siga empujando). `Combat.Standoff` (habilidad con carga guardando la distancia; el guardián lo usa ahora en vez de su código propio). `Combat.GHAST_FIREBALL`, `Combat.SHULKER_BULLET` y `Combat.shulkerPeek`. `VanillaBrain` también devuelve las órdenes de Minecraft (no solo el cerebro) y al terminar para las que quedaron a medias. La API abre con su `accesstransformer.cfg` `Mob.goalSelector`, `Mob.targetSelector` y el caparazón del shulker.
+- **Piglin zombificado:** sin presas por relación; caza solo a quien le provoca (rencor de 40 s, compartido a 32 bloques, sabe dónde está hasta 48). Usa `undead_hunt`.
+- **Zoglin:** casi todo es presa (humanos, animales, gólems, piglins, hoglins, strider, zorros, lobos y algunos no muertos); `quickening:melee` con el golpe de Minecraft que lanza.
+- **Esqueleto wither:** como los esqueletos pero cuerpo a cuerpo (`quickening:melee`), sin sombra, con piglins como presa.
+- **Ghast** (`behavior.Nether`): `ghast_float` (`Wander` de 16 bloques con `FLOAT`) y `ghast_fireball` (`Standoff` con `GHAST_FIREBALL`: 1 s de carga, 2 s de descanso, a unos 20 bloques, se aleja a menos de 10). Mira hacia donde va o a su objetivo, como su orden de Minecraft.
+- **Blaze:** `blaze_fight` es un `VanillaBrain`; rencor compartido a 16 bloques.
+- **Endermite:** `quickening:melee` y huye de los endermen (`flee`).
+- **Shulker:** `shulker_fight` (`Charged` con `SHULKER_BULLET`, 1 s apuntando y 2,5 s de descanso, a 20 bloques; cierra al terminar) y `shulker_peek` (se asoma 1–3 s); rencor compartido a 16 bloques.
+- El cubo de magma ya se hizo en la etapa 4. El hoglin y el strider son de Wildlife y los piglins de Folk.
+- **Probado en el servidor** (con un paquete de datos de prueba que hacía presa al aldeano para el ghast, el blaze y el shulker): al dañar un piglin zombificado por un aldeano, los tres de alrededor lo matan y el que estaba a 56 bloques no se entera; el zoglin se come vacas; el esqueleto wither ataca a un piglin y le pone el efecto de marchitar; el ghast se queda a 20–35 bloques y mata al aldeano a bolas de fuego; el blaze le quita vida con sus ráfagas y, sin presa, vuelve a vagar; el shulker abre el caparazón, dispara (el aldeano levita) y lo cierra al acabar; el endermite huye del enderman. Con jugadores no se ha probado (no hay jugador en el servidor de pruebas).
+- **Rendimiento** (unos 310–330 mobs: los de las medidas de las etapas 3, 4 y 6 más 8 piglins zombificados, 3 zoglins, 3 ghasts, 4 blazes, 4 esqueletos wither, 4 endermites y 4 shulkers; sin otros servidores ni clientes de Minecraft; abiertos en el PC: Discord y Opera): 5,6 a 7,3 ms por tick con Quickening el primer minuto (con peleas y explosiones de ghast) y 4,1 a 4,6 ms una vez calmado; 4,7 a 6,9 ms con los siete nuevos en la IA de Minecraft, y 4,1 a 4,2 ms con todos los enemigos en la IA de Minecraft. Por debajo del objetivo de 6 ms salvo en el primer minuto de peleas, que también pasa con la IA de Minecraft.
+- **Pendiente:** el piglin zombificado no se enfada con quien mata a un piglin cercano (en Minecraft tampoco, salvo el golpe); el ghast sigue a la presa a su altura cuando la pierde de vista (podría quedarse más alto).
+
 ### Fase 2 en adelante: el resto, por etapas
 Siguen las etapas de hostiles.md (apartado 8), solo con los mobs cuyo reparto está cerrado:
 
@@ -74,7 +88,7 @@ Siguen las etapas de hostiles.md (apartado 8), solo con los mobs cuyo reparto es
 | 4 (hecha, 0.34.0) | Enderman, bruja, slime, cubo de magma, phantom | teletransportarse, saltar, volar, `charged_ability` (pociones), colección de bloques |
 | 5 | (Los illagers pasan a Quickening: Folk; ver folk.md) | |
 | 6 (hecha, 0.36.0) | Guardián, breeze, creaking | nadar, cerebro de Minecraft dentro del sistema (breeze), sentidos de Minecraft (creaking), necesidades solo para quien las declara |
-| 7 | Nether y End: piglin zombificado, zoglin, ghast, blaze, esqueleto wither, endermite, shulker | volar, rencor de grupo |
+| 7 (hecha, 0.37.0) | Nether y End: piglin zombificado, zoglin, ghast, blaze, esqueleto wither, endermite, shulker | flotar (`FLOAT`), rencor de grupo (`Grudge`), distancia (`Standoff`) |
 | 8 (nueva) | Gólems de hierro, de nieve y de cobre; ghast feliz; allay | protección de una zona o de alguien, volar (ghast feliz, allay) |
 
 Monturas de no muertos (caballo zombi, caballo esqueleto, camello husk, nautilo zombi) van con su jinete en la etapa que le toque.

@@ -1,5 +1,26 @@
 # Cambios de Quickening (antes Ecotone)
 
+## 0.37.0 (12 de diciembre de 2026)
+
+Hacen falta los tres .jar de esta versión y GeckoLib 5.5.7 o superior. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.
+
+**Quickening: Nightfall** (etapa 7: Nether y End)
+- Piglin zombificado: neutral. Si le pegas, se enfadan contigo todos los de alrededor (32 bloques) durante 40 segundos y te persiguen aunque te escondas; luego vuelven a vagar.
+- Zoglin: ataca a todo lo que se mueve (menos a otros zoglins y a los creepers) y lo lanza por los aires. No teme a nada.
+- Ghast: flota despacio y, cuando ve a un jugador a tiro (64 bloques), escupe bolas de fuego (aviso y boca abierta, como siempre). Entre disparos guarda la distancia y se aleja si te le acercas mucho.
+- Blaze: pelea como en Minecraft (ráfagas de tres bolas de fuego, sube a tu altura), pero decide cuándo, contra quién y cuándo buscarte. Si le pegas, avisa a los blazes cercanos.
+- Esqueleto wither: cuerpo a cuerpo con su espada que marchita. Caza jugadores, piglins y gólems; no se quema con el sol y teme a los lobos solo si va solo.
+- Endermite: muerde a los jugadores y huye de los endermen, que lo cazan.
+- Shulker: se asoma de vez en cuando; con un jugador a tiro abre el caparazón y dispara balas que hacen levitar, y lo cierra al acabar. Si le pegas, avisa a los shulkers cercanos. Teletransportarse herido sigue siendo de Minecraft.
+- Enderman: su rencor pasa a ser el de la API (igual que antes).
+
+**Quickening API**
+- Rencor (`Grudge`): recordar a quien le provoca durante un tiempo propio de cada especie y, si la especie lo pide, contárselo a los suyos de alrededor. Pegar o lanzar un proyectil cuenta solo; otros mods pueden añadir provocaciones.
+- Flotar como el ghast (`Movement.FLOAT`).
+- Habilidad con carga guardando la distancia (`Combat.Standoff`): el guardián y el ghast.
+- Bolas de fuego del ghast y balas del shulker como habilidades con carga (`Combat.GHAST_FIREBALL`, `Combat.SHULKER_BULLET`).
+- `VanillaBrain` también sirve para mobs con órdenes de Minecraft (el blaze), no solo con cerebro.
+
 ## 0.36.0 (12 de diciembre de 2026)
 
 Hacen falta los tres .jar de esta versión y GeckoLib 5.5.7 o superior. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.

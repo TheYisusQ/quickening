@@ -7,6 +7,7 @@ import dev.quickening.nightfall.behavior.Creepers;
 import dev.quickening.nightfall.behavior.Cubes;
 import dev.quickening.nightfall.behavior.Endermen;
 import dev.quickening.nightfall.behavior.Guardians;
+import dev.quickening.nightfall.behavior.Nether;
 import dev.quickening.nightfall.behavior.Phantoms;
 import dev.quickening.nightfall.behavior.Skeletons;
 import dev.quickening.nightfall.behavior.Spiders;
@@ -46,8 +47,6 @@ public final class QuickeningNightfallMod {
         NeoForge.EVENT_BUS.addListener(Spiders::onLevelTick);
         Endermen.registerAll();
         NeoForge.EVENT_BUS.addListener(Endermen::onTick);
-        NeoForge.EVENT_BUS.addListener(Endermen::onDamage);
-        NeoForge.EVENT_BUS.addListener(Endermen::onProjectile);
         Witches.registerAll();
         NeoForge.EVENT_BUS.addListener(Witches::onTick);
         Cubes.registerAll();
@@ -60,6 +59,8 @@ public final class QuickeningNightfallMod {
         Breezes.registerAll();
         Creakings.registerAll();
         NeoForge.EVENT_BUS.addListener(Creakings::onTick);
+        Nether.registerAll();
+        NeoForge.EVENT_BUS.addListener(Nether::onTick);
         LOGGER.info("Quickening: Nightfall loaded");
     }
 }

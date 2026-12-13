@@ -10,12 +10,14 @@ import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 
 /**
- * Pelear como en Minecraft, contra quien elige Quickening. Mientras dura la accion, el cerebro de
- * Minecraft del mob vuelve a funcionar ({@link QuickeningControl#delegate}) con el objetivo que le pone
- * Quickening; al acabar, Quickening recupera el control y se borra el objetivo.
+ * Pelear como en Minecraft, contra quien elige Quickening. Mientras dura la accion, la IA de Minecraft
+ * del mob (su cerebro o sus ordenes) vuelve a funcionar ({@link QuickeningControl#delegate}) con el
+ * objetivo que le pone Quickening; al acabar, Quickening recupera el control, se paran sus ordenes y
+ * se borra el objetivo.
  *
  * <p>Para enemigos cuyo combate de Minecraft ya es bueno y muy suyo (el breeze: saltos largos,
- * disparos de viento, deslizarse). Quickening decide cuando pelea, contra quien, cuando huye o busca.
+ * disparos de viento, deslizarse; el blaze: rafagas de tres bolas de fuego y su vuelo a la altura del
+ * objetivo). Quickening decide cuando pelea, contra quien, cuando huye o busca.
  *
  * @param kind       a quien ataca
  * @param preference a quien prefiere
@@ -48,6 +50,13 @@ public record VanillaBrain(EcoId kind, Combat.Preference preference) implements 
             if (memories.checkMemory(type, MemoryStatus.REGISTERED)) memories.eraseMemory(type);
         }
         if (mob.getPose() != Pose.STANDING && mob.getPose() != Pose.DYING) mob.setPose(Pose.STANDING);
+        // Las ordenes que quedaron a medias se paran (el blaze deja de estar "cargado").
+        mob.goalSelector.getAvailableGoals().forEach(g -> {
+            if (g.isRunning()) g.stop();
+        });
+        mob.targetSelector.getAvailableGoals().forEach(g -> {
+            if (g.isRunning()) g.stop();
+        });
         Combat.clearTarget(mob);
         mob.getNavigation().stop();
     }

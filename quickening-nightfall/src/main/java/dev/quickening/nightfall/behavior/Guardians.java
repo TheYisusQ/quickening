@@ -7,7 +7,6 @@ import dev.quickening.api.world.QuickeningWorld;
 import dev.quickening.api.world.behavior.ActionBehavior;
 import dev.quickening.api.world.behavior.Behaviors;
 import dev.quickening.api.world.behavior.Combat;
-import dev.quickening.api.world.behavior.Movement;
 import dev.quickening.nightfall.QuickeningNightfallMod;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -16,7 +15,6 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.ElderGuardian;
 import net.minecraft.world.entity.monster.Guardian;
 import net.minecraft.world.level.levelgen.structure.BuiltinStructures;
-import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
 /**
@@ -38,8 +36,8 @@ public final class Guardians {
     static final int TERRITORY = 16, MONUMENT_TERRITORY = 32;
 
     public static void registerAll() {
-        Behaviors.register(BEAM, new Territorial(new Combat.Charged(1.0, 14f, 18f, 80, 40, Combat.GUARDIAN_BEAM,
-                Combat.Preference.NONE, StimulusKinds.PREY), 4f, 8f));
+        Behaviors.register(BEAM, new Territorial(new Combat.Standoff(new Combat.Charged(1.0, 14f, 18f, 80, 40,
+                Combat.GUARDIAN_BEAM, Combat.Preference.NONE, StimulusKinds.PREY), 4f, 8f, 1.0)));
         Behaviors.register(GO_HOME, new Homes.GoHome(6));
     }
 
@@ -60,55 +58,26 @@ public final class Guardians {
         Homes.update(guardian, territory(guardian));
     }
 
-    /**
-     * El rayo, pero solo contra quien esta en su territorio y guardando la distancia entre rayos.
-     *
-     * @param tooClose  mas cerca que esto, se aparta
-     * @param preferred entre rayos se queda a esta distancia
-     */
-    record Territorial(Combat.Charged beam, float tooClose, float preferred) implements ActionBehavior {
+    /** El rayo guardando la distancia ({@link Combat.Standoff}), pero solo contra quien esta en su territorio. */
+    record Territorial(Combat.Standoff inner) implements ActionBehavior {
         @Override
         public void start(Mob mob, EcoBrain brain) {
-            beam.start(mob, brain);
+            inner.start(mob, brain);
         }
 
         @Override
         public Status tick(Mob mob, EcoBrain brain, long now, float seconds) {
-            if (!(mob instanceof Guardian guardian)) return Status.FAILURE;
+            if (!(mob instanceof Guardian)) return Status.FAILURE;
             LivingEntity target = Combat.pickTarget(mob, brain, now, StimulusKinds.PREY, Combat.Preference.NONE, Combat.LOST_SECONDS);
             if (target == null) return Status.FAILURE;
             BlockPos home = Homes.home(mob);
             if (!Territory.inTerritory(Math.sqrt(target.blockPosition().distSqr(home)), territory(mob))) return Status.FAILURE;
-            if (guardian.hasActiveAttackTarget()) return keepGoing(beam.tick(mob, brain, now, seconds));
-            double dist = mob.distanceTo(target);
-            if (dist < tooClose) {
-                Combat.markTarget(mob, target);
-                Movement.face(mob, target);
-                if (Movement.isDone(mob)) {
-                    Vec3 away = Movement.awayFrom(mob, 8, target.position());
-                    if (away != null) Movement.moveTo(mob, away.x, away.y, away.z, 1.2);
-                }
-                return Status.RUNNING;
-            }
-            if (now < brain.actionTimer()) {
-                // Descansa entre rayos sin echarse encima.
-                Combat.markTarget(mob, target);
-                Movement.face(mob, target);
-                if (dist > preferred + 6) Movement.follow(mob, target, 1.0);
-                else Movement.stop(mob);
-                return Status.RUNNING;
-            }
-            return keepGoing(beam.tick(mob, brain, now, seconds));
-        }
-
-        /** Tras soltar un rayo sigue en guardia (descansa guardando la distancia) en vez de acabar. */
-        private static Status keepGoing(Status s) {
-            return s == Status.SUCCESS ? Status.RUNNING : s;
+            return inner.tick(mob, brain, now, seconds);
         }
 
         @Override
         public void stop(Mob mob, EcoBrain brain) {
-            beam.stop(mob, brain);
+            inner.stop(mob, brain);
         }
     }
 }

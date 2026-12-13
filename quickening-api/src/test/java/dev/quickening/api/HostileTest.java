@@ -148,4 +148,22 @@ class HostileTest {
         collector.tick(60f);
         assertTrue(collector.get(dev.quickening.api.need.Needs.COLLECTION) > 0.1f, "el enderman si");
     }
+
+    @Test
+    void grudgeLastsAndSpreadsOnlyNearby() {
+        assertTrue(dev.quickening.api.world.Grudge.active(1000, 999));
+        assertFalse(dev.quickening.api.world.Grudge.active(1000, 1001), "caducado");
+        assertFalse(dev.quickening.api.world.Grudge.active(0, 5), "sin rencor");
+        assertTrue(dev.quickening.api.world.Grudge.sharesWith(20, 32, false));
+        assertFalse(dev.quickening.api.world.Grudge.sharesWith(40, 32, false), "demasiado lejos");
+        assertFalse(dev.quickening.api.world.Grudge.sharesWith(5, 32, true), "ya enfadado");
+        assertFalse(dev.quickening.api.world.Grudge.sharesWith(5, 0, false), "especie que no comparte");
+    }
+
+    @Test
+    void standoffKeepsItsDistance() {
+        assertEquals(-1, dev.quickening.api.world.behavior.Combat.Standoff.between(5, 10, 20), "se aparta");
+        assertEquals(0, dev.quickening.api.world.behavior.Combat.Standoff.between(22, 10, 20), "se queda");
+        assertEquals(1, dev.quickening.api.world.behavior.Combat.Standoff.between(40, 10, 20), "se acerca");
+    }
 }

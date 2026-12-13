@@ -191,9 +191,41 @@ public final class Movement {
         phantom.anchorPoint = anchor;
     }
 
+    /**
+     * Flotar del ghast: su propio control de Minecraft empuja hacia el punto deseado (a tirones, como
+     * siempre) si no hay nada en medio; el motor solo le cambia el punto. Sirve para cualquier mob con el
+     * control de vuelo del ghast.
+     */
+    public static final Steer FLOAT = new Steer() {
+        @Override
+        public boolean handles(Mob mob) {
+            return mob.getMoveControl() instanceof net.minecraft.world.entity.monster.Ghast.GhastMoveControl<?>;
+        }
+
+        @Override
+        public boolean tick(Mob mob, Vec3 target, double speed) {
+            if (mob.position().distanceToSqr(target) < arriveDistanceSqr(mob)) return true;
+            mob.getMoveControl().setWantedPosition(target.x, target.y, target.z, speed);
+            return false;
+        }
+
+        @Override
+        public void stop(Mob mob) {
+            // Su control seguiria empujando hacia el ultimo punto: se le da el sitio donde esta.
+            mob.getMoveControl().setWantedPosition(mob.getX(), mob.getY(), mob.getZ(), 0);
+        }
+
+        @Override
+        public double arriveDistanceSqr(Mob mob) {
+            double r = Math.max(2.0, mob.getBbWidth());
+            return r * r;
+        }
+    };
+
     static {
         STEERS.add(HOP);
         STEERS.add(GLIDE);
+        STEERS.add(FLOAT);
     }
 
     /** Un tick de los movimientos propios. Lo llama el motor cada tick (ver {@code Reflexes}). */
@@ -311,7 +343,7 @@ public final class Movement {
     public static Kind kindOf(Mob mob) {
         if (mob instanceof Squid || mob.getNavigation() instanceof WaterBoundPathNavigation) return Kind.SWIM;
         if (mob instanceof Bat || mob instanceof net.minecraft.world.entity.monster.Phantom
-                || mob.getNavigation() instanceof FlyingPathNavigation) return Kind.FLY;
+                || mob.getNavigation() instanceof FlyingPathNavigation || FLOAT.handles(mob)) return Kind.FLY;
         return Kind.LAND;
     }
 
