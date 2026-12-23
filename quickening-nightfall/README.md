@@ -8,9 +8,9 @@ Los enemigos de Minecraft en las tres dimensiones, y los gólems, con el motor Q
 - **Paquete Java:** `dev.quickening.nightfall`
 - **Necesita:** Quickening API de la misma versión. Funciona sin Quickening: Wildlife; si está, tiene que ser de esta versión o más nueva (antes de la 0.31.0 Wildlife controlaba el husk)
 
-## Estado
+## Qué controla
 
-Controla el husk, el zombi, el ahogado, los esqueletos (esqueleto, stray, bogged y parched), el creeper, la araña, la araña de cueva, el enderman, la bruja, el slime, el cubo de magma, el phantom, el guardián, el breeze, el creaking, el piglin zombificado, el zoglin, el ghast, el blaze, el esqueleto wither, el endermite y el shulker, y además los gólems de hierro, de nieve y de cobre, el ghast feliz y el allay. El guardián anciano no (irá a Quickening: Bosses). El resto de enemigos siguen con la IA de Minecraft hasta su etapa. Cada enemigo se puede devolver a la IA de Minecraft con su interruptor en la configuración de Quickening API (`hostiles`).
+Controla el husk, el zombi, el ahogado, los esqueletos (esqueleto, stray, bogged y parched), el creeper, la araña, la araña de cueva, el enderman, la bruja, el slime, el cubo de magma, el phantom, el guardián, el breeze, el creaking, el piglin zombificado, el zoglin, el ghast, el blaze, el esqueleto wither, el endermite y el shulker, y además los gólems de hierro, de nieve y de cobre, el ghast feliz y el allay. El resto de enemigos, como el guardián anciano, siguen con la IA de Minecraft. Cada enemigo se puede devolver a la IA de Minecraft con su interruptor en la configuración de Quickening API (`hostiles`).
 
 - **Zombi y husk:** cazan por ansia, oyen ruidos, les atraen las luces, gimen y avisan a la horda, rompen puertas en Difícil (con `mobGriefing`), prefieren aldeanos y los convierten. El zombi busca sombra cuando el sol le quemaría.
 - **Ahogado:** espera en el agua, sale a la orilla de noche y vuelve de día. Con tridente ataca de lejos. Oye a quien nada o rema encima.
@@ -23,14 +23,14 @@ Controla el husk, el zombi, el ahogado, los esqueletos (esqueleto, stray, bogged
 - **Phantom:** vueltas por encima de la presa y picados en grupo; con un gato cerca no baja.
 - **Todos:** si pierden de vista a la presa, la buscan donde la notaron por última vez.
 
-El plan está en [`../docs/nightfall.md`](../docs/nightfall.md) y el diseño completo en [`../docs/hostiles.md`](../docs/hostiles.md). Qué mobs lleva: [`../docs/alcance.md`](../docs/alcance.md).
+## Archivos
 
 - Especies en JSON: `src/main/resources/data/quickening_nightfall/quickening/species/` (se generan con `tools/generar_especies.py`).
 - Comportamientos propios: `src/main/java/dev/quickening/nightfall/behavior/`.
 
 ## Probar
 
-Desde la carpeta `Quickening`:
+Desde la raíz del repositorio:
 
 ```
 gradlew :quickening-nightfall:runClient

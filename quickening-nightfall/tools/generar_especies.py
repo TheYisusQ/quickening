@@ -4,7 +4,7 @@ Uso: python generar_especies.py <carpeta species>
 (la carpeta es src/main/resources/data/quickening_nightfall/quickening/species)
 
 Los enemigos usan el mismo cerebro que los animales: percepcion, necesidades (el ansia de los no
-muertos), decision por utilidad y acciones. Diseno en docs/hostiles.md.
+muertos), decision por utilidad y acciones.
 """
 import copy, json, sys
 
@@ -36,7 +36,7 @@ lin = lambda sl, y: {"type": "linear", "slope": sl, "y_shift": y}
 P, BANE, KIN = "quickening:prey", NF + "bane", "quickening:kin"
 
 # --- Relaciones ---
-# Hostiles.md 5 bis (C): para un no muerto todos los humanos son presa y elige al mas facil y cercano.
+# Para un no muerto todos los humanos son presa y elige al mas facil y cercano.
 HUMANS = {"minecraft:player": P, "minecraft:villager": P, "minecraft:wandering_trader": P,
           "minecraft:witch": P, "#minecraft:illager": P}
 # Animales de granja y de campo (los mismos que ya cazaba el husk).
@@ -55,7 +55,7 @@ def perception(sight, fov, hearing, smell, memory=12, half=30, threat=8):
             "memory_half_life": half, "threat_half_life": threat}
 
 
-# Humanoides: giran rapido, andan de lado al 70 % y de espaldas al 50 % (vision-y-giros.md).
+# Humanoides: giran rapido, andan de lado al 70 % y de espaldas al 50 %.
 HUMANOID = {"turn_rate": 360, "turn_rate_sprint": 200, "acceleration": 2.5, "pivot_when_stopped": False,
             "strafe_speed": 0.7, "backward_speed": 0.5, "backward_max_distance": 0, "separation": 0.4}
 # Los no muertos ven regular de noche y lo compensan con el olfato.
@@ -100,7 +100,7 @@ def groan():
 def hunt(action=NF + "undead_hunt", w=1.8, extra=None):
     cs = [C("hay presa", knows("prey")), C("no le ha perdido el rastro", NOT(lost())),
           C("cerca", prox("prey", 40), poly(0.5)), C("ansia", need("craving"), lin(0.5, 0.5)),
-          # Las crias son impulsivas: van a por todo (hostiles.md, etapa 2).
+          # Las crias son impulsivas: van a por todo.
           C("impulsivo", any_of(world("is_baby"), trait("aggression")), lin(0.6, 0.4))]
     if extra:
         cs.extend(extra)
@@ -176,7 +176,7 @@ species["drowned"] = undead("minecraft:drowned", drowned_relations, perception(1
 species["drowned"]["locomotion"]["strafe_speed"] = 0.6
 
 
-# Esqueletos: combate a distancia de verdad (hostiles.md, etapa 2). Tambien tienen ansia (no muertos),
+# Esqueletos: combate a distancia de verdad. Tambien tienen ansia (no muertos),
 # se queman y buscan sombra (menos el parched) y huyen de los lobos. Sin arco, cuerpo a cuerpo.
 def skeleton(entity, burns=True):
     ranged_extra = [C("con arco", world("holding_ranged"))]
@@ -204,7 +204,7 @@ species["bogged"] = skeleton("minecraft:bogged")
 species["parched"] = skeleton("minecraft:parched", burns=False)
 
 
-# --- Etapa 3: creeper y arañas (hostiles.md, apartado 8) ---
+# --- Etapa 3: creeper y arañas ---
 # Seres vivos: tienen instinto de supervivencia (se retiran malheridos) y no se queman.
 night = {"type": "night"}
 dark = any_of(night, NOT(world("light_level")))
@@ -266,7 +266,7 @@ def spider(entity, hunt_action, sight, smell, extra_relations=None):
     return {
         "entity": entity, "social": "solitary", "perception": perception(sight, 270, 12, smell),
         "senses": ["noise", "light"], "default_relations": False, "need_rates": needs, "relations": rel,
-        # Las arañas se mueven en cualquier direccion (decisiones.md, 4 de diciembre).
+        # Las arañas se mueven en cualquier direccion.
         "locomotion": {"turn_rate": 540, "turn_rate_sprint": 360, "acceleration": 3.0, "pivot_when_stopped": False,
                        "strafe_speed": 1.0, "backward_speed": 0.9, "backward_max_distance": 0, "separation": 0.3},
         "vision": {"night_vision": 0.9, "silhouette": "spider"},
@@ -300,13 +300,13 @@ def spider(entity, hunt_action, sight, smell, extra_relations=None):
         ]}
 
 
-# La araña: depredadora con hambre real (hostiles.md, etapa 3). Teje, acecha desde arriba, salta.
+# La araña: depredadora con hambre real. Teje, acecha desde arriba, salta.
 species["spider"] = spider("minecraft:spider", NF + "spider_hunt", 16, 10)
 # La araña de cueva: igual, mas pequeña; envenena y se aparta tras cada mordisco.
 species["cave_spider"] = spider("minecraft:cave_spider", NF + "cave_spider_hunt", 12, 8)
 
 
-# --- Etapa 4: enderman, bruja, slime, cubo de magma y phantom (hostiles.md, apartado 8) ---
+# --- Etapa 4: enderman, bruja, slime, cubo de magma y phantom ---
 def needs_only(**rates):
     base = {"quickening:hunger": 0, "quickening:thirst": 0, "quickening:social": 0, "quickening:play": 0,
             "quickening:fatigue": 0, "quickening:sleep": 0, "quickening:craving": 0}
@@ -405,7 +405,7 @@ species["phantom"] = {
         flee_threat(3.0, 24),
     ]}
 
-# --- Etapa 6: guardian, breeze y creaking (hostiles.md, apartado 8). El anciano va a Bosses. ---
+# --- Etapa 6: guardian, breeze y creaking. ---
 far_home = {"type": "data", "key": NF + "far_from_home"}
 
 # El guardian: territorial. Ataca con el rayo (habilidad con carga) a quien entra en su territorio y
@@ -462,7 +462,7 @@ species["creaking"] = {
         search(1.2, [C("despierto", awake)]),
     ]}
 
-# --- Etapa 7: Nether y End (hostiles.md, apartado 8). Hoglin y strider van a Wildlife, piglins a Folk. ---
+# --- Etapa 7: Nether y End. ---
 THREAT = "quickening:threat"
 
 # El piglin zombificado: neutral. Nadie es presa por relacion: solo quien le provoca, por el rencor de
@@ -563,7 +563,7 @@ species["shulker"] = {
             C("a tiro", prox("prey", 20), poly(0.3))]},
     ]}
 
-# --- Etapa 8: golems, ghast feliz y allay (alcance.md). Protegen con Guard de la API (behavior.Golems);
+# --- Etapa 8: golems, ghast feliz y allay. Protegen con Guard de la API (behavior.Golems);
 # lo que Minecraft hace con el jugador (montar el ghast feliz, el allay llevando objetos, el golem de cobre
 # ordenando cofres) se deja a Minecraft con VanillaRoutine. ---
 data = lambda k: {"type": "data", "key": k}

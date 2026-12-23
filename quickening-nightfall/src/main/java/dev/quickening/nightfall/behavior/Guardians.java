@@ -18,7 +18,7 @@ import net.minecraft.world.level.levelgen.structure.BuiltinStructures;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
 /**
- * El guardian (no el anciano, que va a Quickening: Bosses): territorial. Su territorio es donde
+ * El guardian (no el anciano): territorial. Su territorio es donde
  * aparecio, mas grande si es dentro de un monumento. Ataca a quien entra con el rayo de Minecraft como
  * habilidad con carga (se ve cargarse 4 segundos; si la presa se esconde o se aleja, se cancela), y entre
  * rayo y rayo guarda la distancia: si te acercas a menos de 4 bloques se aparta. No persigue fuera de

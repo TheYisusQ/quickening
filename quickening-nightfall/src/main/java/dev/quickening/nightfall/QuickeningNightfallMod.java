@@ -26,7 +26,7 @@ import org.slf4j.Logger;
  * Quickening: Nightfall. Los enemigos de las tres dimensiones y los golems, con el motor Quickening API.
  *
  * <p>Las especies estan en data/quickening_nightfall/quickening/species/ y los comportamientos propios
- * en el paquete {@code dev.quickening.nightfall.behavior}. El plan esta en docs/nightfall.md.
+ * en el paquete {@code dev.quickening.nightfall.behavior}.
  * No necesita Quickening: Wildlife: lo que relaciona a enemigos y animales va en los JSON con ids y
  * etiquetas de entidad.
  */

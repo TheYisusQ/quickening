@@ -4,7 +4,24 @@
 
 Quickening reemplaza la IA de las criaturas de Minecraft para que se comporten como animales de verdad. Van en manada o solas, forman cadenas alimenticias, se defienden y, en general, buscan "sobrevivir". Comen, beben, descansan, duermen, juegan y luchan.
 
-Estado: beta (0.29.x). Quickening: Wildlife controla 41 especies de animales del Overworld y el Nether con un único sistema, cada una con un instinto de peligro acorde a su entorno: comen, beben, duermen, van en grupo, cazan y huyen.
+Está en beta, para Minecraft 26.3 con NeoForge. Los cambios de cada versión están en [`CHANGELOG.md`](CHANGELOG.md).
+
+## Los mods
+
+| Carpeta | Mod | Qué hace | Licencia |
+| --- | --- | --- | --- |
+| [`quickening-api/`](quickening-api/) | Quickening API | El motor: percepción, necesidades, decisión, memoria, movimiento y formato de datapack. Por sí solo no cambia el juego | LGPL-3.0 |
+| [`quickening-wildlife/`](quickening-wildlife/) | Quickening: Wildlife | Los animales del Overworld y el Nether | GPL-3.0 |
+| [`quickening-nightfall/`](quickening-nightfall/) | Quickening: Nightfall | Los enemigos de las tres dimensiones, los gólems, el ghast feliz y el allay | GPL-3.0 |
+
+Wildlife y Nightfall necesitan Quickening API de su misma versión, y Wildlife también GeckoLib. Se pueden usar juntos o por separado.
+
+## Para modders
+
+- **Con un datapack:** cada especie es un archivo JSON. Puedes cambiar las que ya existen o añadir criaturas de otros mods sin escribir código.
+- **Con Java:** puedes registrar comportamientos, necesidades y feromonas propios desde tu mod.
+
+Empieza por el [README de Quickening API](quickening-api/README.md). Los campos de movimiento, rutas y vista están en [`docs/json-movimiento-vision.md`](docs/json-movimiento-vision.md).
 
 ## Compilar
 
@@ -22,21 +39,7 @@ Si un antivirus intercepta las conexiones HTTPS en Windows, Java no se fía de s
 org.gradle.jvmargs=-Xmx2G -Djavax.net.ssl.trustStoreType=Windows-ROOT
 ```
 
-## Mods del proyecto
-
-| Carpeta | Mod | Qué hace | Licencia prevista |
-| --- | --- | --- | --- |
-| `quickening-api/` | Quickening API | El motor: percepción, necesidades, decisión, memoria, formato de datapack y API para otros mods | LGPL-3.0 |
-| `quickening-wildlife/` | Quickening: Wildlife | Aplica el motor a las criaturas de Minecraft | GPL-3.0 |
-| `quickening-nightfall/` | Quickening: Nightfall | Los enemigos de las tres dimensiones y los gólems (de momento, solo la base; plan en `docs/nightfall.md`) | GPL-3.0 |
-
-Las criaturas de otros mods tendrán compatibilidad opcional, mediante datapacks o addons. La idea es que la comunidad pueda crear sus propios addons y, con el tiempo, incluir soporte nativo para los mods más grandes.
-
-## Otras carpetas
-
-- `docs/`: diseño y planes.
-- `arte/`: modelos y texturas.
-- `docs/curseforge/cambios/`: registro de cambios de cada versión publicada.
+Los `.jar` quedan en la carpeta `build/libs/` de cada mod.
 
 ## Enlaces
 

@@ -7,10 +7,6 @@ El motor de IA de Quickening. Por sí solo no cambia el juego: lo usan otros mod
 - **Licencia:** LGPL-3.0 (textos en `COPYING` y `COPYING.LESSER`)
 - **Paquete Java:** `dev.quickening.api`
 
-## Estado
-
-Núcleo del motor terminado y probado (18 pruebas) y conectado al juego: cada criatura de una especie registrada tiene su cerebro guardado en el mundo, percibe lo que la rodea, decide y actúa. Probado en servidor con la oveja de Quickening: Wildlife.
-
 ## Cómo está organizado
 
 El núcleo es Java puro, sin nada de Minecraft. Así se prueba con pruebas normales y, si alguna parte resulta lenta, se puede pasar a Rust sin tocar el resto.
@@ -40,25 +36,50 @@ La conexión con Minecraft está en `world`:
 | `PackLogic` | Vida en grupo: líder de la manada (el más dominante) y avisos de amenazas y presas entre los suyos |
 | `behavior.Combat`, `SeekShade`, `Search` | Para mods de monstruos: cuerpo a cuerpo, a distancia (arco o tridente, con distancia, movimiento lateral y búsqueda de sitio con línea de tiro), buscar sombra y buscar a quien se ha perdido de vista |
 | `WorldEnvironment` | Entorno para las decisiones: dificultad, fase de la luna, luz, si el sol le quema |
-| `taming.TamingRules` + `QuickeningConfig` | Domesticación por animal: un interruptor en la configuración (`config/quickening_api-synced.toml` o menú Mods). Un animal desactivado ignora por completo cualquier interacción mientras no esté domesticado. Base del futuro sistema de domesticación. En la misma configuración, `hostiles`: un interruptor por enemigo para devolverlo a la IA de Minecraft |
+| `taming.TamingRules` + `QuickeningConfig` | Domesticación por animal: un interruptor en la configuración (`config/quickening_api-synced.toml` o menú Mods). Un animal desactivado ignora por completo cualquier interacción mientras no esté domesticado. En la misma configuración, `hostiles`: un interruptor por enemigo para devolverlo a la IA de Minecraft |
 | `QuickeningControl` + `mixin/` | El interruptor único: si Quickening controla un animal, apaga sus órdenes, su cerebro y el vuelo del murciélago |
 | `Reflexes` | Lo que el cuerpo hace solo cada tick: flotar y el aleteo del murciélago |
 | `behavior.BasicBehaviors` | Criar, seguir a quien lleva comida, crías tras los adultos, defenderse y salir a respirar |
-| `QuickeningCommands` | `/quickening inspect` y `/quickening setneed` para depurar |
+| `QuickeningCommands` | `/quickening inspect` y `/quickening paths`, para operadores. `setneed` y `goto` solo existen en desarrollo |
 
 ## Especies en JSON
 
-Cada especie es un archivo `data/<espacio>/quickening/species/<nombre>.json` en un datapack o en el jar de un mod. Se recarga con `/reload` y sustituye a la registrada en código para la misma entidad. Formato en `data/SpeciesFile.java` y `data/InputSpec.java`; ejemplos completos en Quickening: Wildlife.
+Cada especie es un archivo `data/<espacio>/quickening/species/<nombre>.json`, en un datapack o en el jar de un mod. Se recarga con `/reload` y sustituye a la registrada en código para la misma entidad. Lo mínimo:
 
-## Próximo paso
+```json
+{
+  "entity": "minecraft:sheep",
+  "social": "herd",
+  "actions": [
+    {"id": "quickening:idle", "weight": 0.15}
+  ]
+}
+```
 
-1. Refugio de la lluvia y de la noche.
-2. Tolerancia: recordar a cada jugador y a otros individuos.
-3. Medir el rendimiento con spark con cientos de criaturas.
+| Campo | Qué es |
+| --- | --- |
+| `entity` | La entidad que controla. Obligatorio |
+| `actions` | Lo que puede hacer, con el peso y los motivos de cada acción. Obligatorio |
+| `social` | Vida social. Por defecto, solitaria |
+| `perception` | Alcance de la vista, el oído y el olfato, y cuánto dura la memoria |
+| `need_rates` | A qué ritmo sube cada necesidad |
+| `personality_spread` | Cuánto varía la personalidad de un individuo a otro |
+| `relations`, `default_relations` | Qué son para ella las demás criaturas: amenaza, presa... |
+| `block_relations` | Qué bloques le interesan |
+| `senses` | Sentidos extra: `noise` (ruidos) y `light` (luces) |
+| `locomotion`, `path_costs`, `vision` | Movimiento, rutas y vista. Ver [`docs/json-movimiento-vision.md`](../docs/json-movimiento-vision.md) |
+
+El formato exacto está en `data/SpeciesFile.java`, `data/EcoCodecs.java` y `data/InputSpec.java`. Hay ejemplos completos en [Wildlife](../quickening-wildlife/src/main/resources/data/quickening_wildlife/quickening/species/) y [Nightfall](../quickening-nightfall/src/main/resources/data/quickening_nightfall/quickening/species/).
+
+## Desde Java
+
+- `Behaviors.register(id, comportamiento)`: añade el comportamiento de una acción o sustituye uno de los que trae el motor.
+- `QuickeningSpecies.register(especie)`: registra una especie en código. Si un datapack define la misma entidad, gana el datapack.
+- `QuickeningRegistries.NEEDS` y `QuickeningRegistries.PHEROMONES`: necesidades y feromonas propias. Se registran durante la carga del juego; después quedan cerrados.
 
 ## Compilar
 
-Desde la carpeta `Quickening`:
+Desde la raíz del repositorio:
 
 ```
 gradlew :quickening-api:build
