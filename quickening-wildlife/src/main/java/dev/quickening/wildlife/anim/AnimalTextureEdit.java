@@ -29,7 +29,8 @@ public final class AnimalTextureEdit {
     private static final int WHITE = 0xFFFFFFFF;
     private static final int BLACK = 0xFF000000;
     /** Interior de la boca: lengua (dos tonos) y fondo. */
-    private static final int TONGUE = 0xFFB4606A, TONGUE_DARK = 0xFFA05460, MOUTH = 0xFF3E1C22;
+    private static final int TONGUE = 0xFFB4606A, TONGUE_DARK = 0xFFA05460, MOUTH = 0xFF3E1C22,
+            MOUTH_FLOOR = 0xFF2C1317, MOUTH_FLOOR_DARK = 0xFF261013;
 
     /**
      * Datos de un tipo de textura (ver {@link Recipe}). Coordenadas en pixeles de referencia.
@@ -80,22 +81,22 @@ public final class AnimalTextureEdit {
          * Cabra adulta (GoatModel): ojo de 1x2 (negro sobre blanco) en los lados del hocico; solo
          * parpado, del pelo de encima. Cola corta (no esta en Minecraft) en la zona libre (52,17).
          */
-        GOAT(new Recipe(64).lid(37, 57).lidAt(52, 22).box(52, 17, 2, 3, 1, 20, 18, 8, 4, 100)),
+        GOAT(new Recipe(64).lid(37, 57).lidAt(52, 22).box(52, 17, 2, 3, 1, 20, 18, 8, 4, 100).darkMouth(56, 0)),
         /** Cria de cabra (BabyGoatModel): ojo de 1 pixel en los lados de la cabeza. */
-        GOAT_BABY(new Recipe(64).lid(2, 6).lidAt(40, 40).box(44, 40, 1, 2, 1, 21, 7, 6, 2, 100)),
+        GOAT_BABY(new Recipe(64).lid(2, 6).lidAt(40, 40).box(44, 40, 1, 2, 1, 21, 7, 6, 2, 100).darkMouth(60, 62)),
         /**
          * Caballo, burro y mula adultos (AbstractEquineModel; el caballo, con sus marcas ya encima): ojo
          * de 2x1 en los lados de la cabeza, blanco detras y negro delante. El negro pasa a la pupila;
          * parpado y pupila en la zona libre de arriba.
          */
-        HORSE(new Recipe(64).whites(4, 21, 15, 21).lid(3, 20, 4, 20).lidAt(0, 0).pupilAt(4, 0)),
+        HORSE(new Recipe(64).whites(4, 21, 15, 21).lid(3, 20, 4, 20).lidAt(0, 0).pupilAt(4, 0).darkMouth(56, 0)),
         /** Cria de caballo (BabyHorseModel): como la adulta, en la fila 10. */
-        HORSE_BABY(new Recipe(64).whites(3, 10, 20, 10).lid(2, 9, 3, 9).lidAt(32, 13).pupilAt(35, 13)),
+        HORSE_BABY(new Recipe(64).whites(3, 10, 20, 10).lid(2, 9, 3, 9).lidAt(32, 13).pupilAt(35, 13).darkMouth(60, 62)),
         /** Cria de burro y de mula (BabyDonkeyModel): ojo negro de un pixel; solo parpado. */
-        DONKEY_BABY(new Recipe(64).lid(3, 9).lidAt(50, 13)),
+        DONKEY_BABY(new Recipe(64).lid(3, 9).lidAt(50, 13).darkMouth(60, 62)),
         /** Llama (128x64): parpado de pelo sobre el ojo de 2x2 y cola corta nueva, de lana del lomo. */
-        LLAMA(new Recipe(128).lid(7, 20, 8, 20).lidAt(80, 0).box(84, 0, 2, 3, 1, 40, 14, 8, 6, 100)),
-        LLAMA_BABY(new Recipe(64).lid(5, 4).lidAt(32, 0).box(36, 0, 1, 2, 1, 14, 21, 8, 6, 100)),
+        LLAMA(new Recipe(128).lid(7, 20, 8, 20).lidAt(80, 0).box(84, 0, 2, 3, 1, 40, 14, 8, 6, 100).darkMouth(124, 62)),
+        LLAMA_BABY(new Recipe(64).lid(5, 4).lidAt(32, 0).box(36, 0, 1, 2, 1, 14, 21, 8, 6, 100).darkMouth(60, 62)),
         /** Camello (128x128): parpado de la raya del ojo, dos pixeles de lado y uno delante. */
         CAMEL(new Recipe(128).lid(26, 7, 27, 7, 28, 7).lidAt(16, 0).mouth(124, 126)),
         CAMEL_BABY(new Recipe(64).lid(3, 5, 4, 5).lidAt(16, 0).mouth(60, 62));
@@ -146,6 +147,7 @@ public final class AnimalTextureEdit {
         int[] fur;
         boolean pupil;
         int lidX = 16, lidY = 40, pupilX = 18, pupilY = 40, mouthX = -1, mouthY = -1;
+        boolean darkMouth;
         /** Lado de la salida (pixeles de referencia). */
         int outW = SIZE, outH = SIZE;
 
@@ -163,6 +165,8 @@ public final class AnimalTextureEdit {
         Recipe out(int w, int h) { outW = w; outH = h; return this; }
         /** Interior de la boca (0.33.0; desde la 0.34.0 solo el camello): lengua 2x2 en (x, y) y fondo oscuro 2x2 en (x + 2, y); lo usa tools/bocas.py. */
         Recipe mouth(int x, int y) { mouthX = x; mouthY = y; return this; }
+        /** Boca entreabierta sin lengua a la vista (0.39.0): como {@link #mouth}, pero el suelo de la boca tambien es oscuro. */
+        Recipe darkMouth(int x, int y) { mouthX = x; mouthY = y; darkMouth = true; return this; }
 
         Recipe box(int ox, int oy, int w, int h, int d, int fx, int fy, int fw, int fh, int shade) {
             int[][] b = java.util.Arrays.copyOf(boxes, boxes.length + 1);
@@ -210,7 +214,8 @@ public final class AnimalTextureEdit {
         if (r.mouthX >= 0) {
             for (int y = 0; y < 2; y++) {
                 for (int x = 0; x < 2; x++) {
-                    e.fill(r.mouthX + x, r.mouthY + y, (x + y) % 2 == 0 ? TONGUE : TONGUE_DARK);
+                    e.fill(r.mouthX + x, r.mouthY + y, r.darkMouth ? ((x + y) % 2 == 0 ? MOUTH_FLOOR : MOUTH_FLOOR_DARK)
+                            : (x + y) % 2 == 0 ? TONGUE : TONGUE_DARK);
                     e.fill(r.mouthX + 2 + x, r.mouthY + y, MOUTH);
                 }
             }

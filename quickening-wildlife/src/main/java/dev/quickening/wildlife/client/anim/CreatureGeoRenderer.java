@@ -139,7 +139,8 @@ public abstract class CreatureGeoRenderer<E extends Mob, S extends LivingEntityR
             st.forceRate = 1f;
             st.rear = 0f;
             beforeUpdate(entity, st);
-            if (Vocal.take(entity)) st.vocal();
+            int vocal = Vocal.take(entity);
+            if (vocal != 0) st.vocal(vocal);
             st.update(entity, sync == null ? AnimSync.NONE : sync, state.bodyRot, state.yRot, state.xRot,
                     state.distanceToCameraSq, partialTick, profile, feet(profile));
         } catch (RuntimeException e) {

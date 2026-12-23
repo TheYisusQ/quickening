@@ -222,5 +222,12 @@
     "shaky_time": 1.6,
     "shaky": 3,
     "balance": 0.5
+  },
+  "jaw": {
+    "_": "Mandibula (0.39.0): apertura al hacer su sonido, limites duros (grados) y al escupir",
+    "vocal": 6,
+    "max_open": 24,
+    "max_side": 6,
+    "spit": 22
   }
 }

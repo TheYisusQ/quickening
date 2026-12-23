@@ -1,5 +1,14 @@
 # Cambios de Quickening (antes Ecotone)
 
+## 0.39.0 (23 de diciembre de 2026)
+
+Hacen falta los tres .jar de esta versión y GeckoLib 5.5.7 o superior. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.
+
+**Quickening: Wildlife**
+- Boca separada, rediseñada, en caballo, burro, mula, llamas y cabra (crías incluidas): se abre poco (10-15° como mucho) y por dentro es oscura, sin lengua a la vista. Los caballos mueven los labios al arrancar hierba, mastican y entreabren la boca al relinchar. Las llamas rumian de lado y abren la boca al escupir. La cabra solo mueve la mandíbula de lado al rumiar y la entreabre al balar. El camello sigue igual. El bocado dura lo mismo.
+- Vaca, champiñaca, oveja y cerdo siguen sin boca separada y mastican con un leve movimiento de cabeza. El cerdo mueve el morro y olfatea al hozar.
+- El cuello gira desde la cruz, donde se une a la columna sobre los hombros, y no desde un punto bajo en el pecho: caballo, burro, mula, llamas y camello (crías incluidas). Vaca y cerdo giran la cabeza desde la altura del lomo. En reposo se ven igual; los caballos bajan un poco menos la cabeza al mirar abajo para que no entre en el pecho.
+
 ## 0.38.0 (13 de diciembre de 2026)
 
 Hacen falta los tres .jar de esta versión y GeckoLib 5.5.7 o superior. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.

@@ -43,9 +43,13 @@ MODELOS = {
 # Cuanto baja todo al tumbarse (pixeles de vaca): el cuerpo queda a 1-3 pixeles del suelo
 BAJADA = {'vaca': -9.0, 'oveja': -10.0, 'cerdo': -10.0, 'cabra': -8.0, 'caballo': -11.0, 'llama': -13.0, 'camello': -11.0}
 
-# Especies cuyo modelo tiene mandibula (tools/bocas.py). Desde la 0.34.0 solo el camello: en las
-# demas la boca abierta quedaba rara y se quito.
-CON_BOCA = {'camello'}
+# Especies cuyo modelo tiene mandibula (tools/bocas.py). En la 0.35.0 solo quedo el camello (en las
+# demas la boca abierta quedaba rara); en la 0.39.0 vuelve, rediseñada, a caballos, llamas y cabra.
+CON_BOCA = {'camello', 'caballo', 'llama', 'cabra'}
+# Apertura maxima de sus clips (grados): (abrir, de lado). El camello abre como hasta ahora; los demas
+# solo entreabren (labios) y la cabra casi no abre: mueve la mandibula de lado. Al escupir o con su
+# sonido abren lo que diga su perfil (quickening/animation/<modelo>.json, "jaw").
+TOPE_BOCA = {'caballo': (12, 3), 'llama': (10, 6), 'cabra': (3, 6)}
 
 LEGS = ['right_front_leg', 'left_front_leg', 'right_hind_leg', 'left_hind_leg']
 KNEES = [l + '_lower' for l in LEGS]
@@ -285,6 +289,11 @@ def hozar_cerdo():
         pos += [(t0, [0, -8.6, -2.5]), (t0 + 0.25, [0, -8.8, -3.5]), (t0 + 0.38, [0, -7.2, -1.5]), (t0 + 0.6, [0, -8, -1])]
     rot.append((L, [42, 0, 0]))
     pos.append((L, [0, -8, -1]))
+    # Tras los empujones olfatea: el morro da tirones cortos hacia arriba
+    sniff = []
+    for t0 in (2.32, 2.55, 2.78):
+        sniff += [(t0, [42, 0, 0]), (t0 + 0.05, [39, 0, 0]), (t0 + 0.1, [42, 0, 0]), (t0 + 0.15, [39.5, 0, 0]), (t0 + 0.2, [42, 0, 0])]
+    rot = sorted(rot + sniff, key=lambda k: k[0])
     gz = {'head': {'rotation': rot, 'position': pos}}
     # Hoza con la boca: la abre al empujar y la cierra al levantar la tierra; luego mastica
     mand = []
@@ -396,7 +405,7 @@ def construir(especie):
     # cabra, llama, camello). El cerdo y los caballos no rumian: su clip no mueve nada.
     L = 1.6
     ch = {}
-    if especie in CON_BOCA:
+    if especie in CON_BOCA and especie != 'caballo':
         merge(ch, 'jaw', 'rotation', wave(L, lambda u: [3.5 * (0.5 - 0.5 * math.cos(4 * math.pi * u)),
                                                         6 * math.sin(2 * math.pi * u), 0], 16))
     elif especie not in ('cerdo', 'caballo'):
@@ -487,7 +496,24 @@ def construir(especie):
         # Sin mandibula en el modelo (ver tools/bocas.py): fuera sus pistas
         for a in anims.values():
             a['bones'].pop('jaw', None)
+    elif especie in TOPE_BOCA:
+        for a in anims.values():
+            topar_mandibula(a['bones'].get('jaw'), *TOPE_BOCA[especie])
     return anims
+
+
+def topar_mandibula(jaw, abre, lado):
+    """Escala la pista de la mandibula para que no abra mas de abre grados ni vaya mas de lado grados de lado."""
+    if not jaw or 'rotation' not in jaw:
+        return
+    rot = jaw['rotation']
+    vals = list(rot.values()) if isinstance(rot, dict) else [rot]
+    mx = max((v[0] for v in vals), default=0)
+    my = max((abs(v[1]) for v in vals), default=0)
+    kx = min(1.0, abre / mx) if mx > 0 else 1.0
+    ky = min(1.0, lado / my) if my > 0 else 1.0
+    f = lambda v: [r(v[0] * kx), r(v[1] * ky), r(v[2])]
+    jaw['rotation'] = {t: f(v) for t, v in rot.items()} if isinstance(rot, dict) else f(rot)
 
 
 def main():

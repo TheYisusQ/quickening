@@ -35,6 +35,8 @@ public final class AnimProfile {
     public float kneeMaxFlex = 155f, kneeMaxOver = 5f;
     /** Mandibula (hueso jaw, 0.31.0): lo que abre con el sonido de ambiente y sus limites duros (grados). */
     public float jawVocal = 20f, jawMaxOpen = 28f, jawMaxSide = 8f;
+    /** Lo que abre al escupir (llamas, 0.39.0; 0 si no escupe). Va dentro de {@link #jawMaxOpen}. */
+    public float jawSpit = 0f;
 
     // Mirar
     public float lookMaxYaw = 55, lookMaxPitchUp = 25, lookMaxPitchDown = 40, lookStiffness = 70, lookDamping = 18;
@@ -254,6 +256,13 @@ public final class AnimProfile {
             blinkDuration = f(bl, "duration", blinkDuration);
             blinkAlertFactor = f(bl, "alert_interval_factor", blinkAlertFactor);
             restingClosed = f(bl, "resting_closed", restingClosed);
+        }
+        JsonObject jw = obj(o, "jaw");
+        if (jw != null) {
+            jawVocal = f(jw, "vocal", jawVocal);
+            jawMaxOpen = f(jw, "max_open", jawMaxOpen);
+            jawMaxSide = f(jw, "max_side", jawMaxSide);
+            jawSpit = f(jw, "spit", jawSpit);
         }
         JsonObject t = obj(o, "terrain");
         if (t != null) {

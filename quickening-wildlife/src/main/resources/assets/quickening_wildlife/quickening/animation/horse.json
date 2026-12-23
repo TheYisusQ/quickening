@@ -26,7 +26,7 @@
   "look": {
     "max_yaw": 40,
     "max_pitch_up": 30,
-    "max_pitch_down": 35,
+    "max_pitch_down": 30,
     "stiffness": 70,
     "damping": 18,
     "pupil_lead": 0.6,
@@ -217,5 +217,11 @@
     "damping": 7,
     "soft": 0.6,
     "side_max": 16
+  },
+  "jaw": {
+    "_": "Mandibula (0.39.0): apertura al hacer su sonido, limites duros (grados)",
+    "vocal": 8,
+    "max_open": 12,
+    "max_side": 3
   }
 }
