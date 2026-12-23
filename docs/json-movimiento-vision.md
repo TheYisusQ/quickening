@@ -1,6 +1,6 @@
 # Movimiento, rutas y vista en el JSON de una especie (0.17.0, 3D en 0.21.0)
 
-Referencia de lo que el motor lee desde la 0.17.0. Es lo que pedía Wildlife en [rework-animales.md](rework-animales.md), apartado 5. Todos los bloques son opcionales: el motor no decide estos valores (decisión del autor, 4 de diciembre): cada mod pone los de sus criaturas. Lo que no se pone queda sin limitar, como en Minecraft. Diseño en [rutas.md](rutas.md) y [vision-y-giros.md](vision-y-giros.md).
+Referencia de los bloques `locomotion`, `path_costs` y `vision` del JSON de una especie. Todos son opcionales: el motor no pone valores propios, los decide cada mod para sus criaturas. Lo que no se pone queda sin limitar, como en Minecraft.
 
 ## `locomotion`: cómo se mueve el cuerpo
 
@@ -73,7 +73,7 @@ Cómo funciona la vista:
 - **Reconocer** ("es un jugador"): al momento si está a menos de `detectar × (0,3 + 0,4 × luz)`. Si tiene su misma silueta, esa distancia se reduce (hasta ×0,6 a oscuras). Más lejos, mirándolo se va reconociendo poco a poco. El olfato reconoce a menos de la mitad de `smell`, y a los suyos los reconoce también por el oído (dentro de `hearing`). Lo que ya ha reconocido no lo pierde por alejarse un poco.
 - Lo que ve sin reconocer queda en la memoria como **`quickening:unknown`**. Se usa en las decisiones con la entrada de siempre: `{"type": "stimulus", "kind": "quickening:unknown"}`. El comportamiento `quickening:investigate` también va a mirar figuras sin reconocer (despacio y mirándolas).
 
-**Ojo, Wildlife:** hasta que las especies tengan una acción para `quickening:unknown` (quedarse alerta, mirar, alejarse un poco), de noche un animal no huirá de una amenaza que no ha reconocido: la ve como figura y sigue a lo suyo. Los valores de `night_vision` por especie también son cosa de Wildlife.
+Si una especie no tiene ninguna acción para `quickening:unknown` (quedarse alerta, mirar, alejarse un poco), de noche no huirá de una amenaza que no ha reconocido: la ve como figura y sigue a lo suyo.
 
 ## Rutas: qué hace el motor
 
@@ -82,10 +82,10 @@ Cómo funciona la vista:
 - Saltos (0.24.0): solo salta al llegar al borde de un escalón más alto de lo que sube andando (`step_height` de Minecraft), si se puede subir de un salto (hasta 1,2 bloques: una valla no) y si cabe encima. Se mira la altura real del suelo, así que losas y escaleras se suben andando. Rozar una pared no hace saltar.
 - Si se atasca, recalcula; si sigue atascado, usa la ruta de Minecraft unos segundos y luego vuelve a la suya.
 - Una trampilla abierta en el suelo es un hueco (opción `open_trapdoors_are_holes`, activada por defecto). Las rutas nuevas se pueden apagar con `quickening_paths` en `config/quickening_api-synced.toml`.
-- Quedan con la navegación de Minecraft, de momento: los que se mueven a saltos (conejo, slimes), la araña (trepa), el strider (lava), la tortuga y el creaking. Saltos, lava y trepar son los pasos siguientes.
+- Usan la navegación de Minecraft: los que se mueven a saltos (conejo, slimes), la araña (trepa), el strider (lava), la tortuga y el creaking.
 - `/quickening paths` muestra lo que cuestan las rutas (y `/quickening paths reset` pone los contadores a cero). `/quickening inspect` enseña la ruta de un animal.
 
-Rendimiento medido (110 animales de 8 especies, con muros, vallas, agua y una trampilla): 3,3 ms por tick con las rutas de Quickening frente a 2,7 ms con las de Minecraft. Las rutas cuestan unos 0,37 ms cada una y 0,7 ms por tick en total. Está dentro del límite (el doble como mucho).
+Rendimiento medido (110 animales de 8 especies, con muros, vallas, agua y una trampilla): 3,3 ms por tick con las rutas de Quickening frente a 2,7 ms con las de Minecraft. Las rutas cuestan unos 0,37 ms cada una y 0,7 ms por tick en total.
 
 ## Nadar y volar en 3D (0.21.0)
 
@@ -104,7 +104,7 @@ Los que nadan y los que vuelan también usan rutas de Quickening, en 3D: tramos 
 - **`vision`:** igual que en tierra.
 - Un nadador solo va por bloques con agua por los que se pueda pasar (agua, algas, hierba marina); un volador solo por bloques sin líquido ni colisión. Si el destino no es libre (una flor, el fondo), el motor busca el sitio libre más cercano (hasta 2 bloques); si no lo hay, `moveTo` devuelve `false`.
 - Un ajolote o una rana que sale del agua pasa a moverse como en tierra (si lo permite su control) o con la navegación de Minecraft; al volver al agua retoma el 3D.
-- Quedan fuera, de momento: la tortuga, el phantom, el ghast y el blaze (tienen su propio control de movimiento) y los que van montados.
+- Quedan fuera: la tortuga, el phantom, el ghast y el blaze (tienen su propio control de movimiento) y los que van montados.
 - `Movement.randomTarget` y `Movement.awayFrom` dan, a quien nada dentro del agua, sitios bajo el agua donde cabe su cuerpo (hasta 4 bloques arriba o abajo) (0.23.0).
 - Al final de la ruta se da por llegado dentro del radio de giro del animal (lo que avanza entre lo que gira; mínimo 0,5 y máximo 3 bloques), para que los rápidos que giran despacio no orbiten el punto (0.23.0).
 - Para probar: `/quickening goto <entidades> <x y z>` manda ir a un punto y `/quickening inspect` enseña la ruta.

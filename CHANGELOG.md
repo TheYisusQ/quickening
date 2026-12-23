@@ -152,7 +152,7 @@ Hacen falta los tres .jar de esta versión y GeckoLib 5.5.7 o superior. Para Min
 - Colas 3D con inercia en todos los animales animados: espantan moscas y siguen el ánimo. Las vacas, ovejas, cerdos y cabras las estrenan.
 - Caballos: pelajes, marcas, silla, armadura teñida, crin con inercia, comer y encabritarse. Burro y mula: silla y cofres.
 - Llamas: alfombra, adornos de la ambulante y cofres. Cabras: cuernos que se pierden y embestida. Camellos: silla, sentarse y embestida.
-- No se puede montar caballos, burros, mulas, llamas, camellos, cerdos, striders ni nautilos (opción `riding.no_riding`, activada por defecto). Llegará un sistema de monta común.
+- No se puede montar caballos, burros, mulas, llamas, camellos, cerdos, striders ni nautilos (opción `riding.no_riding`, activada por defecto).
 - Pantalla de configuración en el menú Mods.
 
 
@@ -408,7 +408,7 @@ Hacen falta los tres .jar de esta versión. Para Minecraft 26.3 con NeoForge 26.
 Hacen falta los tres .jar de esta versión. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.
 
 **Nuevo mod: Ecotone: Nightfall**
-- Primera versión del mod de los enemigos (Overworld, Nether y End) y los gólems. Solo es la base: carga, pero todavía no cambia ningún mob. Plan en `docs/nightfall.md`.
+- Primera versión del mod de los enemigos (Overworld, Nether y End) y los gólems. Solo es la base: carga, pero todavía no cambia ningún mob.
 - Wildlife y la API no cambian: el husk sigue en Wildlife hasta que se mude a Nightfall.
 
 ## 0.16.0 (3 de diciembre de 2026)
@@ -501,7 +501,7 @@ Hacen falta los dos .jar de esta versión. Para Minecraft 26.3 con NeoForge 26.3
 - La rana y el ajolote cazan con Ecotone.
 - Se quita la opción `vanilla_ai` de los JSON de especies: ya no hace falta.
 
-**Pendiente en la siguiente versión** (se perdieron al apagar la IA de Minecraft y vuelven como comportamientos de Ecotone): embestir de la cabra, enrollarse del armadillo, hacerse el muerto del ajolote, lengua de la rana, escarbar del sniffer, escupir de la llama, dormir y saltar del zorro, gestos del panda, tinta del calamar, hincharse del pez globo, huevos de la tortuga y lo propio del delfín, el allay y el loro.
+**Se pierden en esta versión** al apagar la IA de Minecraft: embestir de la cabra, enrollarse del armadillo, hacerse el muerto del ajolote, lengua de la rana, escarbar del sniffer, escupir de la llama, dormir y saltar del zorro, gestos del panda, tinta del calamar, hincharse del pez globo, huevos de la tortuga y lo propio del delfín, el allay y el loro.
 
 ## 0.11.0 (2 de diciembre de 2026)
 

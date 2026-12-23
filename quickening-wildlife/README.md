@@ -6,9 +6,9 @@ Aplica el motor Quickening API a las criaturas de Minecraft.
 - **Versión:** 0.38.0+26.3
 - **Licencia:** GPL-3.0 (texto en `COPYING`), con un permiso adicional para combinarlo con Minecraft, NeoForge y otros mods (`LICENSE-EXCEPTION.txt`)
 - **Paquete Java:** `dev.quickening.wildlife`
-- **Necesita:** Quickening API de la misma versión
+- **Necesita:** Quickening API de la misma versión y GeckoLib 5.5.7 o superior
 
-## Estado
+## Qué controla
 
 Las especies se definen en JSON, en `src/main/resources/data/quickening_wildlife/quickening/species/`:
 
@@ -17,7 +17,7 @@ Las especies se definen en JSON, en `src/main/resources/data/quickening_wildlife
 - **Lobo** (`wolf.json`): manada que sigue al más dominante; con hambre explora, caza ovejas, conejos y zorros, y comparte la presa.
 - **Zorro** (`fox.json`): solitario; caza conejos y gallinas y huye de lobos, osos polares y jugadores. Duerme de día con su IA original.
 
-La domesticación está desactivada para todos los animales hasta que se rehaga. Se configura por animal en Quickening API.
+La domesticación está desactivada para todos los animales y se configura por animal en Quickening API.
 
 - **Cerdo, gallina y champiñaca:** picotean u hozan el suelo sin cambiar bloques; huyen de sus depredadores.
 - **Caballo, burro, mula y llamas:** manada; pastan y beben. Las llamas no huyen: escupen a los lobos.
@@ -29,13 +29,11 @@ Cada especie tiene un nivel de instinto de peligro según su entorno (tabla `INS
 
 Los JSON se generan con `tools/generar_especies.py` (`python tools/generar_especies.py src/main/resources/data/quickening_wildlife/quickening/species`). Si editas un JSON a mano, pasa el cambio también al script o se perderá la próxima vez que se genere.
 
-La lista de animales hechos y pendientes está en el documento del proyecto.
-
 Todos beben agua: la buscan con la vista, la recuerdan unos minutos y exploran si no saben dónde hay.
 
 ## Probar
 
-Desde la carpeta `Quickening`:
+Desde la raíz del repositorio:
 
 ```
 gradlew :quickening-wildlife:runClient
