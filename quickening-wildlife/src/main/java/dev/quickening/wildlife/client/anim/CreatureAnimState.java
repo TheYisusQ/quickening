@@ -157,6 +157,8 @@ public final class CreatureAnimState {
     private boolean getUpFails;
     // Cola: angulo absoluto de cada tramo (muelles en cadena) y espantar moscas
     private Spring[] tailLiftS = new Spring[0], tailSideS = new Spring[0];
+    /** Cola libre (0.40.0): angulo y velocidad de cada tramo, respecto al cuerpo (radianes). */
+    private float[] pendA = new float[0], pendAv = new float[0], pendS = new float[0], pendSv = new float[0];
     private float swatTimer = 3f, swatT = -1f, swatSide = 1f, swayPhase, shiverT;
     private float pivotOvershoot, overSign;
 
@@ -249,6 +251,7 @@ public final class CreatureAnimState {
             for (int i = 0; i < maneSide.length; i++) { maneSide[i] = 0f; maneS[i].snap(0f); }
             for (Spring sp : tailLiftS) sp.snap(0f);
             for (Spring sp : tailSideS) sp.snap(0f);
+            java.util.Arrays.fill(pendA, 0f); java.util.Arrays.fill(pendAv, 0f); java.util.Arrays.fill(pendS, 0f); java.util.Arrays.fill(pendSv, 0f);
             for (int i = 0; i < 4; i++) legOffset[i] = 0f;
             terrainPitch.snap(0f); terrainRoll.snap(0f); terrainDrop.snap(0f); leanRoll.snap(0f); leanPitch.snap(0f);
             climb.snap(0f);
@@ -308,6 +311,9 @@ public final class CreatureAnimState {
     }
 
     /** El animal hace su sonido de ambiente: abre la boca. */
+    /** Si esta tumbado, tumbandose o levantandose (no de pie). */
+    public boolean lyingNow() { return lying != Lying.STAND; }
+
     public void vocal(int kind) {
         vocalKind = kind;
         vocalStart = Float.isNaN(lastTime) ? 0f : lastTime;
@@ -831,18 +837,62 @@ public final class CreatureAnimState {
             shiverT -= dt;
             shiver = 0.012f * Math.max(0f, shiverT / 0.45f) * Mth.sin(lastTime * 75f);
         } else shiver = 0f;
+        // La base la controla el animal (animo, latigazo, vaiven): muelle firme hacia su objetivo.
         float stiff = p.tailStiffness * (1f + tense), damp = p.tailDamping * (1f + 0.5f * tense);
-        float prevLift = 0f, prevSide = 0f;
-        for (int i = 0; i < n; i++) {
-            float w = i < p.tailWeights.length ? p.tailWeights[i] : p.tailWeights[p.tailWeights.length - 1];
-            // Cada tramo va hacia el angulo del anterior mas su parte; mas blando hacia la punta
-            float soft = 1f / (1f + p.tailSoft * i);
-            float a = tailLiftS[i].update(prevLift + w * lift * Mth.DEG_TO_RAD, stiff * soft, damp * (float) Math.sqrt(soft), dt);
-            float b = tailSideS[i].update(prevSide + w * side * Mth.DEG_TO_RAD, stiff * soft, damp * (float) Math.sqrt(soft), dt);
-            tailLift[i] = a - prevLift;
-            tailSide[i] = b - prevSide;
-            prevLift = a;
-            prevSide = b;
+        float baseLift = tailLiftS[0].update(lift * Mth.DEG_TO_RAD, stiff, damp, dt);
+        float baseSide = tailSideS[0].update(side * Mth.DEG_TO_RAD, stiff, damp, dt);
+        // El resto cuelga (0.40.0): pendulos encadenados con gravedad, el aire de la carrera, la inercia
+        // de arrancar y frenar, la fuerza de los giros y un ondeo que crece con la velocidad.
+        if (pendA.length != n) {
+            pendA = new float[n]; pendAv = new float[n]; pendS = new float[n]; pendSv = new float[n];
+        }
+        float g = p.tailGravity, c = p.tailFreeDamping * (1f + 0.6f * tense);
+        float drag = standing ? p.tailDragMax * Mth.DEG_TO_RAD * (1f - (float) Math.exp(-speed / Math.max(0.1f, p.tailDragSpeed))) : 0f;
+        float turnPush = standing ? -p.tailTurnPush * yawRate * Math.min(1f, speed / 3f) * Mth.DEG_TO_RAD : 0f;
+        float joint = p.tailJoint * Mth.DEG_TO_RAD;
+        float lo = p.tailLiftMin * Mth.DEG_TO_RAD, hi = p.tailLiftMax * Mth.DEG_TO_RAD, sideMax = p.tailSideLimit * Mth.DEG_TO_RAD;
+        float h = dt > 0f ? Math.min(dt, 1f / 30f) : 0f;
+        int steps = h > 0f ? Math.max(1, (int) Math.ceil(dt / h)) : 0;
+        float sub = steps > 0 ? dt / steps : 0f;
+        float prevA = baseLift, prevS = baseSide;
+        boolean single = n == 1;
+        for (int i = single ? 0 : 1; i < n; i++) {
+            for (int k = 0; k < steps; k++) {
+                // Ondeo de la carrera: un empujon de lado y arriba que va por la cola con retraso
+                float flutter = p.tailFlutter * moving * Mth.sin(lastTime * p.tailFlutterRate * Mth.TWO_PI - 1.3f * i);
+                float accA = -g * Mth.sin(pendA[i] - drag) - c * pendAv[i] + g * p.tailInertia * accel * Mth.cos(pendA[i])
+                        + 0.5f * flutter * Mth.DEG_TO_RAD * g;
+                float accS = -g * Mth.sin(pendS[i] - turnPush) - c * pendSv[i] + flutter * Mth.DEG_TO_RAD * g;
+                pendAv[i] += accA * sub;
+                pendSv[i] += accS * sub;
+                pendA[i] += pendAv[i] * sub;
+                pendS[i] += pendSv[i] * sub;
+            }
+            // Limites: respecto al tramo anterior y respecto al cuerpo (no atraviesa el cuerpo ni las patas)
+            float ref = single ? 0f : prevA, refS = single ? 0f : prevS;
+            float a = Mth.clamp(pendA[i], Math.max(lo, ref - joint), Math.min(hi, ref + joint));
+            float sd = Mth.clamp(pendS[i], Math.max(-sideMax, refS - joint), Math.min(sideMax, refS + joint));
+            if (a != pendA[i]) { pendA[i] = a; pendAv[i] *= -0.2f; }
+            if (sd != pendS[i]) { pendS[i] = sd; pendSv[i] *= -0.2f; }
+            // Quieta no tiembla: lo que queda por debajo de una centesima de grado se apaga
+            if (moving < 0.05f && Math.abs(pendAv[i]) < 2e-4f && Math.abs(pendSv[i]) < 2e-4f && Math.abs(pendA[i] - drag) < 2e-4f) pendAv[i] = pendSv[i] = 0f;
+            prevA = a;
+            prevS = sd;
+        }
+        if (single) {
+            // Una sola pieza: la base la controla el animal y encima se suma una parte del colgar libre
+            tailLift[0] = baseLift + p.tailSingleFree * pendA[0];
+            tailSide[0] = baseSide + p.tailSingleFree * pendS[0];
+        } else {
+            tailLift[0] = baseLift;
+            tailSide[0] = baseSide;
+            float pa = baseLift, ps = baseSide;
+            for (int i = 1; i < n; i++) {
+                tailLift[i] = pendA[i] - pa;
+                tailSide[i] = pendS[i] - ps;
+                pa = pendA[i];
+                ps = pendS[i];
+            }
         }
     }
 

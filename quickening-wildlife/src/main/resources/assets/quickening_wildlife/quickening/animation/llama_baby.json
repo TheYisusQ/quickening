@@ -130,7 +130,13 @@
     "lift_max": 35,
     "side_max": 25,
     "side_axis": "z",
-    "lift_sign": -1
+    "lift_sign": -1,
+    "_fisica": "Cola libre (0.40.0): ver AnimProfile (gravity, drag_max...)",
+    "gravity": 40,
+    "drag_max": 30,
+    "drag_speed": 5,
+    "flutter": 6,
+    "single_free": 0.45
   },
   "breath": {
     "rate_rest": 0.28,

@@ -3,7 +3,7 @@
 Los enemigos de Minecraft en las tres dimensiones, y los gólems, con el motor Quickening API. Más listos y más peligrosos que en Minecraft.
 
 - **Mod ID:** `quickening_nightfall`
-- **Versión:** 0.38.0+26.3
+- **Versión:** 0.40.0+26.3
 - **Licencia:** GPL-3.0 (texto en `COPYING`), con un permiso adicional para combinarlo con Minecraft, NeoForge y otros mods (`LICENSE-EXCEPTION.txt`)
 - **Paquete Java:** `dev.quickening.nightfall`
 - **Necesita:** Quickening API de la misma versión. Funciona sin Quickening: Wildlife; si está, tiene que ser de esta versión o más nueva (antes de la 0.31.0 Wildlife controlaba el husk)

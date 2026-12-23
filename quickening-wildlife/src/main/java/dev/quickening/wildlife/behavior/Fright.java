@@ -192,6 +192,8 @@ public final class Fright {
         s.attacker = attacker.getUUID();
         s.start = mob.position();
         s.run = p.run() * strength * (1.2 - 0.4 * bold);
+        // Los que corren mucho (0.40.0) huyen mas lejos: la carrera dura parecido en segundos
+        s.run *= Sprint.runScale(mob);
         s.running = true;
         s.runUntil = now + 20L * 25;
         int nervous = p.nervousMin() + mob.getRandom().nextInt(Math.max(1, p.nervousMax() - p.nervousMin() + 1));
@@ -262,7 +264,7 @@ public final class Fright {
             } else if (now < s.grudgeUntil) {
                 double sight = brain.species().perception().sightRange();
                 if (d > sight * 0.75 || !mob.getSensing().hasLineOfSight(a)) continue;
-                if (d < Math.max(7, s.run * 0.4)) {
+                if (d < Math.max(7, s.run * 0.4) * Sprint.runScale(mob)) {
                     // Se le acerca quien le pego: vuelve a correr, mas corto.
                     s.start = mob.position();
                     s.run = Math.max(10, s.run * 0.7);

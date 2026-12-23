@@ -1,5 +1,14 @@
 # Cambios de Quickening (antes Ecotone)
 
+## 0.40.0 (23 de diciembre de 2026)
+
+Hacen falta los tres .jar de esta versión y GeckoLib 5.5.7 o superior. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.
+
+**Quickening: Wildlife**
+- Colas con física: cuelgan por su peso, se quedan atrás y ondean al correr, se van de lado en los giros y se mecen al arrancar y al frenar, con límites en cada articulación para que no atraviesen el cuerpo ni las patas. El animal solo controla la base, como uno de verdad: la levanta en alerta o a la carrera, la aprieta con miedo y da el latigazo para espantar moscas. Quieta no tiembla y se para con /tick freeze. Vaca, champiñaca, oveja, cerdo, cabra, caballo, burro, mula, llamas y camello, crías incluidas.
+- Patas de dos piezas: sin el cubo de la rodilla. Al doblarse queda una junta pequeña.
+- Huida a la carrera mucho más rápida: a pie no se alcanza a un caballo que huye. Caballo unos 13 bloques/s al arrancar y 10 sostenidos; camello 10; llama, mula y burro 8-9; cabra 8; vaca, champiñaca y oveja 7; cerdo algo menos que un jugador corriendo. Las crías, un 15 % menos. La carrera dura de 12 a 40 s según la especie; luego trotan y recuperan el aguante descansando. Andar, pastar y pasear no cambian. Cada animal guarda su aguante.
+
 ## 0.39.0 (23 de diciembre de 2026)
 
 Hacen falta los tres .jar de esta versión y GeckoLib 5.5.7 o superior. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.

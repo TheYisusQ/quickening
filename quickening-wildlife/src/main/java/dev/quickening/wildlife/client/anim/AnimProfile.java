@@ -117,6 +117,15 @@ public final class AnimProfile {
     public float tailLiftMin = -2, tailLiftMax = 70, tailSideLimit = 40, tailLiftSign = -1;
     public boolean tailSideY;
     /**
+     * Cola libre (0.40.0): de la base a la punta cuelga como pendulos encadenados. gravity (1/s2: lo
+     * rapido que vuelve a colgar), free_damping, drag_max (grados hacia atras con el aire a toda
+     * velocidad; drag_speed: bloques/s para llegar a ~63%), inertia (por bloque/s2 al arrancar o
+     * frenar), turn_push (por grado/s al girar), flutter y flutter_rate (ondeo al correr, grados y
+     * Hz), joint (giro maximo entre tramos) y single_free (cola de una pieza: parte libre).
+     */
+    public float tailGravity = 30f, tailFreeDamping = 3.2f, tailDragMax = 45f, tailDragSpeed = 5f, tailInertia = 0.03f;
+    public float tailTurnPush = 0.12f, tailFlutter = 8f, tailFlutterRate = 2.2f, tailJoint = 35f, tailSingleFree = 0.5f;
+    /**
      * Crin (caballos): tramos de la raiz a la punta que se van de lado (giro en Y) con la inercia
      * del giro (turn, por grado/s, hasta turn_max), botan con la marcha (bounce, por bloque/s hasta
      * bounce_max) y vuelven con un muelle (stiffness, damping; soft: mas blando hacia la punta).
@@ -334,6 +343,16 @@ public final class AnimProfile {
             tailSideLimit = f(ta, "side_max", tailSideLimit);
             tailLiftSign = f(ta, "lift_sign", tailLiftSign);
             tailSideY = "y".equals(str(ta, "side_axis", "z"));
+            tailGravity = f(ta, "gravity", tailGravity);
+            tailFreeDamping = f(ta, "free_damping", tailFreeDamping);
+            tailDragMax = f(ta, "drag_max", tailDragMax);
+            tailDragSpeed = f(ta, "drag_speed", tailDragSpeed);
+            tailInertia = f(ta, "inertia", tailInertia);
+            tailTurnPush = f(ta, "turn_push", tailTurnPush);
+            tailFlutter = f(ta, "flutter", tailFlutter);
+            tailFlutterRate = f(ta, "flutter_rate", tailFlutterRate);
+            tailJoint = f(ta, "joint", tailJoint);
+            tailSingleFree = f(ta, "single_free", tailSingleFree);
         }
         JsonObject mn = obj(o, "mane");
         if (mn != null) {

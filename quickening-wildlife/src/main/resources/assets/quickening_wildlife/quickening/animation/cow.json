@@ -3,10 +3,24 @@
   "bones": {
     "head": "head",
     "body": "body",
-    "eyelids": ["right_eyelid", "left_eyelid"],
-    "pupils": ["right_pupil", "left_pupil"],
-    "ears": ["right_ear", "left_ear"],
-    "legs": ["right_front_leg", "left_front_leg", "right_hind_leg", "left_hind_leg"],
+    "eyelids": [
+      "right_eyelid",
+      "left_eyelid"
+    ],
+    "pupils": [
+      "right_pupil",
+      "left_pupil"
+    ],
+    "ears": [
+      "right_ear",
+      "left_ear"
+    ],
+    "legs": [
+      "right_front_leg",
+      "left_front_leg",
+      "right_hind_leg",
+      "left_hind_leg"
+    ],
     "tail": null
   },
   "look": {
@@ -87,13 +101,48 @@
   },
   "tail": {
     "_comment": "Cola 3D (no esta en Minecraft): tres tramos, la borla en el ultimo. Ver AnimProfile.",
-    "bones": ["tail", "tail2", "tail3"],
-    "weights": [1, 0.45, 0.3],
-    "hang": 0, "alert_lift": 10, "fear_lift": 40, "speed_lift": 7, "speed_max": 45, "accel_lift": 1.5,
-    "turn": 0.08, "turn_max": 30, "sway": 3, "sway_rate": 0.22, "lie_lift": 0,
-    "swat": 42, "swat_min": 4, "swat_max": 12, "swat_time": 0.7, "swat_lift": 10, "shiver_chance": 0.35,
-    "stiffness": 90, "damping": 9, "soft": 0.8,
-    "lift_min": -2, "lift_max": 75, "side_max": 40, "side_axis": "z", "lift_sign": -1
+    "bones": [
+      "tail",
+      "tail2",
+      "tail3"
+    ],
+    "weights": [
+      1,
+      0.45,
+      0.3
+    ],
+    "hang": 0,
+    "alert_lift": 10,
+    "fear_lift": 40,
+    "speed_lift": 7,
+    "speed_max": 45,
+    "accel_lift": 1.5,
+    "turn": 0.08,
+    "turn_max": 30,
+    "sway": 3,
+    "sway_rate": 0.22,
+    "lie_lift": 0,
+    "swat": 42,
+    "swat_min": 4,
+    "swat_max": 12,
+    "swat_time": 0.7,
+    "swat_lift": 10,
+    "shiver_chance": 0.35,
+    "stiffness": 90,
+    "damping": 9,
+    "soft": 0.8,
+    "lift_min": -2,
+    "lift_max": 75,
+    "side_max": 40,
+    "side_axis": "z",
+    "lift_sign": -1,
+    "_fisica": "Cola libre (0.40.0): ver AnimProfile (gravity, drag_max...)",
+    "gravity": 26,
+    "drag_max": 30,
+    "drag_speed": 4,
+    "flutter": 14,
+    "joint": 40,
+    "flutter_rate": 2.6
   },
   "breath": {
     "rate_rest": 0.28,
@@ -119,9 +168,27 @@
     "backward_head": 8
   },
   "gaits": [
-    { "clip": "walk",   "from": 0.15, "to": 3.2,  "stride": 1.23, "length": 1.0 },
-    { "clip": "trot",   "from": 3.2,  "to": 4.6,  "stride": 1.9,  "length": 0.7 },
-    { "clip": "gallop", "from": 4.6,  "to": 99,   "stride": 3.3,  "length": 0.55 }
+    {
+      "clip": "walk",
+      "from": 0.15,
+      "to": 3.2,
+      "stride": 1.23,
+      "length": 1.0
+    },
+    {
+      "clip": "trot",
+      "from": 3.2,
+      "to": 4.6,
+      "stride": 1.9,
+      "length": 0.7
+    },
+    {
+      "clip": "gallop",
+      "from": 4.6,
+      "to": 99,
+      "stride": 3.3,
+      "length": 0.55
+    }
   ],
   "gait_hysteresis": 0.3,
   "clips": {

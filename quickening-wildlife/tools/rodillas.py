@@ -9,9 +9,8 @@ Cada pata (right_front_leg, left_front_leg, right_hind_leg, left_hind_leg) se co
   el carpo delante y el corvejon detras.
 La textura sigue en box UV: el tramo de abajo toma las filas que le tocan (v + alto de arriba), asi
 que con la pata recta el corte no se nota. La planta del tramo de abajo repite pelo del lado (solo se
-ve desde debajo). Para que al doblarse no se abra un hueco, el tramo de abajo lleva una rotula: un
-cubo de 1 pixel por encima del corte, un poco mas fino (inflate -0.05) para que con la pata recta
-quede dentro del de arriba sin parpadear, con la fila de pelo del final del tramo de arriba.
+ve desde debajo). Las patas son solo esos dos tramos: no hay cubo de rotula (desde la 0.40.0; si un
+modelo aun lo tiene, sin_rotula() lo quita). Al doblarse puede verse una junta pequena en la rodilla.
 
 Las capas que van en la pata (lana, montura, armadura, adornos: huesos <prefijo>_<pata>) se cortan
 igual y su tramo de abajo cuelga del <pata>_lower.
@@ -42,9 +41,7 @@ def cortar(cubo, y_corte):
     u, v = cubo['uv']
     arriba = dict(cubo, origin=[num(x), num(y_corte), num(z)], size=[num(w), num(hu), num(d)], uv=[u, v])
     abajo = dict(cubo, origin=[num(x), num(y), num(z)], size=[num(w), num(h - hu), num(d)], uv=[u, num(v + hu)])
-    rotula = dict(cubo, origin=[num(x), num(y_corte), num(z)], size=[num(w), 1, num(d)], uv=[u, num(v + hu - 1)],
-                  inflate=num(cubo.get('inflate', 0) - 0.05))
-    return arriba, abajo, rotula
+    return arriba, abajo
 
 
 def rodillas(ruta):
@@ -77,7 +74,7 @@ def rodillas(ruta):
                     (abajo if c['origin'][1] + c['size'][1] <= y_corte else arriba).append(c)
                 else:
                     arriba.append(partes[0])
-                    abajo += [partes[1], partes[2]]
+                    abajo.append(partes[1])
             capa['cubes'] = arriba
             nombre = capa['name'] + '_lower'
             padre = pata + '_lower' if capa is not b else pata
@@ -95,10 +92,32 @@ def rodillas(ruta):
     return '%d patas' % hechas
 
 
+def sin_rotula(ruta):
+    """Quita el cubo de rotula (1 pixel de alto, justo encima de la rodilla) de los tramos de abajo."""
+    with open(ruta, encoding='utf-8') as f:
+        geo = json.load(f)
+    quitados = 0
+    for b in geo['minecraft:geometry'][0]['bones']:
+        if not b['name'].endswith('_lower') or not b.get('cubes'):
+            continue
+        y = b['pivot'][1]
+        antes = len(b['cubes'])
+        # La rotula: 1 pixel justo encima de la rodilla, sobre un cubo del tramo que acaba en ella
+        tramo = any(abs(c['origin'][1] + c['size'][1] - y) < 1e-3 for c in b['cubes'])
+        b['cubes'] = [c for c in b['cubes'] if not (tramo and abs(c['origin'][1] - y) < 1e-3 and c['size'][1] == 1)]
+        quitados += antes - len(b['cubes'])
+    if quitados:
+        with open(ruta, 'w', encoding='utf-8', newline='\n') as f:
+            json.dump(geo, f, indent='\t')
+            f.write('\n')
+    return quitados
+
+
 def main():
     for f in sorted(os.listdir(DIR)):
         if f.endswith('.geo.json'):
-            print(f, rodillas(os.path.join(DIR, f)))
+            ruta = os.path.join(DIR, f)
+            print(f, rodillas(ruta), '- rotulas quitadas:', sin_rotula(ruta))
 
 
 if __name__ == '__main__':

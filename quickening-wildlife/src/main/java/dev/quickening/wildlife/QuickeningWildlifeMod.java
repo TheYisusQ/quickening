@@ -53,6 +53,7 @@ public final class QuickeningWildlifeMod {
         Escape.registerAll();
         dev.quickening.wildlife.behavior.Fright.register(modBus);
         dev.quickening.wildlife.behavior.Support.register();
+        dev.quickening.wildlife.behavior.Sprint.register(modBus);
         Pace.registerAll();
         Grazers.registerAll();
         // Los animales animados (AnimTracker.ANIMATED) suben los escalones de un bloque andando, sin

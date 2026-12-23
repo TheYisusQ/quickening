@@ -364,11 +364,14 @@ public abstract class CreatureGeoRenderer<E extends Mob, S extends LivingEntityR
         for (int i = 0; i < n; i++) {
             BoneSnapshot s = snap(model, snapshots, p.tailBones[i]);
             if (s == null) continue;
-            // Limites sobre lo que lleva el tramo en el sentido de levantar (clip + procedural)
-            float lift = Mth.clamp(p.tailLiftSign * s.getRotX() + st.tailLift[i], lo, hi);
+            // Desde la 0.40.0 los clips solo mueven la base (lo que un animal controla de su cola); el
+            // resto lo lleva la fisica. Tumbado, el clip coloca la cola entera.
+            boolean clip = i == 0 || st.lyingNow();
+            float lift = Mth.clamp((clip ? p.tailLiftSign * s.getRotX() : 0f) + st.tailLift[i], lo, hi);
             s.setRotX(p.tailLiftSign * lift);
-            if (p.tailSideY) s.setRotY(Mth.clamp(s.getRotY() + st.tailSide[i], -side, side));
-            else s.setRotZ(Mth.clamp(s.getRotZ() + st.tailSide[i], -side, side));
+            float sd = (clip ? (p.tailSideY ? s.getRotY() : s.getRotZ()) : 0f) + st.tailSide[i];
+            if (p.tailSideY) s.setRotY(Mth.clamp(sd, -side, side));
+            else s.setRotZ(Mth.clamp(sd, -side, side));
         }
     }
 
