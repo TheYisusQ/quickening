@@ -62,6 +62,18 @@ public final class Rump extends PartEntity<Mob> {
     @Override
     public void push(double x, double y, double z) {}
 
+    /** Firme para los jugadores. */
+    @Override
+    public boolean canBeCollidedWith(@Nullable Entity other) {
+        return LongBody.solidFor(getParent(), other);
+    }
+
+    /** Asi no cuenta como otro animal mas para el limite de animales apretados. */
+    @Override
+    public boolean isPassenger() {
+        return true;
+    }
+
     @Override
     public @Nullable ItemStack getPickResult() {
         return getParent().getPickResult();

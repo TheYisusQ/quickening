@@ -2,6 +2,7 @@ package dev.quickening.wildlife.mixin;
 
 import dev.quickening.wildlife.body.LongBody;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.cow.AbstractCow;
@@ -40,6 +41,11 @@ public abstract class AbstractCowMixin extends Animal implements LongBody.Owner 
     @Override
     public LongBody quickening$longBody() {
         return quickening$body;
+    }
+
+    @Override
+    public boolean canBeCollidedWith(Entity other) {
+        return LongBody.solidFor(this, other) || super.canBeCollidedWith(other);
     }
 
     @Override

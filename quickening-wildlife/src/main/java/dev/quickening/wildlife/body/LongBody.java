@@ -5,6 +5,7 @@ import dev.quickening.wildlife.anim.AnimTracker;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
@@ -54,6 +55,11 @@ public final class LongBody {
 
     public static LongBody of(LivingEntity entity) {
         return entity instanceof Owner owner ? owner.quickening$longBody() : null;
+    }
+
+    /** Un jugador no atraviesa el cuerpo de un animal vivo. */
+    public static boolean solidFor(Mob mob, Entity other) {
+        return other instanceof Player && mob.isAlive() && !mob.isPassengerOfSameVehicle(other);
     }
 
     /** Un tic, con el animal ya movido. Devuelve el giro del cuerpo. */
