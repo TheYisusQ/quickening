@@ -132,7 +132,7 @@ public final class CowLooks {
         List<CowMesh.Part> parts = new CowMesh(shape).parts;
         List<GeoBone> top = new ArrayList<>();
         for (CowMesh.Part part : parts) if (part.parent == null) top.add(bone(part, null, parts, place));
-        return new BakedGeoModel(top.toArray(GeoBone[]::new), Map.of(), new ModelProperties(id, "geometry.cow", null, null, null, CowShape.SIZE, CowShape.SIZE));
+        return new CowModel(top.toArray(GeoBone[]::new), new ModelProperties(id, "geometry.cow", null, null, null, CowShape.SIZE, CowShape.SIZE));
     }
 
     private static GeoBone bone(CowMesh.Part part, GeoBone parent, List<CowMesh.Part> parts, CowPages.Place place) {

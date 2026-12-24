@@ -18,6 +18,12 @@ final class CowBone extends GeoBone {
     private final float[] points, uvs, normals;
     private final int[] corners;
     private final CowPages.Place place;
+    /** Quita las caras que miran al otro lado; lo pone {@link CowModel} antes de dibujar cada vaca. */
+    static boolean cull;
+    /** Bloques que puede separarse el ojo del origen (el vaiven al andar): las caras casi de canto se quedan. */
+    /** Signo del producto de dos lados de una cara de {@link CowMesh}: hacia fuera. */
+    private static final float OUT = 1f;
+    private static final float EYE = 0.2f;
     /** Los puntos ya colocados (solo en el hilo de render). */
     private final float[] placed;
 
@@ -49,7 +55,18 @@ final class CowBone extends GeoBone {
         }
         float n00 = n.m00(), n01 = n.m01(), n02 = n.m02(), n10 = n.m10(), n11 = n.m11(), n12 = n.m12(), n20 = n.m20(), n21 = n.m21(), n22 = n.m22();
         float u0 = place.u, v0 = place.v, size = CowPages.SHARE;
+        // Un modelo reflejado da la vuelta al sentido de sus caras
+        float sign = m00 * (m11 * m22 - m12 * m21) - m10 * (m01 * m22 - m02 * m21) + m20 * (m01 * m12 - m02 * m11) < 0f ? -1f : 1f;
+        boolean cull = CowBone.cull;
         for (int q = 0; q < corners.length / 4; q++) {
+            if (cull) {
+                int a = corners[q * 4] * 3, b = corners[q * 4 + 1] * 3, d = corners[q * 4 + 3] * 3;
+                float ax = to[a], ay = to[a + 1], az = to[a + 2], bx = to[b] - ax, by = to[b + 1] - ay, bz = to[b + 2] - az;
+                float dx = to[d] - ax, dy = to[d + 1] - ay, dz = to[d + 2] - az;
+                float gx = by * dz - bz * dy, gy = bz * dx - bx * dz, gz = bx * dy - by * dx;
+                float away = OUT * sign * (gx * ax + gy * ay + gz * az);
+                if (away > 0f && away * away > EYE * EYE * (gx * gx + gy * gy + gz * gz)) continue;
+            }
             float x = normals[q * 3], y = normals[q * 3 + 1], z = normals[q * 3 + 2];
             float nx = n00 * x + n10 * y + n20 * z, ny = n01 * x + n11 * y + n21 * z, nz = n02 * x + n12 * y + n22 * z;
             float unit = 1f / (float) Math.sqrt(nx * nx + ny * ny + nz * nz);

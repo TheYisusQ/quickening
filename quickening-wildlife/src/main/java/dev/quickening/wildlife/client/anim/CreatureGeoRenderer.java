@@ -2,6 +2,7 @@ package dev.quickening.wildlife.client.anim;
 
 import com.geckolib.animatable.manager.AnimatableManager;
 import com.geckolib.animation.state.BoneSnapshot;
+import com.geckolib.animation.state.ControllerState;
 import com.geckolib.cache.model.BakedGeoModel;
 import com.geckolib.cache.model.GeoBone;
 import com.geckolib.constant.DataTickets;
@@ -241,6 +242,20 @@ public abstract class CreatureGeoRenderer<E extends Mob, S extends LivingEntityR
         pose.rotateDegrees(Axis.XP, st.modelPitch);
         pose.rotateDegrees(Axis.ZP, st.modelRoll);
         pose.translate(0f, -pivot, 0f);
+    }
+
+    /** Las cuentas de GeckoLib, mas deprisa. */
+    @Override
+    public void applyAnimationControllers(RenderPassInfo<S> info, BoneSnapshots snapshots) {
+        ControllerState[] states = info.getGeckolibData(DataTickets.ANIMATION_CONTROLLER_STATES);
+        if (states == null) return;
+        var bones = info.model().boneLookup().get();
+        try {
+            for (ControllerState state : states) ClipSampler.apply(state, bones, snapshots);
+        } catch (RuntimeException e) {
+            CreatureAnimState st = info.getGeckolibData(CreatureAnimatable.STATE);
+            if (st != null) st.fail(e);
+        }
     }
 
     /** Modificadores procedurales sobre la pose que dejan los clips. */
