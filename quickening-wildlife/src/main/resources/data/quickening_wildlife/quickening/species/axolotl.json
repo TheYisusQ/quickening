@@ -444,5 +444,16 @@
     "ambient_sound": [
       "quickening_wildlife:play_dead"
     ]
+  },
+  "stats": {
+    "speed": {
+      "wild": 0.08
+    },
+    "health": {
+      "wild": 0.15
+    },
+    "strength": {
+      "wild": 0.1
+    }
   }
 }

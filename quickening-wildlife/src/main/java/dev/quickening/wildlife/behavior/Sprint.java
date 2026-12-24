@@ -4,6 +4,8 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.quickening.api.brain.EcoBrain;
+import dev.quickening.api.genetics.Gene;
+import dev.quickening.api.world.Individuals;
 import dev.quickening.api.world.QuickeningWorld;
 import dev.quickening.wildlife.QuickeningWildlifeMod;
 import dev.quickening.wildlife.anim.AnimAction;
@@ -35,9 +37,8 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
  * modificador transitorio de la velocidad de movimiento que sube o baja hasta llegar a la deseada.
  * Andando, pastando o paseando no cambia nada.
  *
- * <p>Cada individuo guarda su aguante y su factor de velocidad (attachment
- * {@code quickening_wildlife:vigor}); hoy el factor es 1 para todos, pero queda sitio para que algun
- * dia cada animal nazca con el suyo (y se herede al criar).
+ * <p>Cada individuo corre a su velocidad y aguanta lo suyo segun sus genes ({@link Individuals}). Lo que
+ * le queda de aguante se guarda con el (attachment {@code quickening_wildlife:vigor}).
  */
 public final class Sprint {
     private Sprint() {}
@@ -61,18 +62,17 @@ public final class Sprint {
     private static final double BABY = 0.85;
     private static final Identifier ID = Identifier.fromNamespaceAndPath(QuickeningWildlifeMod.MOD_ID, "flee_sprint");
 
-    /** Aguante (segundos de carrera que le quedan; -1 = lleno, aun sin estrenar) y factor de velocidad propio. */
-    public record Vigor(float stamina, float speedFactor) {
-        static final Vigor NEW = new Vigor(-1f, 1f);
+    /** Aguante: segundos de carrera que le quedan; -1 = lleno. */
+    public record Vigor(float stamina) {
+        static final Vigor NEW = new Vigor(-1f);
         static final MapCodec<Vigor> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-                Codec.FLOAT.fieldOf("stamina").forGetter(Vigor::stamina),
-                Codec.FLOAT.fieldOf("speed_factor").forGetter(Vigor::speedFactor)).apply(i, Vigor::new));
+                Codec.FLOAT.fieldOf("stamina").forGetter(Vigor::stamina)).apply(i, Vigor::new));
     }
 
     private static final DeferredRegister<AttachmentType<?>> TYPES =
             DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, QuickeningWildlifeMod.MOD_ID);
     public static final Supplier<AttachmentType<Vigor>> VIGOR = TYPES.register("vigor",
-            () -> AttachmentType.builder(() -> Vigor.NEW).serialize(Vigor.CODEC, v -> v.stamina() >= 0f || v.speedFactor() != 1f).build());
+            () -> AttachmentType.builder(() -> Vigor.NEW).serialize(Vigor.CODEC, v -> v.stamina() >= 0f).build());
 
     /** Estado de la carrera en curso (no se guarda). */
     private static final class Run {
@@ -81,7 +81,7 @@ public final class Sprint {
     }
 
     private static final Map<Mob, Run> RUNS = new WeakHashMap<>();
-    /** Ultimo multiplicador estable por especie: la siguiente carrera arranca desde ahi. */
+    /** Ultimo multiplicador estable por especie, para un individuo medio: la siguiente carrera arranca desde ahi. */
     private static final Map<EntityType<?>, Double> LEARNED = new java.util.concurrent.ConcurrentHashMap<>();
 
     public static void register(IEventBus modBus) {
@@ -93,6 +93,17 @@ public final class Sprint {
     public static double runScale(Mob mob) {
         Speeds sp = TABLE.get(mob.getType());
         return sp == null ? 1.0 : Math.max(1.0, sp.burst() / 7.0);
+    }
+
+    /** Si su especie tiene carrera propia. */
+    static boolean has(Mob mob) {
+        return TABLE.containsKey(mob.getType());
+    }
+
+    /** Arrancada media de su especie en bloques/s, o {@code fallback} si no esta en la tabla. */
+    static double meanRun(Mob mob, double fallback) {
+        Speeds sp = TABLE.get(mob.getType());
+        return sp == null ? fallback : sp.burst();
     }
 
     /** Velocidad que lleva el animal en bloques/s (para medir). */
@@ -109,24 +120,28 @@ public final class Sprint {
         AttributeInstance attr = mob.getAttribute(Attributes.MOVEMENT_SPEED);
         if (attr == null) return;
         Vigor vigor = mob.getData(VIGOR.get());
-        float stamina = vigor.stamina() < 0f ? (float) sp.endurance() : vigor.stamina();
         boolean fleeing = fleeing(mob);
         Run run = RUNS.get(mob);
+        if (!fleeing && run == null && vigor.stamina() < 0f) return; // descansado: nada que hacer
+        double endurance = sp.endurance() * Individuals.factor(mob, Gene.STAMINA);
+        float stamina = vigor.stamina() < 0f ? (float) endurance : vigor.stamina();
         if (!fleeing) {
             if (run != null) {
                 RUNS.remove(mob);
                 attr.removeModifier(ID);
             }
             // Recupera el aguante descansando: entero en un minuto
-            if (stamina < sp.endurance() && mob.tickCount % 20 == 0) {
-                float s = (float) Math.min(sp.endurance(), stamina + sp.endurance() / 60.0);
-                mob.setData(VIGOR.get(), new Vigor(s >= sp.endurance() ? -1f : s, vigor.speedFactor()));
+            if (vigor.stamina() >= 0f && mob.tickCount % 20 == 0) {
+                float s = (float) Math.min(endurance, stamina + endurance / 60.0);
+                mob.setData(VIGOR.get(), new Vigor(s >= endurance ? -1f : s));
             }
             return;
         }
+        // Lo suyo respecto a un adulto medio de su especie
+        double own = Individuals.factor(mob, Gene.SPEED) * (mob.isBaby() ? BABY : 1.0);
         if (run == null) {
             run = new Run();
-            run.mult = LEARNED.getOrDefault(mob.getType(), 1.0);
+            run.mult = LEARNED.getOrDefault(mob.getType(), 1.0) * own;
             RUNS.put(mob, run);
         }
         run.ticks++;
@@ -137,14 +152,14 @@ public final class Sprint {
         // Lo que deberia llevar ahora
         double t = run.ticks / 20.0;
         double want = stamina <= 0f ? sp.trot() : t < sp.burstTime() ? sp.burst() : sp.sustained();
-        want *= vigor.speedFactor() * (mob.isBaby() ? BABY : 1.0);
+        want *= own;
         // Ajuste suave del multiplicador hacia la velocidad deseada (solo si ya se mueve: no en giros parados)
         // (mientras arranca o gira casi parado no sube: se pasaria de largo al coger velocidad)
         if (run.ticks > 10 && run.speed > 0.3) {
             double ratio = Math.min(3.0, want / run.speed);
             double next = run.mult * Math.pow(ratio, ratio > 1 ? 0.08 : 0.3);
-            run.mult = Mth.clamp(Math.min(next, run.mult + 0.04), 0.6, 4.0);
-            if (run.ticks > 60 && Math.abs(ratio - 1) < 0.1) LEARNED.put(mob.getType(), run.mult);
+            run.mult = Mth.clamp(Math.min(next, run.mult + 0.04), 0.5, 6.0);
+            if (run.ticks > 60 && Math.abs(ratio - 1) < 0.1) LEARNED.put(mob.getType(), run.mult / own);
         }
         AttributeModifier cur = attr.getModifier(ID);
         double amount = Math.round((run.mult - 1.0) * 100) / 100.0;
@@ -152,7 +167,7 @@ public final class Sprint {
             attr.addOrUpdateTransientModifier(new AttributeModifier(ID, amount, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
         }
         if (mob.tickCount % 20 == 0) {
-            mob.setData(VIGOR.get(), new Vigor(Math.max(0f, stamina - 1f), vigor.speedFactor()));
+            mob.setData(VIGOR.get(), new Vigor(Math.max(0f, stamina - 1f)));
         }
     }
 

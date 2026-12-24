@@ -19,6 +19,9 @@ Versión aún sin publicar: las pruebas salen como 0.41.0-alpha.1, alpha.2... Ha
   - mientras duermen, se esconden, se hacen el muerto o acechan, no hacen sus ruidos.
 - El pez globo se vuelve a hinchar de verdad cada vez: a partir de la segunda se deshinchaba al momento.
 - La cabra que embiste contra piedra, troncos, minerales o hielo compacto puede perder un cuerno, como en Minecraft (con Quickening ya no los soltaba).
+- Cada animal es distinto. Unos corren más, aguantan más carrera, tienen más vida o pegan más fuerte que otros de su especie, y sus crías se les parecen. Un caballo salvaje arranca entre 11 y 15 bloques/s (antes todos a 13). Cruzando siempre a los mejores, las crías pueden pasar de lo natural hasta un límite, y cada mejora cuesta más que la anterior. Se puede apagar o ajustar en la configuración de Quickening API (`individuals`).
+- Los caballos, burros, mulas y llamas que ya había en un mundo conservan sus diferencias: el más rápido sigue siendo el más rápido. La variación propia de Minecraft ya no se suma a la de Quickening.
+- Moverse da hambre: cuanto más rápido va un animal, más energía gasta. Antes un caballo quieto y uno al galope gastaban lo mismo.
 
 **Quickening API**
 - Las crías heredan la personalidad de sus padres (valentía, sociabilidad, curiosidad...), con algo de variación. Antes les tocaba una al azar.

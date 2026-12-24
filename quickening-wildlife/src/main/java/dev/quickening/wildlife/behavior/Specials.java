@@ -174,6 +174,7 @@ public final class Specials {
                 Vec3 dir = target.position().subtract(mob.position()).normalize();
                 var source = mob.damageSources().mobAttack(mob);
                 float damage = mob instanceof Goat goat && goat.isScreamingGoat() ? 3f : 2f;
+                damage *= dev.quickening.api.world.Individuals.factor(mob, dev.quickening.api.genetics.Gene.STRENGTH);
                 target.hurtServer(server, source, damage);
                 target.knockback(2.5, -dir.x, -dir.z, source, damage);
                 mob.playSound(SoundEvents.GOAT_RAM_IMPACT, 1f, 1f);

@@ -862,6 +862,31 @@ def vanilla_off(name, obj):
         obj["vanilla_off"] = off
     return obj
 
+# --- Diferencias entre individuos (0.41.0, ver docs/json-stats.md) ---
+# Cada caracteristica: (variacion natural, mejora maxima criando). Sin maximo, criando no pasa de lo natural.
+def stats(**genes):
+    return {g: {"wild": v[0], "max": v[1]} if isinstance(v, tuple) else {"wild": v} for g, v in genes.items()}
+
+EQUINE = stats(speed=(0.12, 0.30), stamina=(0.20, 0.60), health=(0.20, 0.60), jump=(0.15, 0.35))
+LLAMA = stats(speed=(0.12, 0.30), stamina=(0.20, 0.60), health=(0.20, 0.60), strength=(0.10, 0.30))
+FARM = stats(speed=(0.10, 0.20), stamina=(0.20, 0.40), health=(0.20, 0.60))
+HUNTER = stats(speed=(0.10, 0.25), health=(0.20, 0.50), strength=(0.15, 0.45))
+STATS = {
+    "horse": stats(speed=(0.15, 0.45), stamina=(0.20, 0.60), health=(0.20, 0.60), jump=(0.15, 0.35)),
+    "donkey": EQUINE, "mule": EQUINE, "llama": LLAMA, "trader_llama": LLAMA,
+    "camel": stats(speed=(0.12, 0.30), stamina=(0.20, 0.60), health=(0.20, 0.60)),
+    "cow": FARM, "mooshroom": FARM, "sheep": FARM, "pig": FARM,
+    "goat": {**FARM, **stats(strength=(0.10, 0.20))},
+    "wolf": HUNTER, "fox": HUNTER, "cat": HUNTER, "ocelot": HUNTER, "polar_bear": HUNTER,
+    "panda": HUNTER, "hoglin": HUNTER,
+}
+# El resto (pequenos, aves, peces...): poca variacion y sin mejora criando.
+SMALL = stats(speed=0.08, health=0.15, strength=0.10)
+
+def individual(name, obj):
+    obj["stats"] = copy.deepcopy(STATS.get(name, SMALL))
+    return obj
+
 for name, obj in species.items():
     add_basics(name, obj)
     add_specials(name, obj)
@@ -873,6 +898,7 @@ for name, obj in species.items():
     unknown_reaction(name, obj)
     add_movement(name, obj)
     vanilla_off(name, obj)
+    individual(name, obj)
     with open(d + name + '.json', 'w', encoding='utf-8', newline='\n') as f:
         json.dump(obj, f, ensure_ascii=False, indent=2)
         f.write('\n')

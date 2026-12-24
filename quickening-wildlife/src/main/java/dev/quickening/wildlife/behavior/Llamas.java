@@ -267,8 +267,9 @@ public final class Llamas {
             Movement.face(llama, canid);
             if (now >= s.kickAt && llama.level() instanceof ServerLevel level) {
                 DamageSource kick = llama.damageSources().mobAttack(llama);
-                canid.hurtServer(level, kick, 2f);
-                canid.knockback(0.9, llama.getX() - canid.getX(), llama.getZ() - canid.getZ(), kick, 2f);
+                float damage = 2f * dev.quickening.api.world.Individuals.factor(llama, dev.quickening.api.genetics.Gene.STRENGTH);
+                canid.hurtServer(level, kick, damage);
+                canid.knockback(0.9, llama.getX() - canid.getX(), llama.getZ() - canid.getZ(), kick, damage);
                 llama.playSound(SoundEvents.LLAMA_STEP, 1f, 0.7f);
                 s.kickAt = now + 30;
             }

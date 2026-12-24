@@ -685,5 +685,19 @@
     "ambient_sound": [
       "quickening:sleep"
     ]
+  },
+  "stats": {
+    "speed": {
+      "wild": 0.1,
+      "max": 0.2
+    },
+    "stamina": {
+      "wild": 0.2,
+      "max": 0.4
+    },
+    "health": {
+      "wild": 0.2,
+      "max": 0.6
+    }
   }
 }

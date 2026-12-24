@@ -237,5 +237,16 @@
     "ambient_sound": [
       "quickening_wildlife:hide_in_stone"
     ]
+  },
+  "stats": {
+    "speed": {
+      "wild": 0.08
+    },
+    "health": {
+      "wild": 0.15
+    },
+    "strength": {
+      "wild": 0.1
+    }
   }
 }
