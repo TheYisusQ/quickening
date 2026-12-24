@@ -18,8 +18,8 @@ Con jinete, o mientras una acción le devuelve el control a Minecraft (`VanillaB
 
 | Id | Qué es |
 | --- | --- |
-| `horse_graze` | Caballos, burros, mulas, llamas y camellos: ponerse a comer al azar sobre la hierba, quietos 2,5 s. |
-| `rear_on_hit` | Los mismos: encabritarse al recibir un golpe, quietos 1 s. |
+| `horse_graze` | Caballos, burros, mulas y camellos: ponerse a comer al azar sobre la hierba, quietos 2,5 s. |
+| `rear_on_hit` | Caballos, burros y mulas: encabritarse al recibir un golpe, quietos 1 s. |
 | `pick_up_loot` | Coger objetos del suelo. |
 | `ambient_sound` | Los sonidos que hace cada cierto tiempo. |
 

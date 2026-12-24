@@ -8,7 +8,7 @@ import net.minecraft.world.entity.animal.equine.AbstractHorse;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** Lo que caballos, burros, llamas y camellos deciden fuera de su IA (ver {@link VanillaSwitches}). */
+/** Lo que los caballos y sus parientes deciden fuera de su IA (ver {@link VanillaSwitches}). */
 @Mixin(AbstractHorse.class)
 public abstract class AbstractHorseMixin {
     @WrapWithCondition(method = "aiStep", at = @At(value = "INVOKE",

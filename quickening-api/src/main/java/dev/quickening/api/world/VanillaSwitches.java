@@ -22,9 +22,9 @@ public final class VanillaSwitches {
 
     private static final Set<EcoId> KNOWN = ConcurrentHashMap.newKeySet();
 
-    /** Caballos y parientes: ponerse a comer al azar sobre la hierba (2,5 s quietos). */
+    /** Caballos, burros, mulas y camellos: ponerse a comer al azar sobre la hierba (2,5 s quietos). */
     public static final EcoId HORSE_GRAZE = register(EcoId.of("horse_graze"));
-    /** Caballos y parientes: encabritarse al recibir un golpe (1 s quietos). */
+    /** Caballos, burros y mulas: encabritarse al recibir un golpe (1 s quietos). */
     public static final EcoId REAR_ON_HIT = register(EcoId.of("rear_on_hit"));
     /** Coger objetos del suelo. */
     public static final EcoId PICK_UP_LOOT = register(EcoId.of("pick_up_loot"));
