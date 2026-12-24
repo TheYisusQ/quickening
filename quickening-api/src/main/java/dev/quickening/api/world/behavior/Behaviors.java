@@ -92,6 +92,11 @@ public final class Behaviors {
     /** Quedarse quieta y recuperar una necesidad poco a poco. */
     public record Stay(dev.quickening.api.need.NeedType recovers, float perSecond) implements ActionBehavior {
         @Override
+        public Posture.Settle settles(Mob mob, EcoBrain brain) {
+            return this == Behaviors.get(IDLE).orElse(null) ? Posture.Settle.STANDING : Posture.Settle.LYING;
+        }
+
+        @Override
         public void start(Mob mob, EcoBrain brain) {
             Movement.stop(mob);
         }
@@ -162,6 +167,11 @@ public final class Behaviors {
     /** Acercarse a los suyos. */
     public static final class Socialize implements ActionBehavior {
         @Override
+        public Posture.Settle settles(Mob mob, EcoBrain brain) {
+            return Posture.Settle.STANDING;
+        }
+
+        @Override
         public Status tick(Mob mob, EcoBrain brain, long gameTime, float seconds) {
             Optional<PerceptionMemory.Memory> kin = brain.memory().strongest(StimulusKinds.KIN, gameTime);
             if (kin.isEmpty()) return Status.FAILURE;
@@ -179,6 +189,11 @@ public final class Behaviors {
 
     /** Ir detras del lider de la manada (ver {@link PackLogic}). */
     public static final class FollowLeader implements ActionBehavior {
+        @Override
+        public Posture.Settle settles(Mob mob, EcoBrain brain) {
+            return Posture.Settle.STANDING;
+        }
+
         @Override
         public Status tick(Mob mob, EcoBrain brain, long gameTime, float seconds) {
             Entity leader = PackLogic.findLeader(mob, brain, gameTime);

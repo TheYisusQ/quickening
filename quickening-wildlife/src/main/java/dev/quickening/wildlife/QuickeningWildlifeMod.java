@@ -53,6 +53,7 @@ public final class QuickeningWildlifeMod {
         Escape.registerAll();
         dev.quickening.wildlife.behavior.Fright.register(modBus);
         dev.quickening.wildlife.behavior.Support.register();
+        dev.quickening.wildlife.body.Comfort.register();
         dev.quickening.wildlife.behavior.Sprint.register(modBus);
         dev.quickening.wildlife.behavior.Individuo.register();
         dev.quickening.wildlife.cattle.Cattle.register(modBus);

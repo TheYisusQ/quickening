@@ -60,6 +60,32 @@ public final class LongBody {
         return entity instanceof Owner owner ? owner.quickening$longBody() : null;
     }
 
+    /** Tamano (1 = una adulta mediana). */
+    public double size() {
+        return size;
+    }
+
+    /** De las patas de delante a las de atras (bloques). */
+    public double length() {
+        return length;
+    }
+
+    /** Medidas de una vaca adulta (bloques): de las patas de delante al cuello, el cuello, la cabeza y su media anchura. */
+    public static final double NECK_AT = 0.16, NECK = 0.42, HEAD = 0.52, HEAD_HALF = 0.25;
+
+    /** De donde sale el cuello con las patas de delante ahi y el cuerpo con ese giro (grados). */
+    public static Vec3 throat(double x, double y, double z, float body, double size) {
+        double rad = body * Mth.DEG_TO_RAD;
+        return new Vec3(x - Math.sin(rad) * NECK_AT * size, y + 1.15 * size, z + Math.cos(rad) * NECK_AT * size);
+    }
+
+    /** De ahi a un lado del hocico, con esos giros del cuello y de la cabeza. */
+    public static Vec3 muzzle(float neck, float head, int side, double size) {
+        double n = neck * Mth.DEG_TO_RAD, h = head * Mth.DEG_TO_RAD;
+        return new Vec3(-Math.sin(n) * NECK - Math.sin(h) * HEAD - Math.cos(h) * side * HEAD_HALF, 0,
+                Math.cos(n) * NECK + Math.cos(h) * HEAD - Math.sin(h) * side * HEAD_HALF).scale(size);
+    }
+
     /** Lo mas que se aparta por tic a un jugador que se ha quedado dentro del cuerpo. */
     private static final double SHOVE = 0.25;
     /** Con los pies hundidos menos que esto en el lomo, se le sube; con mas, se le aparta de lado. */

@@ -1,5 +1,6 @@
 package dev.quickening.wildlife.anim;
 
+import dev.quickening.api.world.behavior.Posture;
 import dev.quickening.api.world.path.Navigator;
 import dev.quickening.api.brain.EcoBrain;
 import dev.quickening.api.core.EcoId;
@@ -95,6 +96,9 @@ public final class AnimTracker {
         int alert = danger >= 0.6f ? 3 : danger >= 0.3f ? 2 : danger >= NOTICE ? 1 : 0;
         if (action == AnimAction.FLEE || action == AnimAction.DEFEND) alert = 3;
         else if (action == AnimAction.ALERT) alert = Math.max(alert, 2);
+
+        // Buscando una postura mejor: ni tumbado ni comiendo todavia
+        if (Posture.adjusting(mob)) action = AnimAction.WANDER;
 
         int flags = 0;
         if (action == AnimAction.REST || action == AnimAction.SLEEP) flags |= AnimSync.LYING;

@@ -119,6 +119,11 @@ public final class BasicBehaviors {
     /** Una cria va detras del adulto mas cercano de su especie. */
     public static final class FollowParent implements ActionBehavior {
         @Override
+        public Posture.Settle settles(Mob mob, EcoBrain brain) {
+            return Posture.Settle.STANDING;
+        }
+
+        @Override
         public Status tick(Mob mob, EcoBrain brain, long gameTime, float seconds) {
             Mob parent = findParent(mob, 12);
             if (parent == null) return Status.FAILURE;

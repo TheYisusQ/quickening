@@ -361,7 +361,21 @@ public final class Movement {
                 Vec3 pos = HoverRandomPos.getPos(pm, radius, 7, view.x, view.z, (float) (Math.PI / 2), 3, 1);
                 yield pos != null ? pos : AirAndWaterRandomPos.getPos(pm, radius, 4, -2, view.x, view.z, (float) (Math.PI / 2));
             }
-            case LAND -> LandRandomPos.getPos(pm, radius, 7);
+            case LAND -> {
+                Vec3 pos = LandRandomPos.getPos(pm, radius, 7);
+                if (pos == null || !Posture.known(mob)) yield pos;
+                // De unos cuantos, donde vaya a estar mas comodo
+                double bad = Posture.discomfortAt(mob, pos);
+                for (int i = 0; i < 4 && bad >= Posture.UNCOMFORTABLE; i++) {
+                    Vec3 other = LandRandomPos.getPos(pm, radius, 7);
+                    double b = other == null ? bad : Posture.discomfortAt(mob, other);
+                    if (b < bad) {
+                        bad = b;
+                        pos = other;
+                    }
+                }
+                yield pos;
+            }
         };
     }
 

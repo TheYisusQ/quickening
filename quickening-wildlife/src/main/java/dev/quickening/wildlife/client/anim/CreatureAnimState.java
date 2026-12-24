@@ -2,6 +2,7 @@ package dev.quickening.wildlife.client.anim;
 
 import dev.quickening.wildlife.anim.AnimAction;
 import dev.quickening.wildlife.anim.AnimSync;
+import dev.quickening.wildlife.body.LongBody;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -830,9 +831,6 @@ public final class CreatureAnimState {
         climb.value = Mth.clamp(climb.value, -24f, 0f);
     }
 
-    /** Medidas de una vaca adulta (bloques): de las patas de delante al cuello, el cuello, la cabeza y su media anchura. */
-    private static final double NECK_AT = 0.16, NECK = 0.42, HEAD = 0.52, HEAD_HALF = 0.25;
-
     /** La cabeza sale por delante de la caja: si ahi hay bloques, se aparta hacia el lado libre o se encoge. */
     private void walls(LivingEntity entity, float dt) {
         if (entity.tickCount != lastWallTick) {
@@ -854,7 +852,7 @@ public final class CreatureAnimState {
                         }
                     }
                 }
-                shrinkGoal = (float) ((1 - best) * (NECK + HEAD) * 16);
+                shrinkGoal = (float) ((1 - best) * (LongBody.NECK + LongBody.HEAD) * 16);
             }
         }
         wallYaw = wallTurn.update(wallGoal, 60f, 15f, dt) * Mth.DEG_TO_RAD;
@@ -863,12 +861,11 @@ public final class CreatureAnimState {
 
     /** Parte (0 a 1) del cuello y la cabeza que cabe si se apartan esos grados (+ a la izquierda). El cuello hace 0.6 del giro. */
     private double headRoom(LivingEntity entity, float aside, double size) {
-        double body = renderBody * Mth.DEG_TO_RAD, neck = body - headYaw * neckShare - 0.6 * aside * Mth.DEG_TO_RAD;
-        double head = body - headYaw - aside * Mth.DEG_TO_RAD, room = 1;
-        Vec3 from = entity.position().add(-Math.sin(body) * NECK_AT * size, 1.15 * size, Math.cos(body) * NECK_AT * size);
+        float body = renderBody, head = body - headYaw * Mth.RAD_TO_DEG;
+        double room = 1;
+        Vec3 from = LongBody.throat(entity.getX(), entity.getY(), entity.getZ(), body, size);
         for (int side = -1; side <= 1; side += 2) {
-            Vec3 way = new Vec3(-Math.sin(neck) * NECK - Math.sin(head) * HEAD - Math.cos(head) * side * HEAD_HALF, 0,
-                    Math.cos(neck) * NECK + Math.cos(head) * HEAD - Math.sin(head) * side * HEAD_HALF).scale(size);
+            Vec3 way = LongBody.muzzle(body - headYaw * neckShare * Mth.RAD_TO_DEG - 0.6f * aside, head - aside, side, size);
             var hit = entity.level().clip(new net.minecraft.world.level.ClipContext(from, from.add(way),
                     net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, entity));
             if (hit.getType() != net.minecraft.world.phys.HitResult.Type.MISS) room = Math.min(room, hit.getLocation().distanceTo(from) / way.length());

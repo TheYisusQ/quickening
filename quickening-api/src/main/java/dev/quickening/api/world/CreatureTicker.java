@@ -12,6 +12,7 @@ import dev.quickening.api.schedule.ThinkScheduler;
 import dev.quickening.api.species.PerceptionProfile;
 import dev.quickening.api.world.behavior.ActionBehavior;
 import dev.quickening.api.world.behavior.Behaviors;
+import dev.quickening.api.world.behavior.Posture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -108,13 +109,21 @@ public final class CreatureTicker {
         if (before != null && !before.equals(after)) {
             Behaviors.get(before).ifPresent(b -> b.stop(mob, brain));
         }
-        if (after == null) return;
+        if (after == null) {
+            Posture.adjust(mob, Posture.Settle.STANDING, now);
+            return;
+        }
         Optional<ActionBehavior> behavior = Behaviors.get(after);
-        if (behavior.isEmpty()) return;
+        if (behavior.isEmpty()) {
+            Posture.adjust(mob, Posture.Settle.NO, now);
+            return;
+        }
         if (!after.equals(before)) {
             behavior.get().start(mob, brain);
             state.behaviorSeconds(now); // reinicia el reloj del comportamiento
         }
+        // Lo primero es ponerse comodo: lo que iba a hacer ahi espera
+        if (Posture.adjust(mob, behavior.get().settles(mob, brain), now)) return;
         ActionBehavior.Status status = behavior.get().tick(mob, brain, now, state.behaviorSeconds(now));
         if (status != ActionBehavior.Status.RUNNING) {
             behavior.get().stop(mob, brain);

@@ -35,6 +35,7 @@ Versión aún sin publicar: las pruebas salen como 0.41.0-alpha.1, alpha.2... Ha
 - La caja de choque de la vaca y la champiñaca está en sus patas delanteras y la grupa las sigue como un remolque: el cuerpo ya no atraviesa las paredes al girar o doblar una esquina. La grupa tiene su propia caja: se la puede golpear, ordeñar o dar de comer, y no deja construir dentro. Los jugadores no pueden atravesar a estos animales.
 - En cuestas, losas, escaleras y bloques, la vaca y la champiñaca inclinan el torso y apoyan las patas rectas. Quietas, ya no se balancean.
 - A los terneros les cuesta subir. Ante un bloque se paran, se agachan y miden el salto; a veces se quedan cortos y lo vuelven a intentar, y una vez arriba patean con las patas traseras hasta subir la grupa. En medio bloque solo van más despacio, y antes de bajar un bloque dudan. Todo mejora poco a poco hasta que son adultos, y con un susto lo hacen más deprisa.
+- La vaca y la champiñaca buscan una postura cómoda. Si se quedan con una pata colgando, a horcajadas de un escalón, en una cuesta fuerte o con el cuello torcido por una pared, se giran o dan unos pasos hasta un sitio mejor. Antes de tumbarse eligen dónde, y al pasear o pastar prefieren los sitios cómodos.
 - La oveja, el cerdo, la cabra, el caballo, el burro, la mula, la llama y el camello también dan el respingo con los golpes y se sacuden al salir del agua: antes la animación se cortaba antes de empezar.
 - Las vacas ya no dan leche sin parar: tras ordeñar a una hay que esperar medio día de juego, más o menos según su raza y sus genes. Los toros no dan. Nueva opción `cows.infinite_milk` para volver a la leche de Minecraft.
 - La carne de una vaca depende de su tamaño: una mediana da una vez y media la de Minecraft, y las grandes más. El cuero no cambia.
@@ -42,6 +43,7 @@ Versión aún sin publicar: las pruebas salen como 0.41.0-alpha.1, alpha.2... Ha
 
 **Quickening API**
 - Nuevo valor `young_climb` en `locomotion`: lo que le cuesta a una cría subir y bajar escalones y bloques.
+- `Posture`: cada mod puede decir qué posturas son cómodas para una especie, y el animal las busca cuando se queda en un sitio (`ActionBehavior.settles`).
 - Las crías heredan la personalidad de sus padres (valentía, sociabilidad, curiosidad...), con algo de variación. Antes les tocaba una al azar.
 - Un animal que se transforma en otro conserva su personalidad.
 - Genes por individuo: una especie puede declarar en su JSON qué características varían entre sus animales y cuánto (bloque `stats`, en `docs/json-stats.md`). Cada animal nace con las suyas, se guardan con él y sus crías las heredan. El motor las guarda y las hereda; aplicarlas es cosa de cada mod (`Individuals.factor`). Las especies sin `stats` no cambian.

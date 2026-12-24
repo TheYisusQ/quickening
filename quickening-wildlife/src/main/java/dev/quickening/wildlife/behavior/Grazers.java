@@ -6,6 +6,7 @@ import dev.quickening.api.need.Needs;
 import dev.quickening.api.world.behavior.ActionBehavior;
 import dev.quickening.api.world.behavior.Behaviors;
 import dev.quickening.api.world.behavior.Movement;
+import dev.quickening.api.world.behavior.Posture;
 import dev.quickening.wildlife.QuickeningWildlifeMod;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Mob;
@@ -41,6 +42,11 @@ public final class Grazers {
     /** De pie un rato: de 15 a 45 segundos, mirando a su alrededor de vez en cuando. */
     public static final class Loaf implements ActionBehavior {
         private static final int MIN_TICKS = 300, EXTRA_TICKS = 600;
+
+        @Override
+        public Posture.Settle settles(Mob mob, EcoBrain brain) {
+            return Posture.Settle.STANDING;
+        }
 
         @Override
         public void start(Mob mob, EcoBrain brain) {
@@ -91,6 +97,11 @@ public final class Grazers {
      * deciden cuando le compensa levantarse.
      */
     public static final class BedDown implements ActionBehavior {
+        @Override
+        public Posture.Settle settles(Mob mob, EcoBrain brain) {
+            return Posture.Settle.LYING;
+        }
+
         @Override
         public void start(Mob mob, EcoBrain brain) {
             Movement.stop(mob);
