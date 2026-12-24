@@ -5,6 +5,8 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.quickening.api.brain.EcoBrain;
 import dev.quickening.api.decision.ActionDefinition;
 import dev.quickening.api.decision.UtilityReasoner;
+import dev.quickening.api.genetics.Gene;
+import dev.quickening.api.genetics.Genes;
 import dev.quickening.api.need.NeedType;
 import dev.quickening.api.personality.Trait;
 import net.minecraft.commands.CommandSourceStack;
@@ -68,6 +70,14 @@ public final class QuickeningCommands {
                                                         EntityArgument.getEntities(ctx, "targets"),
                                                         IdentifierArgument.getId(ctx, "need"),
                                                         FloatArgumentType.getFloat(ctx, "value")))))))
+                .then(Commands.literal("setgene")
+                        .then(Commands.argument("targets", EntityArgument.entities())
+                                .then(Commands.argument("gene", com.mojang.brigadier.arguments.StringArgumentType.word())
+                                        .then(Commands.argument("value", FloatArgumentType.floatArg(-Genes.WILD_LIMIT, Genes.BRED_LIMIT))
+                                                .executes(ctx -> setGene(ctx.getSource(),
+                                                        EntityArgument.getEntities(ctx, "targets"),
+                                                        com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "gene"),
+                                                        FloatArgumentType.getFloat(ctx, "value")))))))
                 .then(Commands.literal("goto")
                         .then(Commands.argument("targets", EntityArgument.entities())
                                 .then(Commands.argument("pos", Vec3Argument.vec3())
@@ -110,6 +120,25 @@ public final class QuickeningCommands {
         return n;
     }
 
+    /** {@code /quickening setgene <entidades> <gen> <-1 a 3>}: fija un gen, para probar. */
+    private static int setGene(CommandSourceStack source, Collection<? extends Entity> targets, String name, float value) {
+        for (Gene gene : Gene.all()) {
+            if (!gene.key().equals(name)) continue;
+            int changed = 0;
+            for (Entity e : targets) {
+                Genes genes = Individuals.genesOf(e).orElse(null);
+                if (genes == null) continue;
+                Individuals.setGenes(e, genes.with(gene, value));
+                changed++;
+            }
+            int n = changed;
+            source.sendSuccess(() -> Component.literal(name + " = " + value + " on " + n + " creatures"), true);
+            return n;
+        }
+        source.sendFailure(Component.literal("Unknown gene: " + name));
+        return 0;
+    }
+
     private static int inspect(CommandSourceStack source, Entity entity) throws CommandSyntaxException {
         if (!(entity instanceof Mob mob) || !mob.hasData(QuickeningAttachments.CREATURE)
                 || mob.getData(QuickeningAttachments.CREATURE).brain() == null) {
@@ -132,6 +161,15 @@ public final class QuickeningCommands {
         for (Trait t : Trait.all()) {
             sb.append(String.format(Locale.ROOT, " %s=%.2f", t.name().toLowerCase(Locale.ROOT), brain.personality().get(t)));
         }
+        Individuals.genesOf(mob).ifPresent(genes -> {
+            sb.append("\nGenes:");
+            for (Gene g : Gene.all()) {
+                sb.append(String.format(Locale.ROOT, " %s=%+.2f (x%.2f)", g.key(), genes.get(g), Individuals.factor(mob, g)));
+            }
+        });
+        List<String> off = QuickeningSpecies.get(mob.getType()).map(SpeciesBinding::vanillaOff).orElse(java.util.Map.of())
+                .keySet().stream().filter(id -> !VanillaSwitches.allows(mob, id)).map(Object::toString).sorted().toList();
+        if (!off.isEmpty()) sb.append("\nMinecraft off now: ").append(String.join(" ", off));
         sb.append("\nScores:");
         List<ActionDefinition> actions = brain.species().actions();
         float[] scores = UtilityReasoner.INSTANCE.scoreAll(actions,

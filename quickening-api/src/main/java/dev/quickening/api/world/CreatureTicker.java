@@ -92,6 +92,7 @@ public final class CreatureTicker {
         }
         final EcoBrain brain = state.brain();
         if (brain == null) return;
+        Individuals.genesOf(mob); // si es nuevo, nace con los suyos
         applyHungerWeakness(mob, brain);
         perceive(mob, brain, binding, now);
         perceiveBlocks(mob, brain, binding.blocks(), now);

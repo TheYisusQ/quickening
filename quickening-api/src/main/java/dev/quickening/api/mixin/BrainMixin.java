@@ -26,10 +26,9 @@ public abstract class BrainMixin {
     @Inject(method = "tick", at = @At("HEAD"), cancellable = true)
     private void quickening$skipBrain(ServerLevel level, LivingEntity body, CallbackInfo ci) {
         if (!QuickeningControl.isControlled(body) || QuickeningControl.isDelegated(body)) return;
-        if (QuickeningControl.keepsSensors(body)) {
-            forgetOutdatedMemories();
-            tickSensors(level, body);
-        }
+        // Las memorias que Minecraft pone desde fuera del cerebro (un golpe...) siguen caducando.
+        forgetOutdatedMemories();
+        if (QuickeningControl.keepsSensors(body)) tickSensors(level, body);
         ci.cancel();
     }
 }

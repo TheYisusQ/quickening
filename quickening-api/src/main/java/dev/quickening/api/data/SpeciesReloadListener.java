@@ -3,6 +3,7 @@ package dev.quickening.api.data;
 import dev.quickening.api.QuickeningApiMod;
 import dev.quickening.api.world.QuickeningSpecies;
 import dev.quickening.api.world.SpeciesBinding;
+import dev.quickening.api.world.VanillaSwitches;
 import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -32,6 +33,10 @@ public final class SpeciesReloadListener extends SimpleJsonResourceReloadListene
         files.forEach((file, species) -> {
             try {
                 bindings.add(species.toBinding());
+                var unknown = VanillaSwitches.unknown(species.vanillaOff());
+                if (!unknown.isEmpty()) {
+                    QuickeningApiMod.LOGGER.warn("{}: unknown ids in vanilla_off, ignored: {}", file, unknown);
+                }
             } catch (RuntimeException e) {
                 QuickeningApiMod.LOGGER.error("Especie no valida en {}: {}", file, e.getMessage());
             }

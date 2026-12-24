@@ -10,6 +10,16 @@ Versión aún sin publicar: las pruebas salen como 0.41.0-alpha.1, alpha.2... Ha
 - Tampoco se quedan clavados por un golpe el camello sentado (se pone de pie al momento en vez de tardar 2,5 s sin poder andar, y arranca algo más rápido), el panda sentado, comiendo, panza arriba o rodando, ni el zorro dormido.
 - Llamas que escupen como las de verdad. A una persona casi nunca a la primera: el primer golpe la asusta y se aparta con las orejas pegadas atrás; si la vuelven a molestar (otro golpe, o pegados a ella) avisa: se para encarada, sube la nariz, resopla. Si aun así insisten, escupe una vez y después pone "mal sabor de boca" un rato (labio colgando, orejas medio atrás). Las crías no escupen a nadie. Con un lobo o un zorro hace de guardiana: grito de alarma, va hacia él, le escupe y le da coces si se acerca; solo una por rebaño, las demás se apartan. Y de vez en cuando, pastando pegadas, la más dominante echa a otra con un aviso o un escupitajo que no le hace daño ni asusta al rebaño. Nueva opción `llamas.spit_at_people` (desactivada, solo avisan).
 
+**Quickening API**
+- Las crías heredan la personalidad de sus padres (valentía, sociabilidad, curiosidad...), con algo de variación. Antes les tocaba una al azar.
+- Un animal que se transforma en otro conserva su personalidad.
+- Genes por individuo: una especie puede declarar en su JSON qué características varían entre sus animales y cuánto (bloque `stats`, en `docs/json-stats.md`). Cada animal nace con las suyas, se guardan con él y sus crías las heredan. El motor las guarda y las hereda; aplicarlas es cosa de cada mod (`Individuals.factor`). Las especies sin `stats` no cambian.
+- Configuración nueva, `individuals`: activar las diferencias, su intensidad y si criando se puede pasar de lo natural.
+- `/quickening inspect` enseña los genes.
+- Apagar lo que Minecraft hace por su cuenta fuera de su IA: una especie puede decir en su JSON (`vanilla_off`, en `docs/json-vanilla-off.md`) que no se ponga a comer al azar, no se encabrite con los golpes, no coja objetos o no haga ruidos, siempre o solo durante ciertas acciones. Otros mods pueden añadir los de sus criaturas (`VanillaSwitches`). Lo que no se declara sigue como en Minecraft.
+- Las memorias que Minecraft pone a una criatura por un golpe vuelven a caducar. Antes se quedaban para siempre en las que controla Quickening.
+- Los potros ya no calculan a cada momento una ruta hacia su madre que nadie usaba.
+
 ## 0.40.0 (23 de diciembre de 2026)
 
 Hacen falta los tres .jar de esta versión y GeckoLib 5.5.7 o superior. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.

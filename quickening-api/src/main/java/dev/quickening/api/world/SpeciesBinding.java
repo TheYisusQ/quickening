@@ -1,6 +1,7 @@
 package dev.quickening.api.world;
 
 import dev.quickening.api.core.EcoId;
+import dev.quickening.api.genetics.StatRanges;
 import dev.quickening.api.path.Locomotion;
 import dev.quickening.api.path.PathCosts;
 import dev.quickening.api.species.SpeciesProfile;
@@ -16,10 +17,13 @@ import dev.quickening.api.species.SpeciesProfile;
  * @param locomotion como gira y se mueve (lo que falte queda sin limitar)
  * @param pathCosts  preferencias de camino
  * @param vision     vision nocturna y silueta propia
+ * @param stats      que caracteristicas varian entre individuos y cuanto
+ * @param vanillaOff que comportamientos propios de Minecraft se apagan y cuando ({@link VanillaSwitches})
  */
 public record SpeciesBinding(SpeciesProfile profile, EntityClassifier classifier, BlockClassifier blocks,
                              java.util.Set<String> senses, Locomotion locomotion, PathCosts pathCosts,
-                             dev.quickening.api.species.Vision vision) {
+                             dev.quickening.api.species.Vision vision, StatRanges stats,
+                             java.util.Map<EcoId, VanillaSwitches.When> vanillaOff) {
 
     /** Sentido extra: oye los ruidos del mundo (bloques rotos, puertas, peleas, pasos al correr). */
     public static final String NOISE = "noise";
@@ -35,8 +39,15 @@ public record SpeciesBinding(SpeciesProfile profile, EntityClassifier classifier
         this(profile, classifier, blocks, senses, Locomotion.UNSET, PathCosts.NONE, dev.quickening.api.species.Vision.UNSET);
     }
 
+    public SpeciesBinding(SpeciesProfile profile, EntityClassifier classifier, BlockClassifier blocks,
+                          java.util.Set<String> senses, Locomotion locomotion, PathCosts pathCosts,
+                          dev.quickening.api.species.Vision vision) {
+        this(profile, classifier, blocks, senses, locomotion, pathCosts, vision, StatRanges.NONE, java.util.Map.of());
+    }
+
     public SpeciesBinding {
         senses = java.util.Set.copyOf(senses);
+        vanillaOff = java.util.Map.copyOf(vanillaOff);
     }
 
     public boolean senses(String sense) {

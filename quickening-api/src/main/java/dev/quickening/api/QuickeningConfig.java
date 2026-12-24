@@ -47,6 +47,13 @@ public final class QuickeningConfig {
     /** Una trampilla abierta en el suelo es un hueco, no suelo firme. */
     public final ModConfigSpec.BooleanValue openTrapdoorsAreHoles;
 
+    /** Si cada individuo tiene sus propias caracteristicas (velocidad, vida...) y las hereda. */
+    public final ModConfigSpec.BooleanValue individualDifferences;
+    /** Cuanto se notan: 0 = todos iguales, 1 = lo que dice cada especie, 2 = el doble. */
+    public final ModConfigSpec.DoubleValue differenceIntensity;
+    /** Si criando se puede pasar de lo que se da en la naturaleza. */
+    public final ModConfigSpec.BooleanValue breedBeyondWild;
+
     private QuickeningConfig(ModConfigSpec.Builder b) {
         b.comment("Domesticacion por animal. true = se puede domesticar; false = el animal ignora por completo",
                         "cualquier intento (comida, montarlo...). Los ya domesticados no cambian.",
@@ -91,6 +98,25 @@ public final class QuickeningConfig {
                         "false = como en Minecraft: la pisan como si fuera suelo y se caen (granjas de siempre).")
                 .translation("quickening_api.configuration.paths.open_trapdoors_are_holes")
                 .define("open_trapdoors_are_holes", true);
+        b.pop();
+
+        b.comment("Diferencias entre individuos de una misma especie (en las especies que las declaran).")
+                .translation("quickening_api.configuration.individuals")
+                .push("individuals");
+        individualDifferences = b
+                .comment("true = cada animal tiene sus propias caracteristicas y sus crias las heredan.",
+                        "false = todos los de una especie son iguales. Lo que ya tenia cada uno se conserva.")
+                .translation("quickening_api.configuration.individuals.enabled")
+                .define("enabled", true);
+        differenceIntensity = b
+                .comment("Cuanto se notan las diferencias: 0 = nada, 1 = lo que dice cada especie, 2 = el doble.")
+                .translation("quickening_api.configuration.individuals.intensity")
+                .defineInRange("intensity", 1.0, 0.0, 2.0);
+        breedBeyondWild = b
+                .comment("true = criando a los mejores se puede pasar de lo que se da en la naturaleza, hasta un limite.",
+                        "false = las crias nunca salen de lo natural.")
+                .translation("quickening_api.configuration.individuals.breed_beyond_wild")
+                .define("breed_beyond_wild", true);
         b.pop();
     }
 

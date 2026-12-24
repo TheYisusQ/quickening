@@ -2,6 +2,7 @@
   "required": true,
   "package": "dev.quickening.api.mixin",
   "mixins": [
+    "AbstractHorseMixin",
     "BatMixin",
     "BrainMixin",
     "MobMixin"

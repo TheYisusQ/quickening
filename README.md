@@ -21,7 +21,7 @@ Wildlife y Nightfall necesitan Quickening API de su misma versión, y Wildlife t
 - **Con un datapack:** cada especie es un archivo JSON. Puedes cambiar las que ya existen o añadir criaturas de otros mods sin escribir código.
 - **Con Java:** puedes registrar comportamientos, necesidades y feromonas propios desde tu mod.
 
-Empieza por el [README de Quickening API](quickening-api/README.md). Los campos de movimiento, rutas y vista están en [`docs/json-movimiento-vision.md`](docs/json-movimiento-vision.md).
+Empieza por el [README de Quickening API](quickening-api/README.md). Los campos de movimiento, rutas y vista están en [`docs/json-movimiento-vision.md`](docs/json-movimiento-vision.md), y los de diferencias entre individuos en [`docs/json-stats.md`](docs/json-stats.md). Para apagar lo que Minecraft hace por su cuenta, [`docs/json-vanilla-off.md`](docs/json-vanilla-off.md).
 
 ## Compilar
 
