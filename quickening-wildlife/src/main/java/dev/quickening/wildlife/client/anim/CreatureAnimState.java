@@ -905,6 +905,8 @@ public final class CreatureAnimState {
     private double hipY;
     /** El escalon mas alto que ha visto {@link #ramp}: por encima de medio bloque no es una cuesta, es un borde. */
     private float sheer;
+    /** Cuanto cuentan para una cria las reglas del borde de un bloque (0 a 1). */
+    private float edge;
     /** Lo mas que pueden quedar las patas de atras por debajo de las de delante (bloques): mas es un hueco. */
     private static final float TRAIL_DROP = 1.6f;
 
@@ -967,8 +969,10 @@ public final class CreatureAnimState {
             }
             if (clumsy > 0f) {
                 // Ni el pecho ni la grupa bajan del escalon que aun pisan
-                hind = Math.max(hind, Math.max(groundTarget[2], groundTarget[3]) - 0.2f);
-                front = Math.max(front, Math.max(groundTarget[0], groundTarget[1]) - 0.2f);
+                // (andando por una cuesta no: iria a tirones de peldano en peldano)
+                edge = sheer > 0.6f ? 1f : 1f - walk;
+                hind += Math.max(0f, Math.max(groundTarget[2], groundTarget[3]) - 0.2f - hind) * edge;
+                front += Math.max(0f, Math.max(groundTarget[0], groundTarget[1]) - 0.2f - front) * edge;
                 // Lo mas alto que hay bajo la cadera y un poco por delante
                 double hx = Mth.sin(bodyRot * Mth.DEG_TO_RAD), hz = -Mth.cos(bodyRot * Mth.DEG_TO_RAD);
                 double back = feet[5] / 16f * Mth.cos(terrainPitch.value * Mth.DEG_TO_RAD);
@@ -999,7 +1003,7 @@ public final class CreatureAnimState {
             pitchT = Mth.lerp(over, pitchT, Math.min(pitchT, HANG_PITCH));
             // Ni la arrastra por el borde: se queda a mas de media pata de lo que tiene debajo
             float room = (float) (frontY - rumpY) / wheelbase + RUMP_ROOM;
-            if (room < 1f) pitchT = Math.min(pitchT, Math.max(0f, (float) Math.asin(Math.max(room, 0f)) * Mth.RAD_TO_DEG));
+            if (room < 1f) pitchT = Mth.lerp(edge, pitchT, Math.min(pitchT, Math.max(0f, (float) Math.asin(Math.max(room, 0f)) * Mth.RAD_TO_DEG)));
         }
         float rollT = Mth.clamp((float) Math.atan2(right - left, width) * Mth.RAD_TO_DEG, -p.terrainMaxRoll, p.terrainMaxRoll);
         // Andando casi no se ladea: el lado alto cambia a cada paso
