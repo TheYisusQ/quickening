@@ -40,6 +40,7 @@ La conexión con Minecraft está en `world`:
 | `WorldEnvironment` | Entorno para las decisiones: dificultad, fase de la luna, luz, si el sol le quema |
 | `taming.TamingRules` + `QuickeningConfig` | Domesticación por animal: un interruptor en la configuración (`config/quickening_api-synced.toml` o menú Mods). Un animal desactivado ignora por completo cualquier interacción mientras no esté domesticado. En la misma configuración, `hostiles`: un interruptor por enemigo para devolverlo a la IA de Minecraft |
 | `QuickeningControl` + `mixin/` | El interruptor único: si Quickening controla un animal, apaga sus órdenes, su cerebro y el vuelo del murciélago |
+| `VanillaSwitches` | Lo que las clases de Minecraft deciden fuera de su IA (comer al azar, encabritarse, coger objetos, sonidos): cada especie apaga lo que quiera con `vanilla_off` en su JSON, y otros mods pueden añadir los suyos |
 | `Reflexes` | Lo que el cuerpo hace solo cada tick: flotar y el aleteo del murciélago |
 | `behavior.BasicBehaviors` | Criar, seguir a quien lleva comida, crías tras los adultos, defenderse y salir a respirar |
 | `QuickeningCommands` | `/quickening inspect` y `/quickening paths`, para operadores. `setneed` y `goto` solo existen en desarrollo |

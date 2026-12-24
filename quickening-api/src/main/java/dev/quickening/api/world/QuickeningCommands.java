@@ -167,6 +167,9 @@ public final class QuickeningCommands {
                 sb.append(String.format(Locale.ROOT, " %s=%+.2f (x%.2f)", g.key(), genes.get(g), Individuals.factor(mob, g)));
             }
         });
+        List<String> off = QuickeningSpecies.get(mob.getType()).map(SpeciesBinding::vanillaOff).orElse(java.util.Map.of())
+                .keySet().stream().filter(id -> !VanillaSwitches.allows(mob, id)).map(Object::toString).sorted().toList();
+        if (!off.isEmpty()) sb.append("\nMinecraft off now: ").append(String.join(" ", off));
         sb.append("\nScores:");
         List<ActionDefinition> actions = brain.species().actions();
         float[] scores = UtilityReasoner.INSTANCE.scoreAll(actions,

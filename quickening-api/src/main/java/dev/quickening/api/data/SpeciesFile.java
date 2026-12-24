@@ -13,6 +13,7 @@ import dev.quickening.api.species.SpeciesProfile;
 import dev.quickening.api.world.BlockClassifier;
 import dev.quickening.api.world.RelationClassifier;
 import dev.quickening.api.world.SpeciesBinding;
+import dev.quickening.api.world.VanillaSwitches;
 
 import java.util.List;
 import java.util.Map;
@@ -36,7 +37,7 @@ public record SpeciesFile(EcoId entity, SocialMode social, PerceptionProfile per
                           Map<String, EcoId> relations, boolean defaultRelations, Map<String, EcoId> blockRelations,
                           List<ActionDefinition> actions, List<String> senses,
                           Locomotion locomotion, PathCosts pathCosts, dev.quickening.api.species.Vision vision,
-                          StatRanges stats) {
+                          StatRanges stats, Map<EcoId, VanillaSwitches.When> vanillaOff) {
 
     public static final Codec<SpeciesFile> CODEC = RecordCodecBuilder.create(i -> i.group(
             EcoCodecs.ID.fieldOf("entity").forGetter(SpeciesFile::entity),
@@ -52,7 +53,8 @@ public record SpeciesFile(EcoId entity, SocialMode social, PerceptionProfile per
             EcoCodecs.LOCOMOTION.optionalFieldOf("locomotion", Locomotion.UNSET).forGetter(SpeciesFile::locomotion),
             EcoCodecs.PATH_COSTS.optionalFieldOf("path_costs", PathCosts.NONE).forGetter(SpeciesFile::pathCosts),
             EcoCodecs.VISION.optionalFieldOf("vision", dev.quickening.api.species.Vision.UNSET).forGetter(SpeciesFile::vision),
-            EcoCodecs.STATS.optionalFieldOf("stats", StatRanges.NONE).forGetter(SpeciesFile::stats)
+            EcoCodecs.STATS.optionalFieldOf("stats", StatRanges.NONE).forGetter(SpeciesFile::stats),
+            Codec.unboundedMap(EcoCodecs.ID, EcoCodecs.VANILLA_OFF).optionalFieldOf("vanilla_off", Map.of()).forGetter(SpeciesFile::vanillaOff)
     ).apply(i, SpeciesFile::new));
 
     public SpeciesBinding toBinding() {
@@ -64,6 +66,6 @@ public record SpeciesFile(EcoId entity, SocialMode social, PerceptionProfile per
         actions.forEach(b::action);
         return new SpeciesBinding(b.build(), new RelationClassifier(relations, defaultRelations),
                 blockRelations.isEmpty() ? BlockClassifier.NONE : new BlockClassifier(blockRelations),
-                java.util.Set.copyOf(senses), locomotion, pathCosts, vision, stats);
+                java.util.Set.copyOf(senses), locomotion, pathCosts, vision, stats, vanillaOff);
     }
 }

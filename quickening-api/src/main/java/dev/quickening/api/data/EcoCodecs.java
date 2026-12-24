@@ -15,6 +15,7 @@ import dev.quickening.api.path.Locomotion;
 import dev.quickening.api.path.PathCosts;
 import dev.quickening.api.species.PerceptionProfile;
 import dev.quickening.api.species.SocialMode;
+import dev.quickening.api.world.VanillaSwitches;
 
 import java.util.List;
 import java.util.Locale;
@@ -131,4 +132,12 @@ public final class EcoCodecs {
     /** Bloque "stats": que varia entre individuos. Sin {@code max}, criando no se pasa de lo natural. */
     public static final Codec<StatRanges> STATS =
             Codec.unboundedMap(lowerEnum(Gene.class), GENE_RANGE).xmap(StatRanges::new, StatRanges::ranges);
+
+    /** Cuando se apaga un comportamiento de Minecraft: {@code "always"} o la lista de acciones en que se apaga. */
+    public static final Codec<VanillaSwitches.When> VANILLA_OFF = Codec.either(Codec.STRING, ID.listOf()).comapFlatMap(
+            either -> either.map(word -> word.equals("always") ? DataResult.success(VanillaSwitches.When.ALWAYS)
+                            : DataResult.error(() -> "Se esperaba \"always\" o una lista de acciones y llego \"" + word + "\""),
+                    actions -> actions.isEmpty() ? DataResult.error(() -> "La lista de acciones esta vacia (usa \"always\")")
+                            : DataResult.success(new VanillaSwitches.When(java.util.Set.copyOf(actions)))),
+            when -> when.always() ? Either.left("always") : Either.right(List.copyOf(when.actions())));
 }

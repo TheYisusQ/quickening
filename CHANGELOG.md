@@ -16,6 +16,9 @@ Versión aún sin publicar: las pruebas salen como 0.41.0-alpha.1, alpha.2... Ha
 - Genes por individuo: una especie puede declarar en su JSON qué características varían entre sus animales y cuánto (bloque `stats`, en `docs/json-stats.md`). Cada animal nace con las suyas, se guardan con él y sus crías las heredan. El motor las guarda y las hereda; aplicarlas es cosa de cada mod (`Individuals.factor`). Las especies sin `stats` no cambian.
 - Configuración nueva, `individuals`: activar las diferencias, su intensidad y si criando se puede pasar de lo natural.
 - `/quickening inspect` enseña los genes.
+- Apagar lo que Minecraft hace por su cuenta fuera de su IA: una especie puede decir en su JSON (`vanilla_off`, en `docs/json-vanilla-off.md`) que no se ponga a comer al azar, no se encabrite con los golpes, no coja objetos o no haga ruidos, siempre o solo durante ciertas acciones. Otros mods pueden añadir los de sus criaturas (`VanillaSwitches`). Lo que no se declara sigue como en Minecraft.
+- Las memorias que Minecraft pone a una criatura por un golpe vuelven a caducar. Antes se quedaban para siempre en las que controla Quickening.
+- Los potros ya no calculan a cada momento una ruta hacia su madre que nadie usaba.
 
 ## 0.40.0 (23 de diciembre de 2026)
 

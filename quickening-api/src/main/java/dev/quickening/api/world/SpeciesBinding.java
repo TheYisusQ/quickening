@@ -18,10 +18,12 @@ import dev.quickening.api.species.SpeciesProfile;
  * @param pathCosts  preferencias de camino
  * @param vision     vision nocturna y silueta propia
  * @param stats      que caracteristicas varian entre individuos y cuanto
+ * @param vanillaOff que comportamientos propios de Minecraft se apagan y cuando ({@link VanillaSwitches})
  */
 public record SpeciesBinding(SpeciesProfile profile, EntityClassifier classifier, BlockClassifier blocks,
                              java.util.Set<String> senses, Locomotion locomotion, PathCosts pathCosts,
-                             dev.quickening.api.species.Vision vision, StatRanges stats) {
+                             dev.quickening.api.species.Vision vision, StatRanges stats,
+                             java.util.Map<EcoId, VanillaSwitches.When> vanillaOff) {
 
     /** Sentido extra: oye los ruidos del mundo (bloques rotos, puertas, peleas, pasos al correr). */
     public static final String NOISE = "noise";
@@ -40,11 +42,12 @@ public record SpeciesBinding(SpeciesProfile profile, EntityClassifier classifier
     public SpeciesBinding(SpeciesProfile profile, EntityClassifier classifier, BlockClassifier blocks,
                           java.util.Set<String> senses, Locomotion locomotion, PathCosts pathCosts,
                           dev.quickening.api.species.Vision vision) {
-        this(profile, classifier, blocks, senses, locomotion, pathCosts, vision, StatRanges.NONE);
+        this(profile, classifier, blocks, senses, locomotion, pathCosts, vision, StatRanges.NONE, java.util.Map.of());
     }
 
     public SpeciesBinding {
         senses = java.util.Set.copyOf(senses);
+        vanillaOff = java.util.Map.copyOf(vanillaOff);
     }
 
     public boolean senses(String sense) {

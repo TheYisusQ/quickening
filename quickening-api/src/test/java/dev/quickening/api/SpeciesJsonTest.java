@@ -2,9 +2,11 @@ package dev.quickening.api;
 
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
+import dev.quickening.api.core.EcoId;
 import dev.quickening.api.data.SpeciesFile;
 import dev.quickening.api.decision.ActionDefinition;
 import dev.quickening.api.species.SocialMode;
+import dev.quickening.api.world.VanillaSwitches;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -90,5 +92,25 @@ class SpeciesJsonTest {
         assertTrue(SpeciesFile.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(JSON)).getOrThrow().stats().isEmpty());
         assertTrue(SpeciesFile.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(json.replace("\"speed\"", "\"velocidad\""))).isError());
         assertTrue(SpeciesFile.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(json.replace("0.25", "0.05"))).isError());
+    }
+
+    @Test
+    void parsesVanillaOff() {
+        String json = JSON.replace("\"social\": \"pack\",", """
+                "social": "pack",
+                "vanilla_off": {"rear_on_hit": "always", "quickening:ambient_sound": ["quickening:sleep"], "otromod:algo": "always"},
+                """);
+        SpeciesFile f = SpeciesFile.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(json)).getOrThrow();
+        var off = f.toBinding().vanillaOff();
+        assertTrue(off.get(VanillaSwitches.REAR_ON_HIT).always());
+        assertFalse(off.get(VanillaSwitches.AMBIENT_SOUND).always());
+        assertTrue(off.get(VanillaSwitches.AMBIENT_SOUND).actions().contains(EcoId.of("sleep")));
+        assertNull(off.get(VanillaSwitches.PICK_UP_LOOT));
+        assertEquals(java.util.Set.of(EcoId.of("otromod", "algo")), VanillaSwitches.unknown(off));
+        // Ida y vuelta, y los valores mal escritos se rechazan.
+        var again = SpeciesFile.CODEC.parse(JsonOps.INSTANCE, SpeciesFile.CODEC.encodeStart(JsonOps.INSTANCE, f).getOrThrow()).getOrThrow();
+        assertEquals(f.vanillaOff(), again.vanillaOff());
+        assertTrue(SpeciesFile.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(json.replace("\"always\"", "\"siempre\""))).isError());
+        assertTrue(SpeciesFile.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(json.replace("[\"quickening:sleep\"]", "[]"))).isError());
     }
 }
