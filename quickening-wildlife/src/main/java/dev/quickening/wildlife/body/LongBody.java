@@ -20,6 +20,17 @@ public final class LongBody {
 
     private final Mob mob;
     private final Trunk trunk = new Trunk();
+    private final Trunk.Room room = new Trunk.Room() {
+        @Override
+        public boolean fits(float yaw) {
+            return LongBody.this.fits(yaw, false);
+        }
+
+        @Override
+        public boolean overSteps(float yaw) {
+            return LongBody.this.fits(yaw, true);
+        }
+    };
     public final Rump rump;
     /** De las patas de delante a las de atras (pixeles): recien nacido y lo que gana al crecer. */
     private final double bornLength, grownLength;
@@ -50,26 +61,27 @@ public final class LongBody {
         y = mob.getY();
         z = mob.getZ();
         if (jump) {
-            trunk.reset(mob.getYRot(), this::fits);
+            trunk.reset(mob.getYRot(), room);
             dx = dz = 0;
         }
         boolean lying = sync != null && sync.has(AnimSync.LYING);
-        float yaw = trunk.tick(dx, dz, mob.getYRot(), mob.getYHeadRot(), length, lying || !mob.isAlive(), this::fits);
+        float yaw = trunk.tick(dx, dz, mob.getYRot(), mob.getYHeadRot(), length, lying || !mob.isAlive(), room);
         double rad = yaw * Mth.DEG_TO_RAD, rx = x + Math.sin(rad) * length, rz = z - Math.cos(rad) * length;
         rump.place(rx, ground(rx, rz), rz, (float) (0.9 * size), (float) (1.4 * size));
         return yaw;
     }
 
-    private boolean fits(float yaw) {
+    private boolean fits(float yaw, boolean overSteps) {
         double rad = yaw * Mth.DEG_TO_RAD, sin = Math.sin(rad), cos = -Math.cos(rad);
         double back = ground(x + sin * length, z + cos * length);
-        return clear(sin, cos, length, back, 0.4) && clear(sin, cos, length * 0.5, (back + y) / 2, 0.3);
+        double low = overSteps ? Math.min(back, y) + 1.02 : -1e9;
+        return clear(sin, cos, length, Math.max(back + 0.6 * size, low), 0.4) && clear(sin, cos, length * 0.5, Math.max((back + y) / 2 + 0.6 * size, low), 0.3);
     }
 
     /** Si el tronco no toca bloques a esa distancia de las patas de delante. Lo que hay bajo la panza no cuenta. */
-    private boolean clear(double sin, double cos, double at, double floor, double half) {
+    private boolean clear(double sin, double cos, double at, double bottom, double half) {
         double cx = x + sin * at, cz = z + cos * at, r = half * size;
-        return mob.level().noBlockCollision(mob, new AABB(cx - r, floor + 0.6 * size, cz - r, cx + r, floor + 1.25 * size, cz + r));
+        return mob.level().noBlockCollision(mob, new AABB(cx - r, bottom, cz - r, cx + r, bottom + 0.65 * size, cz + r));
     }
 
     /** Altura del suelo bajo la grupa: hasta un bloque mas arriba o mas abajo que las patas de delante. */

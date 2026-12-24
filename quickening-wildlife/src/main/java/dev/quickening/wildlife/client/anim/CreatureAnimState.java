@@ -828,46 +828,48 @@ public final class CreatureAnimState {
         climb.value = Mth.clamp(climb.value, -24f, 0f);
     }
 
-    /** Medidas de la cabeza de una vaca adulta: lo que sobresale por delante de las patas (bloques) y su media anchura. */
-    private static final double HEAD_REACH = 1.05, HEAD_HALF = 0.2;
+    /** Medidas de una vaca adulta (bloques): de las patas de delante al cuello, el cuello, la cabeza y su media anchura. */
+    private static final double NECK_AT = 0.16, NECK = 0.42, HEAD = 0.52, HEAD_HALF = 0.25;
 
     /** La cabeza sale por delante de la caja: si ahi hay bloques, se aparta hacia el lado libre o se encoge. */
     private void walls(LivingEntity entity, float dt) {
         if (entity.tickCount != lastWallTick) {
             lastWallTick = entity.tickCount;
-            float yaw = renderBody - headYaw * Mth.RAD_TO_DEG;
             double size = shift / 9.0 * entity.getScale();
             wallGoal = 0f;
             shrinkGoal = 0f;
-            double room = headRoom(entity, yaw, size), best = room;
+            double room = headRoom(entity, 0f, size), best = room;
             if (room < 1) {
                 // Primero hacia el lado al que ya se habia apartado
                 float side = wallTurn.value < 0f ? -1f : 1f;
                 for (float a = 12f; a <= 84f && best < 1; a += 12f) {
                     for (int k = 0; k < 2 && best < 1; k++, side = -side) {
-                        if (Math.abs(Mth.wrapDegrees(yaw + side * a - renderBody)) > 85f) continue;
-                        double r = headRoom(entity, yaw + side * a, size);
+                        if (Math.abs(headYaw * Mth.RAD_TO_DEG + side * a) > 85f) continue;
+                        double r = headRoom(entity, side * a, size);
                         if (r > best + 0.05) {
                             best = r;
-                            wallGoal = -side * a;
+                            wallGoal = side * a;
                         }
                     }
                 }
-                shrinkGoal = (float) ((1 - best) * HEAD_REACH * 16);
+                shrinkGoal = (float) ((1 - best) * (NECK + HEAD) * 16);
             }
         }
         wallYaw = wallTurn.update(wallGoal, 60f, 15f, dt) * Mth.DEG_TO_RAD;
         wallPull = Mth.clamp(wallShrink.update(shrinkGoal, 90f, 19f, dt), 0f, 7f);
     }
 
-    /** Parte (0 a 1) de lo que sobresale la cabeza que cabe con ese giro. */
-    private static double headRoom(LivingEntity entity, float yaw, double size) {
-        double sin = -Mth.sin(yaw * Mth.DEG_TO_RAD), cos = Mth.cos(yaw * Mth.DEG_TO_RAD), reach = HEAD_REACH * size, room = 1;
+    /** Parte (0 a 1) del cuello y la cabeza que cabe si se apartan esos grados (+ a la izquierda). El cuello hace 0.6 del giro. */
+    private double headRoom(LivingEntity entity, float aside, double size) {
+        double body = renderBody * Mth.DEG_TO_RAD, neck = body - headYaw * neckShare - 0.6 * aside * Mth.DEG_TO_RAD;
+        double head = body - headYaw - aside * Mth.DEG_TO_RAD, room = 1;
+        Vec3 from = entity.position().add(-Math.sin(body) * NECK_AT * size, 1.15 * size, Math.cos(body) * NECK_AT * size);
         for (int side = -1; side <= 1; side += 2) {
-            Vec3 from = entity.position().add(-cos * side * HEAD_HALF * size, 1.15 * size, sin * side * HEAD_HALF * size);
-            var hit = entity.level().clip(new net.minecraft.world.level.ClipContext(from, from.add(sin * reach, 0, cos * reach),
+            Vec3 way = new Vec3(-Math.sin(neck) * NECK - Math.sin(head) * HEAD - Math.cos(head) * side * HEAD_HALF, 0,
+                    Math.cos(neck) * NECK + Math.cos(head) * HEAD - Math.sin(head) * side * HEAD_HALF).scale(size);
+            var hit = entity.level().clip(new net.minecraft.world.level.ClipContext(from, from.add(way),
                     net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, entity));
-            if (hit.getType() != net.minecraft.world.phys.HitResult.Type.MISS) room = Math.min(room, hit.getLocation().distanceTo(from) / reach);
+            if (hit.getType() != net.minecraft.world.phys.HitResult.Type.MISS) room = Math.min(room, hit.getLocation().distanceTo(from) / way.length());
         }
         return room;
     }

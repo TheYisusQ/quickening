@@ -11,6 +11,11 @@ public final class Trunk {
     /** Si el cuerpo cabe con ese giro (grados). */
     public interface Room {
         boolean fits(float yaw);
+
+        /** Si cabe sin contar los escalones que se pueden subir o bajar. */
+        default boolean overSteps(float yaw) {
+            return fits(yaw);
+        }
     }
 
     /** Lo mas que se separa el cuerpo de hacia donde anda, y lo que gira de mas para ponerse recto, por tic. */
@@ -24,9 +29,11 @@ public final class Trunk {
     static final float MAX_TURN = 14f;
     /** De cuanto en cuanto se busca un giro libre, y hasta donde. */
     static final float SEARCH = 6f, SEARCH_MAX = 120f;
+    /** Andando tan recto como esto, lo que toca la grupa es el escalon por el que acaban de pasar las patas de delante. */
+    static final float ALONG = 15f;
 
     private float yaw = Float.NaN;
-    private boolean turning, toGaze;
+    private boolean turning, toGaze, onStep;
     private int gazing, rest;
 
     public float yaw() {
@@ -36,7 +43,7 @@ public final class Trunk {
     /** Vuelve a empezar mirando hacia ahi (al aparecer o tras un salto de sitio). */
     public void reset(float to, Room room) {
         yaw = free(to, to, room);
-        turning = false;
+        turning = onStep = false;
         gazing = 0;
     }
 
@@ -52,6 +59,7 @@ public final class Trunk {
         if (Float.isNaN(yaw)) reset(facing, room);
         double moved = Math.sqrt(dx * dx + dz * dz);
         float want = yaw;
+        boolean along = false;
         if (moved > 0.004) {
             turning = false;
             gazing = 0;
@@ -60,6 +68,7 @@ public final class Trunk {
             want = (float) (Mth.atan2(bz, bx) * Mth.RAD_TO_DEG) - 90f;
             // De paso, da pasos de lado para ponerse recta
             float bend = Mth.wrapDegrees(facing - want);
+            along = Math.abs(bend) < ALONG;
             float more = Math.min(Math.abs(bend), STRAIGHTEN * (float) Math.min(1, moved / 0.08));
             more = Math.max(more, Math.abs(bend) - MAX_BEND);
             want += Math.copySign(more, bend);
@@ -82,7 +91,9 @@ public final class Trunk {
         // Quieta del todo, basta con mirar de vez en cuando si le han puesto un bloque
         if (want == yaw && ++rest % 10 != 0) return yaw;
         want = yaw + Mth.clamp(Mth.wrapDegrees(want - yaw), -MAX_TURN, MAX_TURN);
-        float to = free(want, yaw, room);
+        // Un escalon no la aparta: ni al cruzarlo ni si se para encima
+        onStep = !room.fits(want) && (along || onStep) && room.overSteps(want);
+        float to = onStep ? want : free(want, yaw, room);
         if (to != want && moved <= 0.004) turning = false;
         yaw = Mth.wrapDegrees(yaw + Mth.clamp(Mth.wrapDegrees(to - yaw), -MAX_TURN, MAX_TURN));
         return yaw;

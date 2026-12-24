@@ -96,6 +96,31 @@ class TrunkTest {
         assertEquals(0, w.inside);
     }
 
+    /** Un escalon cruzado de frente no la tuerce, aunque se pare con la grupa en el borde. */
+    @Test
+    void itCrossesSteps() {
+        Trunk trunk = new Trunk();
+        double[] z = {0};
+        Trunk.Room room = new Trunk.Room() {
+            @Override
+            public boolean fits(float yaw) {
+                double back = z[0] - Math.cos(Math.toRadians(yaw)) * LENGTH;
+                return back + 0.4 < 3 || back - 0.4 > 3;
+            }
+
+            @Override
+            public boolean overSteps(float yaw) {
+                return true;
+            }
+        };
+        trunk.reset(0, room);
+        for (int t = 0; t < 60; t++) {
+            boolean stop = t > 40;
+            if (!stop) z[0] += 0.1;
+            assertEquals(0, trunk.tick(0, stop ? 0 : 0.1, 0, 0, LENGTH, false, room), 0.01);
+        }
+    }
+
     /** Si le ponen un bloque encima, se aparta poco a poco. */
     @Test
     void itMakesRoom() {

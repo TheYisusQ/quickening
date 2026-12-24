@@ -30,6 +30,11 @@ public abstract class AbstractCowMixin extends Animal implements LongBody.Owner 
     private void quickening$create(EntityType<?> type, Level level, CallbackInfo info) {
         quickening$body = new LongBody(this, 8.5, 17);
         quickening$parts = new PartEntity<?>[] {quickening$body.rump};
+        // Los numeros los reparte un contador que tambien usan los hilos que generan el mundo: pueden no salir seguidos
+        for (int i = 0; i < 16 && !level.isClientSide() && quickening$body.rump.getId() != getId() + 1; i++) {
+            setId(quickening$body.rump.getId());
+            quickening$body.rump.setId(level.getNextEntityId());
+        }
     }
 
     @Override

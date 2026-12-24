@@ -85,8 +85,8 @@
     "leg_up": 4.0,
     "leg_down": 1.5,
     "pivot_y": 12,
-    "stiffness": 60,
-    "damping": 14
+    "stiffness": 110,
+    "damping": 19
   },
   "lean": {
     "turn": 0.035,
