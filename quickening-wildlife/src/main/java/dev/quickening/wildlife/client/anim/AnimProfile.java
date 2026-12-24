@@ -37,6 +37,8 @@ public final class AnimProfile {
     public float jawVocal = 20f, jawMaxOpen = 28f, jawMaxSide = 8f;
     /** Lo que abre al escupir (llamas, 0.39.0; 0 si no escupe). Va dentro de {@link #jawMaxOpen}. */
     public float jawSpit = 0f;
+    /** Gestos (llama, 0.41.0), en grados: orejas pegadas atras, nariz arriba al avisar, labio colgando. */
+    public float gestureEarPin = 0f, gestureNoseUp = 0f, gestureLip = 0f;
 
     // Mirar
     public float lookMaxYaw = 55, lookMaxPitchUp = 25, lookMaxPitchDown = 40, lookStiffness = 70, lookDamping = 18;
@@ -272,6 +274,12 @@ public final class AnimProfile {
             jawMaxOpen = f(jw, "max_open", jawMaxOpen);
             jawMaxSide = f(jw, "max_side", jawMaxSide);
             jawSpit = f(jw, "spit", jawSpit);
+        }
+        JsonObject ge = obj(o, "gesture");
+        if (ge != null) {
+            gestureEarPin = f(ge, "ear_pin", gestureEarPin);
+            gestureNoseUp = f(ge, "nose_up", gestureNoseUp);
+            gestureLip = f(ge, "lip", gestureLip);
         }
         JsonObject t = obj(o, "terrain");
         if (t != null) {

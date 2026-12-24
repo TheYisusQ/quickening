@@ -7,6 +7,8 @@ Versión aún sin publicar: las pruebas salen como 0.41.0-alpha.1, alpha.2... Ha
 **Quickening: Wildlife**
 - Un golpe hace huir al momento al caballo, burro, mula, llama y camello que estaba comiendo: ya no se quedan clavados terminando el bocado ni se encabritan un segundo antes de salir corriendo. La forma de comer de Minecraft, que los dejaba quietos hasta 2,5 s, ya no se usa en los que controla Quickening (pastan con la de Wildlife).
 - Tumbado, un susto lo levanta de un salto (unas tres veces más rápido que al levantarse tranquilo y sin tropiezos de las crías) en vez de esperar al levantarse lento.
+- Tampoco se quedan clavados por un golpe el camello sentado (se pone de pie al momento en vez de tardar 2,5 s sin poder andar, y arranca algo más rápido), el panda sentado, comiendo, panza arriba o rodando, ni el zorro dormido.
+- Llamas que escupen como las de verdad. A una persona casi nunca a la primera: el primer golpe la asusta y se aparta con las orejas pegadas atrás; si la vuelven a molestar (otro golpe, o pegados a ella) avisa: se para encarada, sube la nariz, resopla. Si aun así insisten, escupe una vez y después pone "mal sabor de boca" un rato (labio colgando, orejas medio atrás). Las crías no escupen a nadie. Con un lobo o un zorro hace de guardiana: grito de alarma, va hacia él, le escupe y le da coces si se acerca; solo una por rebaño, las demás se apartan. Y de vez en cuando, pastando pegadas, la más dominante echa a otra con un aviso o un escupitajo que no le hace daño ni asusta al rebaño. Nueva opción `llamas.spit_at_people` (desactivada, solo avisan).
 
 ## 0.40.0 (23 de diciembre de 2026)
 

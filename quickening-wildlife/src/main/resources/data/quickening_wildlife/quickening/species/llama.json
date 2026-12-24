@@ -455,23 +455,14 @@
     },
     {
       "id": "quickening_wildlife:spit",
-      "weight": 2.8,
+      "weight": 4.0,
       "inertia": 0.6,
       "considerations": [
         {
-          "name": "amenaza o ataque",
+          "name": "tiene a quien escupir",
           "input": {
-            "type": "any",
-            "inputs": [
-              {
-                "type": "hurt_recently"
-              },
-              {
-                "type": "proximity",
-                "kind": "quickening:threat",
-                "range": 12
-              }
-            ]
+            "type": "data",
+            "key": "quickening_wildlife:escupir"
           }
         },
         {
@@ -482,8 +473,8 @@
           },
           "curve": {
             "type": "linear",
-            "slope": 0.6,
-            "y_shift": 0.4
+            "slope": 0.3,
+            "y_shift": 0.7
           }
         }
       ]

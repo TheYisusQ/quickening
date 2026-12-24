@@ -73,6 +73,9 @@ public final class CreatureAnimState {
     public float flinch;
     /** Mandibula abierta por el sonido de ambiente (radianes, 0.31.0); {@link #vocal()} la dispara. */
     public float jawVocal;
+    /** Gestos de la llama (radianes): orejas atras, nariz arriba (se suma a la cabeza). */
+    public float earPin, noseUp;
+    private float pinAmount, noseAmount, lipAmount;
     private float vocalStart = -100f;
     private int vocalKind = Vocal.AMBIENT;
     /**
@@ -186,6 +189,16 @@ public final class CreatureAnimState {
             open = vt < 0f || vt > 0.8f ? 0f : vt < 0.1f ? vt / 0.1f : vt < 0.45f ? 1f : 1f - (vt - 0.45f) / 0.35f;
         }
         jawVocal = open * (vocalKind == Vocal.SPIT ? p.jawSpit : p.jawVocal) * Mth.DEG_TO_RAD;
+        if (p.gestureEarPin != 0f || p.gestureNoseUp != 0f || p.gestureLip != 0f) {
+            // Avisando: orejas pegadas y nariz arriba; con mal sabor de boca, labio colgando y orejas medio atras.
+            float pinGoal = sync.has(AnimSync.ANGRY) ? 1f : sync.has(AnimSync.SOUR) ? 0.45f : 0f;
+            pinAmount = approach(pinAmount, pinGoal, dt * 4f);
+            noseAmount = approach(noseAmount, sync.has(AnimSync.WARN) ? 1f : 0f, dt * 3.5f);
+            lipAmount = approach(lipAmount, sync.has(AnimSync.SOUR) && !sync.has(AnimSync.WARN) ? 1f : 0f, dt * 1.5f);
+            earPin = pinAmount * p.gestureEarPin * Mth.DEG_TO_RAD;
+            noseUp = noseAmount * p.gestureNoseUp * Mth.DEG_TO_RAD;
+            jawVocal = Math.max(jawVocal, lipAmount * p.gestureLip * Mth.DEG_TO_RAD);
+        }
 
         double dist = Math.sqrt(distanceSq);
         lod = failed ? LOD_CLIPS : dist <= p.lodFull ? LOD_FULL : dist <= p.lodMedium ? LOD_MEDIUM : LOD_CLIPS;
@@ -1043,5 +1056,9 @@ public final class CreatureAnimState {
 
     public float speed() {
         return speed;
+    }
+
+    private static float approach(float v, float goal, float step) {
+        return v < goal ? Math.min(goal, v + step) : Math.max(goal, v - step);
     }
 }

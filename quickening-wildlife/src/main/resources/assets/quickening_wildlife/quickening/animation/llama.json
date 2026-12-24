@@ -204,5 +204,11 @@
     "max_open": 24,
     "max_side": 6,
     "spit": 22
+  },
+  "gesture": {
+    "_": "Gestos (0.41.0): orejas pegadas atras al enfadarse, nariz arriba al avisar y labio colgando despues de escupir (grados)",
+    "ear_pin": 70,
+    "nose_up": 16,
+    "lip": 7
   }
 }

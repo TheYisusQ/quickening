@@ -18,6 +18,8 @@ import net.minecraft.network.codec.StreamCodec;
  */
 public record AnimSync(byte action, byte alert, byte flags, int lookEntity, long lookPos, byte growth) {
     public static final byte LYING = 1, SLEEPING = 2, EATING = 4;
+    /** Gestos de la llama (0.41.0): orejas pegadas atras, nariz arriba avisando, mal sabor de boca. */
+    public static final byte ANGRY = 8, WARN = 16, SOUR = 32;
     public static final long NO_POS = Long.MIN_VALUE;
     public static final byte GROWN = 15;
     public static final AnimSync NONE = new AnimSync((byte) 0, (byte) 0, (byte) 0, -1, NO_POS, GROWN);

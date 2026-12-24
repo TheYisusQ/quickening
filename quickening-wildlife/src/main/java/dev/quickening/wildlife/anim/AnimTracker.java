@@ -89,6 +89,8 @@ public final class AnimTracker {
         // Pastar y beber esperan con el temporizador puesto mientras comen o beben (ver Graze y Drink).
         if ((action == AnimAction.GRAZE || action == AnimAction.DRINK) && brain.actionTimer() > 0L) flags |= AnimSync.EATING;
 
+        flags |= dev.quickening.wildlife.behavior.Llamas.animFlags(mob);
+
         // A donde mira: la amenaza, lo desconocido o el agua al beber. Si no, el cliente usa la cabeza de Minecraft.
         int lookEntity = -1;
         long lookPos = AnimSync.NO_POS;

@@ -11,5 +11,8 @@
   "quickening_wildlife.configuration.body": "Big animals' footing",
   "quickening_wildlife.configuration.body.tooltip": "Big animals don't stay perched on the corner of their box.",
   "quickening_wildlife.configuration.body.support_fix": "Fix footing",
-  "quickening_wildlife.configuration.body.support_fix.tooltip": "On: an animal standing on just the corner of a block steps down, and one whose hind (or front) legs have no ground steps forward (or back)."
+  "quickening_wildlife.configuration.body.support_fix.tooltip": "On: an animal standing on just the corner of a block steps down, and one whose hind (or front) legs have no ground steps forward (or back).",
+  "quickening_wildlife.configuration.llamas": "Llamas",
+  "quickening_wildlife.configuration.llamas.spit_at_people": "Spit at people",
+  "quickening_wildlife.configuration.llamas.spit_at_people.tooltip": "On: a llama that keeps being pestered after its warning (ears back, nose up, snort) ends up spitting at the person. Off: it only warns. It always spits at wolves and foxes."
 }

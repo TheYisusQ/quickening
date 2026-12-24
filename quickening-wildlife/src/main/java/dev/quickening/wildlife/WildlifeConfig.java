@@ -24,6 +24,7 @@ public final class WildlifeConfig {
 
     /** Si los animales grandes se bajan de una esquina o dan un paso cuando sus patas quedan sin suelo (0.34.0). */
     public final ModConfigSpec.BooleanValue supportFix;
+    public final ModConfigSpec.BooleanValue llamaSpit;
 
     private WildlifeConfig(ModConfigSpec.Builder b) {
         b.comment("Montar animales. Mientras llega el sistema de monta universal, los montables vienen desactivados:",
@@ -45,6 +46,14 @@ public final class WildlifeConfig {
                         "si sus patas de atras (o de delante) quedan sin suelo, da un paso adelante (o atras).")
                 .translation("quickening_wildlife.configuration.body.support_fix")
                 .define("support_fix", true);
+        b.pop();
+        b.comment("Llamas.")
+                .translation("quickening_wildlife.configuration.llamas")
+                .push("llamas");
+        llamaSpit = b.comment("true = una llama a la que siguen molestando despues de avisar acaba escupiendo a la persona;",
+                        "false = solo avisa (orejas atras, nariz arriba, resoplido). A lobos y zorros escupe siempre.")
+                .translation("quickening_wildlife.configuration.llamas.spit_at_people")
+                .define("spit_at_people", true);
         b.pop();
     }
 

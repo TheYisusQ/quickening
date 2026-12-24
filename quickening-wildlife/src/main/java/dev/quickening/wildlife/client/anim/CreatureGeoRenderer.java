@@ -237,7 +237,7 @@ public abstract class CreatureGeoRenderer<E extends Mob, S extends LivingEntityR
         BoneSnapshot head = snap(model, snapshots, p.head);
         if (head != null) {
             head.setRotY(head.getRotY() + st.headYaw);
-            head.setRotX(head.getRotX() + st.headPitch + st.flinch * p.flinchHead * Mth.DEG_TO_RAD);
+            head.setRotX(head.getRotX() + st.headPitch + st.noseUp + st.flinch * p.flinchHead * Mth.DEG_TO_RAD);
             head.setTranslateY(head.getTranslateY() - st.flinch * p.flinchDrop);
         }
         // Mandibula: clip + sonido, con limites duros para que nunca atraviese la cabeza. En el convenio
@@ -287,6 +287,8 @@ public abstract class CreatureGeoRenderer<E extends Mob, S extends LivingEntityR
             BoneSnapshot r = snap(model, snapshots, p.ears[0]), l = snap(model, snapshots, p.ears[1]);
             if (r != null) { r.setRotY(r.getRotY() + st.earYaw); r.setRotZ(r.getRotZ() + st.earRight); limitEar(r, p, 1); }
             if (l != null) { l.setRotY(l.getRotY() + st.earYaw); l.setRotZ(l.getRotZ() + st.earLeft); limitEar(l, p, -1); }
+            // Orejas pegadas atras (llama): despues del limite, que solo deja moverlas un poco hacia la cabeza.
+            if (st.earPin != 0f) { if (r != null) r.setRotX(r.getRotX() + st.earPin); if (l != null) l.setRotX(l.getRotX() + st.earPin); }
         }
         if (st.lod != CreatureAnimState.LOD_FULL) return;
         BoneSnapshot body = snap(model, snapshots, p.body);

@@ -258,25 +258,12 @@ public final class Specials {
         }
     }
 
-    /** Escupir (llama) a quien la amenaza, desde lejos y cada dos segundos. */
+    /** Escupir (llama): avisar, escupir o hacer de guardiana, segun {@link Llamas}. */
     public static final class Spit implements ActionBehavior {
         @Override
         public Status tick(Mob mob, EcoBrain brain, long now, float seconds) {
             if (!(mob instanceof Llama llama)) return Status.FAILURE;
-            LivingEntity target = foe(mob, brain, now);
-            if (target == null) return Status.SUCCESS;
-            llama.getLookControl().setLookAt(target, 30f, 30f);
-            double d2 = mob.distanceToSqr(target);
-            if (d2 > 12 * 12) {
-                Movement.follow(mob, target, 1.0);
-            } else {
-                Movement.stop(mob);
-                if (now >= brain.actionTimer()) {
-                    llama.performRangedAttack(target, 1f);
-                    brain.setActionTimer(now + 40);
-                }
-            }
-            return Status.RUNNING;
+            return Llamas.tick(llama, brain, now);
         }
     }
 

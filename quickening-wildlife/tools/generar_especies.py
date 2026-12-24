@@ -183,8 +183,10 @@ def add_specials(name, obj):
                        C("hambre", need("hunger"), logi(10, 0.45)), C("hay presa", knows("prey")),
                        C("cerca", prox("prey", 12), poly(0.5)), inertia=0.5))
     if name in ("llama", "trader_llama"):
-        acts.append(special("spit", 2.8, C("amenaza o ataque", any_of({"type": "hurt_recently"}, prox("threat", 12))),
-                            C("agresiva", trait("aggression"), lin(0.6, 0.4)), inertia=0.6))
+        # 0.41.0: ya no escupe a quien le pega a la primera; Llamas.java decide cuando avisa, escupe
+        # o hace de guardiana (dato quickening_wildlife:escupir) y aqui solo pesa mas que huir.
+        acts.append(special("spit", 4.0, C("tiene a quien escupir", {"type": "data", "key": W + "escupir"}),
+                            C("agresiva", trait("aggression"), lin(0.3, 0.7)), inertia=0.6))
     if name == "pufferfish":
         acts.append(special("puff", 4.0, C("hay amenaza", knows("threat")), C("cerca", prox("threat", 6), poly(0.5)),
                             inertia=0.6))
@@ -335,7 +337,7 @@ species = {
                         flee_args=(2.5, -0.4, 14)),
     "mule": herbivore("minecraft:mule", "herd", perception(18, 320, 18, 10), rates(1.5, 1, 1), wolves,
                       flee_args=(2.5, -0.4, 14)),
-    # Las llamas no huyen: escupen a los lobos con su IA original (por eso remove_wandering).
+    # Las llamas hacen de guardianas ante lobos y zorros (Llamas.java); de las personas se apartan.
     "llama": {**herbivore("minecraft:llama", "herd", perception(18, 300, 14, 10), rates(1.5, 0.8, 1.2), wolves)},
     "trader_llama": {**herbivore("minecraft:trader_llama", "herd", perception(18, 300, 14, 10), rates(1.5, 0.8, 1.2), wolves)},
     # --- picotean u hozan ---
@@ -602,7 +604,7 @@ LOCOMOTION = {
     "hoglin": loco(180, 80, 1.6, True, 0.3, 2, 0.5),
     # Muy lentos al girar: el caballo arranca rapido pero al galope traza curvas amplias.
     "horse": loco(140, 45, 1.4, True, 0.25, 2, 0.6), "donkey": loco(140, 50, 1.1, True, 0.25, 2, 0.5),
-    "mule": loco(140, 50, 1.1, True, 0.25, 2, 0.5), "camel": loco(100, 40, 0.8, True, 0.2, 2, 0.6),
+    "mule": loco(140, 50, 1.1, True, 0.25, 2, 0.5), "camel": loco(130, 50, 1.1, True, 0.2, 2, 0.6),
     "sniffer": loco(80, 30, 0.6, True, 0.2, 1, 0.6), "strider": loco(120, 50, 0.8, True, sep=0.5),
     "axolotl": loco(300, 160, 2.5, False, 0.3, 2),
     # Nadadores y voladores: aun usan la navegacion de Minecraft, pero quedan definidos para cuando

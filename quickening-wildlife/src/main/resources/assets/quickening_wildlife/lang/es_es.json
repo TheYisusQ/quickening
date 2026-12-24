@@ -11,5 +11,8 @@
   "quickening_wildlife.configuration.body": "Apoyo de los animales grandes",
   "quickening_wildlife.configuration.body.tooltip": "Los animales grandes no se quedan subidos en la esquina de su caja.",
   "quickening_wildlife.configuration.body.support_fix": "Corregir el apoyo",
-  "quickening_wildlife.configuration.body.support_fix.tooltip": "Activado: un animal quieto apoyado solo en la esquina de un bloque se baja, y uno con las patas de atrás (o de delante) sin suelo da un paso adelante (o atrás)."
+  "quickening_wildlife.configuration.body.support_fix.tooltip": "Activado: un animal quieto apoyado solo en la esquina de un bloque se baja, y uno con las patas de atrás (o de delante) sin suelo da un paso adelante (o atrás).",
+  "quickening_wildlife.configuration.llamas": "Llamas",
+  "quickening_wildlife.configuration.llamas.spit_at_people": "Escupir a las personas",
+  "quickening_wildlife.configuration.llamas.spit_at_people.tooltip": "Activado: una llama a la que siguen molestando después de avisar (orejas atrás, nariz arriba, resoplido) acaba escupiendo a la persona. Desactivado: solo avisa. A lobos y zorros les escupe siempre."
 }
