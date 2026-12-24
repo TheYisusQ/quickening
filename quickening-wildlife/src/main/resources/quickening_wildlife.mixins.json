@@ -1,0 +1,18 @@
+{
+  "required": true,
+  "package": "dev.quickening.wildlife.mixin",
+  "mixins": [
+    "ArmadilloMixin",
+    "AxolotlMixin",
+    "CatMixin",
+    "FoxMixin",
+    "OcelotMixin",
+    "PandaMixin",
+    "PufferfishAccessor"
+  ],
+  "client": [],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "minVersion": "0.8"
+}

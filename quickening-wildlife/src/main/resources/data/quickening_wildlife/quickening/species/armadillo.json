@@ -528,5 +528,11 @@
   "path_costs": {
     "open_sky": 0.3,
     "threats": 6
+  },
+  "vanilla_off": {
+    "quickening_wildlife:armadillo_roll_on_hit": "always",
+    "ambient_sound": [
+      "quickening:sleep"
+    ]
   }
 }

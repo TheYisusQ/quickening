@@ -478,5 +478,10 @@
   },
   "vision": {
     "night_vision": 0.6
+  },
+  "vanilla_off": {
+    "ambient_sound": [
+      "quickening:sleep"
+    ]
   }
 }

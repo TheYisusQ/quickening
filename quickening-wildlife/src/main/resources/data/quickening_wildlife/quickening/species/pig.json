@@ -680,5 +680,10 @@
     },
     "default": 0.2,
     "threats": 5
+  },
+  "vanilla_off": {
+    "ambient_sound": [
+      "quickening:sleep"
+    ]
   }
 }

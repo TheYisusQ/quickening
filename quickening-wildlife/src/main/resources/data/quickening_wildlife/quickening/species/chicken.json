@@ -505,5 +505,10 @@
   "path_costs": {
     "open_sky": 0.3,
     "threats": 8
+  },
+  "vanilla_off": {
+    "ambient_sound": [
+      "quickening_wildlife:roost_high"
+    ]
   }
 }

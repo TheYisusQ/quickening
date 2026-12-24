@@ -651,5 +651,15 @@
   "path_costs": {
     "open_sky": 0.4,
     "threats": 4
+  },
+  "vanilla_off": {
+    "pick_up_loot": "always",
+    "quickening_wildlife:fox_wake": "always",
+    "quickening_wildlife:fox_clear_crouch": "always",
+    "quickening_wildlife:fox_eat_held": "always",
+    "ambient_sound": [
+      "quickening_wildlife:nap",
+      "quickening_wildlife:stalk"
+    ]
   }
 }

@@ -554,5 +554,13 @@
   },
   "vision": {
     "night_vision": 0.35
+  },
+  "vanilla_off": {
+    "pick_up_loot": "always",
+    "quickening_wildlife:panda_worried_sit": "always",
+    "quickening_wildlife:panda_eat_held": "always",
+    "ambient_sound": [
+      "quickening:sleep"
+    ]
   }
 }

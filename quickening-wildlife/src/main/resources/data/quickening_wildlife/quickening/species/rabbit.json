@@ -540,5 +540,10 @@
   "path_costs": {
     "open_sky": 0.5,
     "threats": 8
+  },
+  "vanilla_off": {
+    "ambient_sound": [
+      "quickening:sleep"
+    ]
   }
 }

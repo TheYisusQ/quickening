@@ -9,6 +9,16 @@ Versión aún sin publicar: las pruebas salen como 0.41.0-alpha.1, alpha.2... Ha
 - Tumbado, un susto lo levanta de un salto (unas tres veces más rápido que al levantarse tranquilo y sin tropiezos de las crías) en vez de esperar al levantarse lento.
 - Tampoco se quedan clavados por un golpe el camello sentado (se pone de pie al momento en vez de tardar 2,5 s sin poder andar, y arranca algo más rápido), el panda sentado, comiendo, panza arriba o rodando, ni el zorro dormido.
 - Llamas que escupen como las de verdad. A una persona casi nunca a la primera: el primer golpe la asusta y se aparta con las orejas pegadas atrás; si la vuelven a molestar (otro golpe, o pegados a ella) avisa: se para encarada, sube la nariz, resopla. Si aun así insisten, escupe una vez y después pone "mal sabor de boca" un rato (labio colgando, orejas medio atrás). Las crías no escupen a nadie. Con un lobo o un zorro hace de guardiana: grito de alarma, va hacia él, le escupe y le da coces si se acerca; solo una por rebaño, las demás se apartan. Y de vez en cuando, pastando pegadas, la más dominante echa a otra con un aviso o un escupitajo que no le hace daño ni asusta al rebaño. Nueva opción `llamas.spit_at_people` (desactivada, solo avisan).
+- Los animales ya no hacen por su cuenta lo que Minecraft les mandaba fuera de su IA; ahora lo decide su comportamiento de Wildlife:
+  - el ajolote golpeado ya no se queda haciéndose el muerto para siempre, y cuando se hace el muerto por su cuenta se le ve tumbado y se levanta al acabar;
+  - el zorro dormido ya no se despierta solo con una tormenta (sí si le asustan), no se come al rato lo que lleva en la boca y ya no recoge objetos del suelo;
+  - el panda preocupado ya no se sienta solo con tormenta (antes, en pantalla, se le veía sentado mientras andaba), no se pone a comer al azar lo que tiene y ya no recoge objetos; el delfín tampoco;
+  - el armadillo ya no se enrolla solo con cada golpe;
+  - el gato y el ocelote ya no se ponen de pie mientras acechan;
+  - caballos, burros, mulas y camellos no se paran a comer al azar, y caballos, burros y mulas no se encabritan con un golpe;
+  - mientras duermen, se esconden, se hacen el muerto o acechan, no hacen sus ruidos.
+- El pez globo se vuelve a hinchar de verdad cada vez: a partir de la segunda se deshinchaba al momento.
+- La cabra que embiste contra piedra, troncos, minerales o hielo compacto puede perder un cuerno, como en Minecraft (con Quickening ya no los soltaba).
 
 **Quickening API**
 - Las crías heredan la personalidad de sus padres (valentía, sociabilidad, curiosidad...), con algo de variación. Antes les tocaba una al azar.

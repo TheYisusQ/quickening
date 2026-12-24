@@ -725,5 +725,10 @@
   },
   "path_costs": {
     "threats": 4
+  },
+  "vanilla_off": {
+    "ambient_sound": [
+      "quickening:sleep"
+    ]
   }
 }

@@ -832,6 +832,36 @@ with open(d + '../susto.json', 'w', encoding='utf-8', newline='\n') as f:
                **{"minecraft:" + k: v for k, v in sorted(SUSTO.items())}}, f, ensure_ascii=False, indent=2)
     f.write('\n')
 
+
+# --- Lo que Minecraft decide fuera de su IA y se apaga (0.41.0, ver docs/json-vanilla-off.md) ---
+# Los de Wildlife (quickening_wildlife:...) los cortan sus mixins; los demas, la API.
+VANILLA_OFF = {
+    "horse": {"horse_graze": "always", "rear_on_hit": "always"},
+    "donkey": {"horse_graze": "always", "rear_on_hit": "always"},
+    "mule": {"horse_graze": "always", "rear_on_hit": "always"},
+    "camel": {"horse_graze": "always"},
+    "fox": {"pick_up_loot": "always", W + "fox_wake": "always", W + "fox_clear_crouch": "always",
+            W + "fox_eat_held": "always"},
+    "panda": {"pick_up_loot": "always", W + "panda_worried_sit": "always", W + "panda_eat_held": "always"},
+    "dolphin": {"pick_up_loot": "always"},
+    "axolotl": {W + "axolotl_play_dead": "always"},
+    "armadillo": {W + "armadillo_roll_on_hit": "always"},
+    "cat": {W + "feline_speed_pose": "always"},
+    "ocelot": {W + "feline_speed_pose": "always"},
+}
+# Callado mientras duerme, se esconde, se hace el muerto o acecha.
+QUIET = ["quickening:sleep", W + "nap", W + "roost", W + "roost_high", W + "hide_in_stone", W + "play_dead", W + "stalk"]
+
+def vanilla_off(name, obj):
+    off = dict(VANILLA_OFF.get(name, {}))
+    ids = {a["id"] for a in obj["actions"]}
+    quiet = [a for a in QUIET if a in ids]
+    if quiet:
+        off["ambient_sound"] = quiet
+    if off:
+        obj["vanilla_off"] = off
+    return obj
+
 for name, obj in species.items():
     add_basics(name, obj)
     add_specials(name, obj)
@@ -842,6 +872,7 @@ for name, obj in species.items():
     pace(name, obj)
     unknown_reaction(name, obj)
     add_movement(name, obj)
+    vanilla_off(name, obj)
     with open(d + name + '.json', 'w', encoding='utf-8', newline='\n') as f:
         json.dump(obj, f, ensure_ascii=False, indent=2)
         f.write('\n')

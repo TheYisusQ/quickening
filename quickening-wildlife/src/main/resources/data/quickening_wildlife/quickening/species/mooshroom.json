@@ -562,5 +562,10 @@
       "minecraft:mycelium": 0
     },
     "default": 0.5
+  },
+  "vanilla_off": {
+    "ambient_sound": [
+      "quickening:sleep"
+    ]
   }
 }

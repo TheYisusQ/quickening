@@ -604,5 +604,11 @@
       "#minecraft:sand": 0
     },
     "default": 0.2
+  },
+  "vanilla_off": {
+    "horse_graze": "always",
+    "ambient_sound": [
+      "quickening:sleep"
+    ]
   }
 }
