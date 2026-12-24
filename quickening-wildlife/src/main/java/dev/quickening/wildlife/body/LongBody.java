@@ -2,15 +2,18 @@ package dev.quickening.wildlife.body;
 
 import dev.quickening.wildlife.anim.AnimSync;
 import dev.quickening.wildlife.anim.AnimTracker;
+import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** El {@link Trunk} de un animal del juego: sus medidas, los bloques que lo rodean y la caja de la grupa. */
@@ -57,9 +60,37 @@ public final class LongBody {
         return entity instanceof Owner owner ? owner.quickening$longBody() : null;
     }
 
-    /** Un jugador no atraviesa el cuerpo de un animal vivo. */
-    public static boolean solidFor(Mob mob, Entity other) {
-        return other instanceof Player && mob.isAlive() && !mob.isPassengerOfSameVehicle(other);
+    /** Lo mas que se aparta por tic a un jugador que se ha quedado dentro del cuerpo. */
+    private static final double SHOVE = 0.25;
+    /** Con los pies hundidos menos que esto en el lomo, se le sube; con mas, se le aparta de lado. */
+    private static final double SUNK = 0.3;
+    /** Lo que puede hundirse uno en el lomo para que el animal no lo tome por alguien que tiene delante. */
+    private static final double ON_TOP = 0.6;
+    private static boolean ignored;
+
+    /**
+     * Un jugador no atraviesa el cuerpo de un animal vivo. Quien lo para es su propio cliente, que es quien lo mueve;
+     * al servidor solo le hace falta saber que esta de pie encima, o creeria que vuela.
+     */
+    public static boolean solidFor(Mob mob, Entity part, Entity other) {
+        if (!(other instanceof Player) || !mob.isAlive() || mob.isPassengerOfSameVehicle(other)) return false;
+        return other.level().isClientSide() || !ignored && other.getY() > part.getBoundingBox().maxY - 0.01;
+    }
+
+    /** Hace algo en el hilo del servidor como si los cuerpos no fueran firmes. */
+    public static <T> T withoutBodies(Supplier<T> what) {
+        ignored = true;
+        try {
+            return what.get();
+        } finally {
+            ignored = false;
+        }
+    }
+
+    /** Si el animal se para ante el: un jugador que tiene delante, no uno que lleva encima ni uno sobre el que cae. */
+    public static boolean blocks(Mob mob, Entity other) {
+        return other instanceof Player player && player.isAlive() && !player.isSpectator() && !mob.isPassengerOfSameVehicle(player)
+                && player.getY() < mob.getBoundingBox().maxY - ON_TOP && player.getBoundingBox().maxY > mob.getY() + ON_TOP;
     }
 
     /** Un tic, con el animal ya movido. Devuelve el giro del cuerpo. */
@@ -91,13 +122,30 @@ public final class LongBody {
             double rad = yaw * Mth.DEG_TO_RAD, rx = x + Math.sin(rad) * length, rz = z - Math.cos(rad) * length;
             rump.place(rx, ground(rx, rz), rz, (float) (0.9 * size), (float) (1.4 * size));
         }
-        // En el cliente cada animal empuja al jugador con su propia caja, y la grupa no esta en esa cuenta
-        if (mob.level().isClientSide() && rump.isPushable()) {
+        if (mob.level().isClientSide()) {
             for (Player player : mob.level().players()) {
-                if (player.isLocalPlayer() && player.isPushable() && player.getBoundingBox().intersects(rump.getBoundingBox())) rump.push(player);
+                if (!player.isLocalPlayer() || player.isSpectator() || player.noPhysics || player.isPassenger()) continue;
+                if (solidFor(mob, mob, player)) shove(player, mob.getBoundingBox());
+                if (solidFor(mob, rump, player)) shove(player, rump.getBoundingBox());
             }
         }
         return yaw;
+    }
+
+    /** Si el animal se le ha echado encima, aparta al jugador por el lado mas corto; dentro, lo atravesaria. */
+    private static void shove(Player player, AABB box) {
+        AABB own = player.getBoundingBox();
+        if (!own.deflate(1e-4).intersects(box)) return;
+        double up = box.maxY - own.minY;
+        if (up < SUNK) {
+            player.move(MoverType.SELF, new Vec3(0, Math.min(up, SHOVE), 0));
+            return;
+        }
+        double east = box.maxX - own.minX, west = own.maxX - box.minX, south = box.maxZ - own.minZ, north = own.maxZ - box.minZ;
+        double x = east < west ? east : -west, z = south < north ? south : -north;
+        boolean alongX = Math.abs(x) < Math.abs(z);
+        double by = Mth.clamp(alongX ? x : z, -SHOVE, SHOVE);
+        player.move(MoverType.SELF, alongX ? new Vec3(by, 0, 0) : new Vec3(0, 0, by));
     }
 
     private boolean fits(float yaw, boolean overSteps) {

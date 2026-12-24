@@ -910,10 +910,10 @@ public final class CreatureAnimState {
     }
 
     private void terrain(LivingEntity entity, float partialTick, float bodyRot, AnimProfile p, float dt, float[] feet) {
-        boolean grounded = entity.onGround() && !entity.isInWater();
-        // Las alturas del suelo se recalculan como mucho cada 2 tics.
+        // Las alturas del suelo se recalculan como mucho cada 2 tics. Solo para los animales con el cuerpo a remolque;
+        // los demas van como en terreno llano (groundTarget a 0).
         float walk = Mth.clamp(speed / 0.8f, 0f, 1f);
-        if (entity.tickCount - lastGroundTick >= (shift != 0f && walk > 0.1f ? 1 : 2) || entity.tickCount < lastGroundTick) {
+        if (shift != 0f && (entity.tickCount - lastGroundTick >= (walk > 0.1f ? 1 : 2) || entity.tickCount < lastGroundTick)) {
             lastGroundTick = entity.tickCount;
             float a = (180f - bodyRot) * Mth.DEG_TO_RAD;
             float cos = Mth.cos(a), sin = Mth.sin(a);
@@ -924,36 +924,30 @@ public final class CreatureAnimState {
             for (int i = 0; i < 4; i++) {
                 float lx = feet[i * 2] / 16f, lz = feet[i * 2 + 1] / 16f;
                 // Con el torso inclinado, las patas de atras quedan mas cerca de las de delante
-                if (shift != 0f && i >= 2) lz = lz * Mth.cos(terrainPitch.value * Mth.DEG_TO_RAD) + HIP / 16f * Mth.sin(terrainPitch.value * Mth.DEG_TO_RAD);
+                if (i >= 2) lz = lz * Mth.cos(terrainPitch.value * Mth.DEG_TO_RAD) + HIP / 16f * Mth.sin(terrainPitch.value * Mth.DEG_TO_RAD);
                 double wx = entity.getX() + lx * cos + lz * sin;
                 double wz = entity.getZ() - lx * sin + lz * cos;
                 boolean fore = i < 2 && ahead > 0.05f;
                 if (fore) { wx += fx; wz += fz; }
-                if (shift != 0f) {
-                    // A remolque, cada par sigue en su suelo aunque el animal este saltando el escalon. Lo que
-                    // hay por delante solo cuenta si sube: al bajar, primero llegan las patas
-                    float none = i < 2 ? 0f : (groundTarget[0] + groundTarget[1]) / 2f;
-                    float h = entity.isInWater() ? 0f : groundHeight(entity.level(), wx, entity.getY(), wz, 1.05, i < 2 ? 1.3 : 2.4, none);
-                    if (i >= 2 && none - h > TRAIL_DROP) h = none;
-                    if (fore) h = Math.max(h, groundHeight(entity.level(), wx - fx, entity.getY(), wz - fz, 1.05, 1.3, h));
-                    groundTarget[i] = h;
-                    continue;
-                }
-                groundTarget[i] = grounded ? groundHeight(entity.level(), wx, entity.getY(), wz, fore ? 1.05 : 0.5) : 0f;
+                // A remolque, cada par sigue en su suelo aunque el animal este saltando el escalon. Lo que
+                // hay por delante solo cuenta si sube: al bajar, primero llegan las patas
+                float none = i < 2 ? 0f : (groundTarget[0] + groundTarget[1]) / 2f;
+                float h = entity.isInWater() ? 0f : groundHeight(entity.level(), wx, entity.getY(), wz, 1.05, i < 2 ? 1.3 : 2.4, none);
+                if (i >= 2 && none - h > TRAIL_DROP) h = none;
+                if (fore) h = Math.max(h, groundHeight(entity.level(), wx - fx, entity.getY(), wz - fz, 1.05, 1.3, h));
+                groundTarget[i] = h;
             }
-            if (shift != 0f) {
-                float front = (groundTarget[0] + groundTarget[1]) / 2f, hind = (groundTarget[2] + groundTarget[3]) / 2f;
-                if (walk > 0.1f && !entity.isInWater()) {
-                    double bx = -Mth.sin(bodyRot * Mth.DEG_TO_RAD), bz = Mth.cos(bodyRot * Mth.DEG_TO_RAD);
-                    double f = feet[1] / 16f, b = feet[5] / 16f * Mth.cos(terrainPitch.value * Mth.DEG_TO_RAD);
-                    float rampF = ramp(entity, entity.getX() - bx * f, entity.getZ() - bz * f, bx, bz, front);
-                    float rampB = ramp(entity, entity.getX() - bx * b, entity.getZ() - bz * b, bx, bz, rampF);
-                    front += (rampF - front) * walk;
-                    hind += (rampB - hind) * walk;
-                }
-                frontY = entity.getY() + front;
-                hindY = entity.getY() + hind;
+            float front = (groundTarget[0] + groundTarget[1]) / 2f, hind = (groundTarget[2] + groundTarget[3]) / 2f;
+            if (walk > 0.1f && !entity.isInWater()) {
+                double bx = -Mth.sin(bodyRot * Mth.DEG_TO_RAD), bz = Mth.cos(bodyRot * Mth.DEG_TO_RAD);
+                double f = feet[1] / 16f, b = feet[5] / 16f * Mth.cos(terrainPitch.value * Mth.DEG_TO_RAD);
+                float rampF = ramp(entity, entity.getX() - bx * f, entity.getZ() - bz * f, bx, bz, front);
+                float rampB = ramp(entity, entity.getX() - bx * b, entity.getZ() - bz * b, bx, bz, rampF);
+                front += (rampF - front) * walk;
+                hind += (rampB - hind) * walk;
             }
+            frontY = entity.getY() + front;
+            hindY = entity.getY() + hind;
         }
         // Alturas respecto al dibujo, que va por debajo de la entidad mientras sube un escalon.
         float lag = climb.value / 16f;

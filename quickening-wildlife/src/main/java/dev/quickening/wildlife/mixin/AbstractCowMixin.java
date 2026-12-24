@@ -45,7 +45,12 @@ public abstract class AbstractCowMixin extends Animal implements LongBody.Owner 
 
     @Override
     public boolean canBeCollidedWith(Entity other) {
-        return LongBody.solidFor(this, other) || super.canBeCollidedWith(other);
+        return LongBody.solidFor(this, this, other) || super.canBeCollidedWith(other);
+    }
+
+    @Override
+    public boolean canCollideWith(Entity other) {
+        return LongBody.blocks(this, other) || super.canCollideWith(other);
     }
 
     @Override

@@ -4,6 +4,8 @@
   "mixins": [
     "AbstractCowMixin",
     "LevelMixin",
+    "CrammingMixin",
+    "PlayerMoveMixin",
     "ArmadilloMixin",
     "AxolotlMixin",
     "CatMixin",
