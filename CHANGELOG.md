@@ -30,6 +30,8 @@ Versión aún sin publicar: las pruebas salen como 0.41.0-alpha.1, alpha.2... Ha
 - Animaciones nuevas para todas ellas: andar, trotar, galopar, pastar, beber, rumiar, tumbarse, dormirse con la cabeza en el costado, despertar y levantarse.
 - Cola de vaca de cinco tramos: el animal mueve la base y el resto cae por su peso, choca con las patas, la grupa y el suelo, y al espantar moscas da un latigazo sobre el lomo.
 - La vaca y la champiñaca dan un respingo con los golpes y se sacuden al salir del agua, y ya no levantan la cabeza de golpe al dejar de pastar o de beber.
+- Los cascos de la vaca y la champiñaca siguen el suelo que tienen debajo aunque el cuerpo se incline, y ya no lo atraviesan al trotar, al frenar ni en los escalones.
+- Dibujar muchas vacas juntas cuesta menos: comparten textura y se ahorran las caras que nadie ve.
 - Las vacas ya no dan leche sin parar: tras ordeñar a una hay que esperar medio día de juego, más o menos según su raza y sus genes. Los toros no dan. Nueva opción `cows.infinite_milk` para volver a la leche de Minecraft.
 - La carne de una vaca depende de su tamaño: una mediana da una vez y media la de Minecraft, y las grandes más. El cuero no cambia.
 - Moverse da hambre: cuanto más rápido va un animal, más energía gasta. Antes un caballo quieto y uno al galope gastaban lo mismo.

@@ -162,6 +162,14 @@ public abstract class CreatureGeoRenderer<E extends Mob, S extends LivingEntityR
             beforeUpdate(entity, st);
             int vocal = Vocal.take(entity);
             if (vocal != 0) st.vocal(vocal);
+            float[][] hooves = hooves(st);
+            if (hooves != null && !st.planted) {
+                st.planted = true;
+                for (int i = 0; i < 4; i++) {
+                    st.hoofAt[i * 2] = hooves[i][0];
+                    st.hoofAt[i * 2 + 1] = hooves[i][2];
+                }
+            }
             st.update(entity, sync, state.bodyRot, state.yRot, state.xRot,
                     state.distanceToCameraSq, partialTick, profile, feet(profile, st));
         } catch (RuntimeException e) {
@@ -370,12 +378,13 @@ public abstract class CreatureGeoRenderer<E extends Mob, S extends LivingEntityR
     }
 
     /**
-     * Pata con medidas ({@link #hooves}): gira lo mismo que las demas y despues sube o baja la cadera,
-     * que va tapada por el cuerpo, hasta dejar el casco a la altura que le da el clip mas lo que pidan
-     * el terreno y los pasos. Asi no se clava ni flota aunque la zancada sea otra.
+     * Pata con medidas ({@link #hooves}): gira lo mismo que las demas y despues sube o baja el casco hasta
+     * dejarlo a la altura que le da el clip sobre el suelo que tiene debajo, contando con lo inclinado y lo
+     * bajo que este el cuerpo en ese momento. Lo que sube lo hace doblando la rodilla y, un poco, metiendo
+     * la cadera, que va tapada.
      */
     private static void plant(BoneSnapshot leg, BoneSnapshot low, CreatureAnimState st, AnimProfile p, int i, float swing, float[] m) {
-        float height = hoofHeight(leg, low, m) * st.liftScale + st.legOffset[i] + st.footLift[i];
+        float lift = Math.max(0f, hoofHeight(leg, low, m, null, null, 0)) * st.liftScale + st.extraLift[i] + st.footLift[i] + st.jump;
         // La coz de una cabriola (patas de atras) si levanta el casco
         boolean kick = i >= 2;
         leg.setRotX(swing * st.swingX + (kick ? 0f : st.legSwing[i]));
@@ -383,24 +392,55 @@ public abstract class CreatureGeoRenderer<E extends Mob, S extends LivingEntityR
         if (st.footShift[i] != 0f) side += (float) Math.atan2(st.footShift[i], p.legLength);
         leg.setRotZ(leg.getRotZ() + side);
         low.setRotX(low.getRotX() * st.liftScale);
-        float a = m[1] - m[4], b = m[4] - m[8];
-        knee(leg, low, p, i, Math.max(0f, st.legOffset[i] + st.footLift[i]), a, b, 0.6f * (a + b));
-        leg.setTranslateY(leg.getTranslateY() + height - hoofHeight(leg, low, m));
+        float a = m[1] - m[4], b = m[4] - m[8], max = 0.6f * (a + b);
+        float upright = Mth.cos(st.modelPitch * Mth.DEG_TO_RAD) * Mth.cos(st.modelRoll * Mth.DEG_TO_RAD);
+        float goal = st.hoofGround[i] + lift;
+        float need = (goal - hoofHeight(leg, low, m, st, p, i)) / upright;
+        need = need > 0f ? Math.min(need, max) : Math.max(need * st.standOn, -p.legDown);
+        float base = leg.getTranslateY();
+        // Lo poco se arregla con la cadera: doblar la rodilla para medio pixel se veria temblar
+        if (need > 0f) knee(leg, low, p, i, st.standOn * need * need / (need + 1f), a, b, max);
+        if (need != 0f) {
+            float rest = (goal - hoofHeight(leg, low, m, st, p, i)) / upright;
+            leg.setTranslateY(base + Mth.clamp(need > 0f ? rest : Math.max(rest, need), -p.legDown, max));
+        }
         if (kick) leg.setRotX(leg.getRotX() + st.legSwing[i]);
     }
 
-    /** Altura de lo mas bajo de la suela en esta pose. */
-    private static float hoofHeight(BoneSnapshot leg, BoneSnapshot low, float[] m) {
+    /**
+     * Altura de lo mas bajo de la suela en esta pose: en el modelo sin inclinar o, con {@code st}, tal como
+     * se va a dibujar (y apunta en {@link CreatureAnimState#hoofAt} donde queda el casco {@code i}).
+     */
+    private static float hoofHeight(BoneSnapshot leg, BoneSnapshot low, float[] m, CreatureAnimState st, AnimProfile p, int i) {
         float lx = low.getRotX(), sl = Mth.sin(lx), cl = Mth.cos(lx);
         float x = leg.getRotX(), y = leg.getRotY(), z = leg.getRotZ();
         float ca = Mth.cos(x), sa = Mth.sin(x), cb = Mth.cos(y), sb = Mth.sin(y), cc = Mth.cos(z), sc = Mth.sin(z);
-        float best = Float.MAX_VALUE;
+        float sp = 0f, cp = 1f, sr = 0f, cr = 1f, pivot = 0f, drop = 0f;
+        if (st != null) {
+            float pitch = st.modelPitch * Mth.DEG_TO_RAD, roll = st.modelRoll * Mth.DEG_TO_RAD;
+            sp = Mth.sin(pitch);
+            cp = Mth.cos(pitch);
+            sr = Mth.sin(roll);
+            cr = Mth.cos(roll);
+            pivot = p.terrainPivotY;
+            drop = st.modelDrop;
+        }
+        float best = Float.MAX_VALUE, midX = 0f, midZ = 0f;
         for (int corner = 0; corner < 4; corner++) {
             float px = m[6 + (corner & 1)] - m[0], dy = m[8] - m[4], dz = m[9 + (corner >> 1)] - m[5];
             float py = m[4] + dy * cl - dz * sl + low.getTranslateY() - m[1], pz = m[5] + dy * sl + dz * cl + low.getTranslateZ() - m[2];
-            best = Math.min(best, sc * cb * px + (sc * sb * sa + cc * ca) * py + (sc * sb * ca - cc * sa) * pz);
+            float ox = cc * cb * px + (cc * sb * sa - sc * ca) * py + (cc * sb * ca + sc * sa) * pz + m[0];
+            float oy = sc * cb * px + (sc * sb * sa + cc * ca) * py + (sc * sb * ca - cc * sa) * pz + m[1] + leg.getTranslateY();
+            float oz = -sb * px + cb * sa * py + cb * ca * pz + m[2] + leg.getTranslateZ();
+            best = Math.min(best, (ox * sr + (oy - pivot) * cr) * cp - oz * sp + pivot + drop);
+            midX += ox / 4f;
+            midZ += oz / 4f;
         }
-        return best + m[1] + leg.getTranslateY();
+        if (st != null) {
+            st.hoofAt[i * 2] = midX;
+            st.hoofAt[i * 2 + 1] = midZ;
+        }
+        return best;
     }
 
     /**

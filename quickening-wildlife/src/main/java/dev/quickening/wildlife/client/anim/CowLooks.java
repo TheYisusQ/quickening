@@ -2,22 +2,12 @@ package dev.quickening.wildlife.client.anim;
 
 import com.geckolib.cache.model.BakedGeoModel;
 import com.geckolib.cache.model.GeoBone;
-import com.geckolib.cache.model.GeoLocator;
-import com.geckolib.cache.model.GeoQuad;
-import com.geckolib.cache.model.GeoVertex;
 import com.geckolib.cache.model.ModelProperties;
-import com.geckolib.cache.model.cuboid.CuboidGeoBone;
-import com.geckolib.cache.model.cuboid.GeoCube;
-import com.mojang.blaze3d.platform.NativeImage;
 import dev.quickening.wildlife.QuickeningWildlifeMod;
+import dev.quickening.wildlife.cattle.CowMesh;
 import dev.quickening.wildlife.cattle.CowShape;
 import dev.quickening.wildlife.cattle.TailPhysics;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
-import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -40,8 +30,10 @@ public final class CowLooks {
     /** Una vaca lista para dibujar. */
     public static final class Look {
         public final CowShape.Key key;
-        /** Nombre de su geometria y de su textura. */
+        /** Nombre de su geometria. */
         public final Identifier id;
+        /** Donde esta su textura. */
+        final CowPages.Place place = new CowPages.Place();
         final BakedGeoModel model;
         final TailPhysics.Rig tail;
         /** Pivotes de {@link TailPhysics#SOLIDS}. */
@@ -56,7 +48,7 @@ public final class CowLooks {
             this.key = key;
             this.id = id;
             CowShape shape = new CowShape(key);
-            model = bake(shape, id);
+            model = bake(shape, id, place);
             tail = new TailPhysics.Rig(shape);
             pixels = shape.pixels;
             for (int i = 0; i < solids.length; i++) solids[i] = shape.bones.get(TailPhysics.SOLIDS[i]).pivot;
@@ -97,7 +89,8 @@ public final class CowLooks {
         if (look == null) return null;
         look.used = now;
         if (look.pixels != null) {
-            upload(look);
+            CowPages.put(look.place, look.pixels);
+            look.pixels = null;
             READY.put(look.id, look);
         }
         return look;
@@ -111,15 +104,6 @@ public final class CowLooks {
     static BakedGeoModel model(Identifier id) {
         Look look = READY.get(id);
         return look == null ? null : look.model;
-    }
-
-    private static void upload(Look look) {
-        NativeImage image = new NativeImage(CowShape.SIZE, CowShape.SIZE, true);
-        for (int y = 0; y < CowShape.SIZE; y++) {
-            for (int x = 0; x < CowShape.SIZE; x++) image.setPixel(x, y, look.pixels[y * CowShape.SIZE + x]);
-        }
-        look.pixels = null;
-        Minecraft.getInstance().getTextureManager().register(look.id, new DynamicTexture(look.id::toString, image));
     }
 
     private static void clean(long now) {
@@ -138,68 +122,24 @@ public final class CowLooks {
                 continue;
             }
             it.remove();
-            if (READY.remove(look.id) != null) Minecraft.getInstance().getTextureManager().release(look.id);
+            if (READY.remove(look.id) != null) CowPages.free(look.place);
         }
     }
 
     // --- Geometria de GeckoLib ------------------------------------------------------------------------
 
-    private static BakedGeoModel bake(CowShape shape, Identifier id) {
-        Map<CowShape.Bone, List<CowShape.Bone>> children = new HashMap<>();
-        Map<CowShape.Bone, List<GeoCube>> cubes = new HashMap<>();
-        List<CowShape.Bone> top = new ArrayList<>();
-        for (CowShape.Bone b : shape.bones.values()) {
-            if (b.parent == null) top.add(b);
-            else children.computeIfAbsent(b.parent, k -> new ArrayList<>()).add(b);
-        }
-        for (CowShape.Cube c : shape.cubes) cubes.computeIfAbsent(c.bone, k -> new ArrayList<>()).add(cube(c));
-        GeoBone[] bones = new GeoBone[top.size()];
-        for (int i = 0; i < bones.length; i++) bones[i] = bone(top.get(i), null, children, cubes);
-        return new BakedGeoModel(bones, Map.of(), new ModelProperties(id, "geometry.cow", null, null, null, CowShape.SIZE, CowShape.SIZE));
+    private static BakedGeoModel bake(CowShape shape, Identifier id, CowPages.Place place) {
+        List<CowMesh.Part> parts = new CowMesh(shape).parts;
+        List<GeoBone> top = new ArrayList<>();
+        for (CowMesh.Part part : parts) if (part.parent == null) top.add(bone(part, null, parts, place));
+        return new BakedGeoModel(top.toArray(GeoBone[]::new), Map.of(), new ModelProperties(id, "geometry.cow", null, null, null, CowShape.SIZE, CowShape.SIZE));
     }
 
-    private static GeoBone bone(CowShape.Bone b, GeoBone parent, Map<CowShape.Bone, List<CowShape.Bone>> children, Map<CowShape.Bone, List<GeoCube>> cubes) {
-        List<CowShape.Bone> own = children.getOrDefault(b, List.of());
-        GeoBone[] array = new GeoBone[own.size()];
-        GeoBone out = new CuboidGeoBone(parent, b.name, array, cubes.getOrDefault(b, List.of()).toArray(GeoCube[]::new), new GeoLocator[0],
-                (float) b.pivot[0], (float) b.pivot[1], (float) b.pivot[2],
-                (float) Math.toRadians(b.rotation[0]), (float) Math.toRadians(b.rotation[1]), (float) Math.toRadians(b.rotation[2]));
-        for (int i = 0; i < array.length; i++) array[i] = bone(own.get(i), out, children, cubes);
+    private static GeoBone bone(CowMesh.Part part, GeoBone parent, List<CowMesh.Part> parts, CowPages.Place place) {
+        List<CowMesh.Part> own = parts.stream().filter(p -> p.parent == part).toList();
+        GeoBone[] children = new GeoBone[own.size()];
+        GeoBone out = new CowBone(parent, part, children, place);
+        for (int i = 0; i < children.length; i++) children[i] = bone(own.get(i), out, parts, place);
         return out;
-    }
-
-    /** Esquinas de cada cara en el orden de GeckoLib (x, y, z; 1 = el lado mayor), segun {@link CowShape.Face}. */
-    private static final int[][][] CORNERS = {
-            {{1, 1, 0}, {1, 1, 1}, {1, 0, 1}, {1, 0, 0}},
-            {{0, 1, 0}, {1, 1, 0}, {1, 0, 0}, {0, 0, 0}},
-            {{0, 1, 1}, {0, 1, 0}, {0, 0, 0}, {0, 0, 1}},
-            {{1, 1, 1}, {0, 1, 1}, {0, 0, 1}, {1, 0, 1}},
-            {{0, 1, 1}, {1, 1, 1}, {1, 1, 0}, {0, 1, 0}},
-            {{0, 0, 0}, {1, 0, 0}, {1, 0, 1}, {0, 0, 1}}};
-    private static final Direction[] SIDES = {Direction.EAST, Direction.NORTH, Direction.WEST, Direction.SOUTH, Direction.UP, Direction.DOWN};
-
-    private static GeoCube cube(CowShape.Cube c) {
-        GeoQuad[] quads = new GeoQuad[6];
-        double[][] ends = {c.from, c.to};
-        for (CowShape.Face f : CowShape.Face.values()) {
-            int n = f.ordinal();
-            double[] uv = c.uv[n];
-            GeoVertex[] vertices = new GeoVertex[4];
-            for (int i = 0; i < 4; i++) {
-                int[] at = CORNERS[n][i];
-                double x = ends[at[0]][0], y = ends[at[1]][1], z = ends[at[2]][2];
-                // La esquina de su trozo de textura que cae en este vertice
-                for (int corner = 0; corner < 4; corner++) {
-                    int s = corner & 1, t = corner >> 1;
-                    double[] p = c.point(f, s, t);
-                    if (Math.abs(p[0] - x) + Math.abs(p[1] - y) + Math.abs(p[2] - z) > 1e-6) continue;
-                    vertices[i] = new GeoVertex((float) (x / 16), (float) (y / 16), (float) (z / 16),
-                            (float) ((uv[0] + s * uv[2]) / CowShape.SIZE), (float) ((uv[1] + t * uv[3]) / CowShape.SIZE));
-                }
-            }
-            Vector3f normal = SIDES[n].step();
-            quads[n] = new GeoQuad(vertices, normal.x, normal.y, normal.z, SIDES[n]);
-        }
-        return new GeoCube(quads, Vec3.ZERO, Vec3.ZERO, new Vec3(c.to[0] - c.from[0], c.to[1] - c.from[1], c.to[2] - c.from[2]));
     }
 }

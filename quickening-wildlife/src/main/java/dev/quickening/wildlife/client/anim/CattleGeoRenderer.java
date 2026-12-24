@@ -64,6 +64,8 @@ abstract class CattleGeoRenderer<E extends Animal, S extends LivingEntityRenderS
             mine.key = key(entity, st.growth);
         }
         AnimProfile base = anim.profile();
+        // Tras un rato sin verse, su sitio puede ser ya de otra: se pide de nuevo
+        if (mine.look != null && mine.look.place.page() == null) mine.look = null;
         if (mine.look == null || !mine.look.key.equals(mine.key)) {
             CowLooks.Look made = CowLooks.get(mine.key, base.legs);
             if (made != null) mine.look = made;
@@ -102,7 +104,8 @@ abstract class CattleGeoRenderer<E extends Animal, S extends LivingEntityRenderS
 
     @Override
     protected Identifier texture(S state) {
-        return modelFor(state);
+        CowLooks.Look look = lookOf(state);
+        return look == null ? null : look.place.page();
     }
 
     @Override

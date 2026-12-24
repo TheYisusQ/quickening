@@ -77,6 +77,22 @@ public final class CreatureAnimState {
     public float modelPitch, modelRoll, modelDrop;
     /** Ajuste vertical de cada pata (pixeles), en el orden de {@link AnimProfile#legs}. */
     public final float[] legOffset = new float[4];
+    /**
+     * Para las especies que dan las medidas de sus patas ({@link CreatureGeoRenderer#hooves}): cada casco se
+     * apoya en el suelo que tiene debajo, este como este inclinado el cuerpo. {@link #hoofGround} es la
+     * altura de ese suelo respecto al dibujo (pixeles) y {@link #hoofAt}, donde quedo el casco (x, z) en el
+     * ultimo fotograma.
+     */
+    boolean planted;
+    final float[] hoofGround = new float[4], hoofAt = new float[8];
+    /** Lo que cada pata levanta de mas al andar (crias) y lo que sube el animal entero en un salto, en pixeles. */
+    final float[] extraLift = new float[4];
+    float jump;
+    /** 1: los cascos siguen el suelo; 0 (tumbado, en el aire): van con el cuerpo, pero sin hundirse. */
+    float standOn = 1f;
+    private final double[] hoofY = {Double.NaN, Double.NaN, Double.NaN, Double.NaN};
+    private final double[] hoofGoal = new double[4];
+    private int lastHoofTick = -1;
     /** Respiracion: escala extra del cuerpo. */
     public float breath;
     /** Golpe: 0 nada, 1 encogida del todo. */
@@ -271,6 +287,7 @@ public final class CreatureAnimState {
         if (lod == LOD_FULL) {
             climbStep(entity, partialTick, p, dt);
             terrain(entity, renderBody, p, dt, feet);
+            if (planted) hooves(entity, partialTick, renderBody, dt);
             steps(p, dt, feet);
             lean(p, dt);
             if (clumsy > 0f) clumsy(p, dt, time);
@@ -290,6 +307,7 @@ public final class CreatureAnimState {
             for (int i = 0; i < 4; i++) legOffset[i] = 0f;
             terrainPitch.snap(0f); terrainRoll.snap(0f); terrainDrop.snap(0f); leanRoll.snap(0f); leanPitch.snap(0f);
             climb.snap(0f);
+            java.util.Arrays.fill(hoofY, Double.NaN);
             lastRenderY = Double.NaN;
             for (Spring s : legs) s.snap(0f);
             flinchSpring.snap(0f);
@@ -836,6 +854,35 @@ public final class CreatureAnimState {
     }
 
     /**
+     * El suelo que tiene debajo cada casco, donde esta de verdad y no bajo la cadera. Se guarda en alturas
+     * del mundo: asi no le afecta que el animal suba o baje entre dos tics.
+     */
+    private void hooves(LivingEntity entity, float partialTick, float bodyRot, float dt) {
+        float size = entity.getScale();
+        if (entity.tickCount != lastHoofTick) {
+            lastHoofTick = entity.tickCount;
+            float a = (180f - bodyRot) * Mth.DEG_TO_RAD, cos = Mth.cos(a), sin = Mth.sin(a);
+            for (int i = 0; i < 4; i++) {
+                float lx = hoofAt[i * 2] * size / 16f, lz = hoofAt[i * 2 + 1] * size / 16f;
+                float h = groundHeight(entity.level(), entity.getX() + lx * cos + lz * sin, entity.getY(), entity.getZ() - lx * sin + lz * cos, i < 2 ? 1.05 : 0.5);
+                // Las de delante se levantan ya para el escalon que viene
+                if (i < 2) h = Math.max(h, groundTarget[i]);
+                hoofGoal[i] = entity.getY() + h;
+            }
+        }
+        double y = entity.getPosition(partialTick).y;
+        for (int i = 0; i < 4; i++) {
+            double go = hoofGoal[i] - hoofY[i];
+            hoofY[i] = Double.isNaN(hoofY[i]) || Math.abs(go) > 2 ? hoofGoal[i] : hoofY[i] + go * (1 - Math.exp(-dt * (go > 0 ? 30 : 14)));
+            hoofGround[i] = (float) ((hoofY[i] - y) * 16 - climb.value) / size;
+        }
+        boolean on = lying == Lying.STAND && entity.onGround() && !entity.isInWater();
+        standOn += ((on ? 1f : 0f) - standOn) * (1f - (float) Math.exp(-dt * 8f));
+        jump = 0f;
+        java.util.Arrays.fill(extraLift, 0f);
+    }
+
+    /**
      * Altura del suelo (relativa a {@code y}) bajo un punto, entre {@code +up} y -1 bloques. Por
      * encima de medio bloque solo cuenta si se puede pisar (no hay nada encima): un muro no es un
      * escalon.
@@ -1037,7 +1084,8 @@ public final class CreatureAnimState {
             legSplay[i] = side * splay;
             legSwing[i] = 0f;
             strideJitter[i] = 1f + c * walkWeight * p.clumsyStride * noise(t * 1.3f, i + 1);
-            legOffset[i] += c * walkWeight * p.clumsyLift * Math.max(0f, noise(t * 2.1f, i + 5));
+            extraLift[i] = c * walkWeight * p.clumsyLift * Math.max(0f, noise(t * 2.1f, i + 5));
+            legOffset[i] += extraLift[i];
         }
 
         // Tambaleo: al paso del andar, y muy poco de pie
@@ -1067,7 +1115,8 @@ public final class CreatureAnimState {
 
         // Al correr: botes y, de vez en cuando, una cabriola (salto con coz)
         if (running) {
-            modelDrop += c * p.clumsyHop * Math.abs(Mth.sin(gaitPhase * Mth.TWO_PI));
+            jump = c * p.clumsyHop * Math.abs(Mth.sin(gaitPhase * Mth.TWO_PI));
+            modelDrop += jump;
             caperTimer -= dt;
             if (caperTimer <= 0f) {
                 caperTimer = Mth.lerp(random.nextFloat(), p.caperMin, p.caperMax);
@@ -1080,6 +1129,7 @@ public final class CreatureAnimState {
         float q = Math.max(0f, caper.update(0f, 80f, 9f, dt));
         if (q > 0f) {
             modelDrop += q * p.caperJump;
+            jump += q * p.caperJump;
             modelPitch -= q * p.caperPitch;
             modelRoll += q * 0.5f * p.caperPitch * caperSide;
             legSwing[2] -= q * p.caperKick * Mth.DEG_TO_RAD;

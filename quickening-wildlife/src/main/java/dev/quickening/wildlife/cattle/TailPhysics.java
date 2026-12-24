@@ -143,6 +143,10 @@ public final class TailPhysics {
     private final boolean[] touching = new boolean[N];
     private int[][] face = new int[0][];
     private double[][][] local = new double[0][][];
+    /** Por caja, que puntos de la cola (un bit cada uno) estan a menos de {@link #NEAR}: los demas no llegan a chocar en este paso. */
+    private int[] near = new int[0];
+    private final double[] points = new double[6 * N];
+    private static final double NEAR = 3;
 
     /** Vuelve a colgar recta la proxima vez (el animal ha estado lejos o acaba de aparecer). */
     public void reset() {
@@ -180,6 +184,7 @@ public final class TailPhysics {
         if (face.length != rig.boxBone.length) {
             face = new int[rig.boxBone.length][2 * N];
             local = new double[rig.boxBone.length][2 * N][3];
+            near = new int[rig.boxBone.length];
         }
         if (dt <= 0) return;
         int steps = Math.max(1, (int) Math.ceil(dt * RATE - 1e-9));
@@ -272,7 +277,7 @@ public final class TailPhysics {
         }
         for (int pass = 0; pass < 6; pass++) {
             for (int i = 0; i < N; i++) link(i);
-            collide();
+            collide(pass == 0);
         }
         // Echada en el suelo se recoloca despacio
         double limit = 900, lowest = 99;
@@ -341,21 +346,39 @@ public final class TailPhysics {
         return j < N ? (joint(j - 1)[k] + p[j][k]) / 2 : p[j - N][k];
     }
 
-    private void locate() {
-        double[] q = new double[3];
-        for (int j = 0; j < 2 * N; j++) {
-            for (int k = 0; k < 3; k++) q[k] = point(j, k);
-            for (int b = 0; b < rig.boxBone.length; b++) {
-                double[] m = now.turn[rig.boxBone[b]], t = now.move[rig.boxBone[b]], ce = rig.center[b], out = local[b][j];
-                double x = q[0] - t[0], y = q[1] - t[1], z = q[2] - t[2];
-                for (int k = 0; k < 3; k++) out[k] = m[k] * x + m[3 + k] * y + m[6 + k] * z - ce[k];
+    /** Pone cada punto en los ejes de cada caja: todos y apunta cuales pueden chocar, o ({@code !all}) solo esos. */
+    private void locate(boolean all) {
+        if (all) for (int j = 0; j < 2 * N; j++) for (int k = 0; k < 3; k++) points[j * 3 + k] = point(j, k);
+        for (int b = 0; b < rig.boxBone.length; b++) {
+            int mask = near[b], found = 0;
+            if (!all && mask == 0) continue;
+            double[] m = now.turn[rig.boxBone[b]], t = now.move[rig.boxBone[b]], ce = rig.center[b], me = rig.half[b];
+            double m0 = m[0], m1 = m[1], m2 = m[2], m3 = m[3], m4 = m[4], m5 = m[5], m6 = m[6], m7 = m[7], m8 = m[8];
+            double tx = t[0], ty = t[1], tz = t[2], hx = me[0] + NEAR, hy = me[1] + NEAR, hz = me[2] + NEAR;
+            double[][] own = local[b];
+            for (int j = 0; j < 2 * N; j++) {
+                if (!all && (mask >> j & 1) == 0) continue;
+                double[] out = own[j];
+                double x, y, z;
+                if (all) {
+                    x = points[j * 3] - tx;
+                    y = points[j * 3 + 1] - ty;
+                    z = points[j * 3 + 2] - tz;
+                } else {
+                    x = point(j, 0) - tx;
+                    y = point(j, 1) - ty;
+                    z = point(j, 2) - tz;
+                }
+                double a = out[0] = m0 * x + m3 * y + m6 * z - ce[0], c = out[1] = m1 * x + m4 * y + m7 * z - ce[1], d = out[2] = m2 * x + m5 * y + m8 * z - ce[2];
+                if (all && Math.abs(a) < hx && Math.abs(c) < hy && Math.abs(d) < hz) found |= 1 << j;
             }
+            if (all) near[b] = found;
         }
     }
 
     /** Por que cara esta fuera cada punto de cada caja: se recuerda para no salir por el lado contrario. */
     private void sides() {
-        locate();
+        locate(true);
         for (int b = 0; b < rig.boxBone.length; b++) for (int j = 0; j < 2 * N; j++) {
             double[] q = local[b][j], me = rig.half[b];
             int axis = 0;
@@ -365,13 +388,14 @@ public final class TailPhysics {
     }
 
     /** Saca la cola del cuerpo, las patas y el suelo, por la cara por la que venia. */
-    private void collide() {
-        locate();
+    private void collide(boolean first) {
+        locate(first);
         for (int b = 0; b < rig.boxBone.length; b++) {
+            if (near[b] == 0) continue;
             double[] me = rig.half[b], m = now.turn[rig.boxBone[b]];
             for (int j = 1; j < 2 * N; j++) {
                 // El arranque de la cola sale del propio cuerpo
-                if (j == N && rig.boxBone[b] == 0) continue;
+                if ((near[b] >> j & 1) == 0 || j == N && rig.boxBone[b] == 0) continue;
                 int i = j % N;
                 double[] q = local[b][j];
                 double r = rig.radius[i];
