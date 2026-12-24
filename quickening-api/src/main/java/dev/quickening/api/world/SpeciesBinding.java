@@ -1,6 +1,7 @@
 package dev.quickening.api.world;
 
 import dev.quickening.api.core.EcoId;
+import dev.quickening.api.genetics.StatRanges;
 import dev.quickening.api.path.Locomotion;
 import dev.quickening.api.path.PathCosts;
 import dev.quickening.api.species.SpeciesProfile;
@@ -16,10 +17,11 @@ import dev.quickening.api.species.SpeciesProfile;
  * @param locomotion como gira y se mueve (lo que falte queda sin limitar)
  * @param pathCosts  preferencias de camino
  * @param vision     vision nocturna y silueta propia
+ * @param stats      que caracteristicas varian entre individuos y cuanto
  */
 public record SpeciesBinding(SpeciesProfile profile, EntityClassifier classifier, BlockClassifier blocks,
                              java.util.Set<String> senses, Locomotion locomotion, PathCosts pathCosts,
-                             dev.quickening.api.species.Vision vision) {
+                             dev.quickening.api.species.Vision vision, StatRanges stats) {
 
     /** Sentido extra: oye los ruidos del mundo (bloques rotos, puertas, peleas, pasos al correr). */
     public static final String NOISE = "noise";
@@ -33,6 +35,12 @@ public record SpeciesBinding(SpeciesProfile profile, EntityClassifier classifier
     public SpeciesBinding(SpeciesProfile profile, EntityClassifier classifier, BlockClassifier blocks,
                           java.util.Set<String> senses) {
         this(profile, classifier, blocks, senses, Locomotion.UNSET, PathCosts.NONE, dev.quickening.api.species.Vision.UNSET);
+    }
+
+    public SpeciesBinding(SpeciesProfile profile, EntityClassifier classifier, BlockClassifier blocks,
+                          java.util.Set<String> senses, Locomotion locomotion, PathCosts pathCosts,
+                          dev.quickening.api.species.Vision vision) {
+        this(profile, classifier, blocks, senses, locomotion, pathCosts, vision, StatRanges.NONE);
     }
 
     public SpeciesBinding {

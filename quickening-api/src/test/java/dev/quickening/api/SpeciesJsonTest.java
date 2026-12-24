@@ -74,4 +74,21 @@ class SpeciesJsonTest {
         assertTrue(plain.pathCosts().isEmpty());
         assertEquals(0.3f, plain.vision().nightVisionOrDefault());
     }
+
+    @Test
+    void parsesStats() {
+        String json = JSON.replace("\"social\": \"pack\",", """
+                "social": "pack",
+                "stats": {"speed": {"wild": 0.1, "max": 0.25}, "health": {"wild": 0.2}},
+                """);
+        SpeciesFile f = SpeciesFile.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(json)).getOrThrow();
+        var stats = f.toBinding().stats();
+        assertEquals(0.25f, stats.ranges().get(dev.quickening.api.genetics.Gene.SPEED).max());
+        assertEquals(0.2f, stats.ranges().get(dev.quickening.api.genetics.Gene.HEALTH).max(), "sin max, no pasa de lo natural");
+        assertFalse(stats.ranges().containsKey(dev.quickening.api.genetics.Gene.JUMP));
+        // Sin el bloque, todos iguales; y un gen o un rango mal escrito se rechaza.
+        assertTrue(SpeciesFile.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(JSON)).getOrThrow().stats().isEmpty());
+        assertTrue(SpeciesFile.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(json.replace("\"speed\"", "\"velocidad\""))).isError());
+        assertTrue(SpeciesFile.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(json.replace("0.25", "0.05"))).isError());
+    }
 }

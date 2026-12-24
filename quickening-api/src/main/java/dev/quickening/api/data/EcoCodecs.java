@@ -8,6 +8,9 @@ import dev.quickening.api.core.EcoId;
 import dev.quickening.api.decision.ActionDefinition;
 import dev.quickening.api.decision.Consideration;
 import dev.quickening.api.decision.ResponseCurve;
+import dev.quickening.api.genetics.Gene;
+import dev.quickening.api.genetics.GeneRange;
+import dev.quickening.api.genetics.StatRanges;
 import dev.quickening.api.path.Locomotion;
 import dev.quickening.api.path.PathCosts;
 import dev.quickening.api.species.PerceptionProfile;
@@ -113,4 +116,19 @@ public final class EcoCodecs {
             Codec.FLOAT.optionalFieldOf("open_sky", 0f).forGetter(PathCosts::openSky),
             Codec.FLOAT.optionalFieldOf("threats", 0f).forGetter(PathCosts::threats)
     ).apply(i, PathCosts::new));
+
+    private static final Codec<GeneRange> GENE_RANGE = RecordCodecBuilder.<float[]>create(i -> i.group(
+            Codec.FLOAT.fieldOf("wild").forGetter(r -> r[0]),
+            Codec.FLOAT.optionalFieldOf("max", -1f).forGetter(r -> r[1])
+    ).apply(i, (wild, max) -> new float[]{wild, max})).comapFlatMap(r -> {
+        try {
+            return DataResult.success(new GeneRange(r[0], r[1] < 0f ? r[0] : r[1]));
+        } catch (IllegalArgumentException e) {
+            return DataResult.error(e::getMessage);
+        }
+    }, r -> new float[]{r.wild(), r.max()});
+
+    /** Bloque "stats": que varia entre individuos. Sin {@code max}, criando no se pasa de lo natural. */
+    public static final Codec<StatRanges> STATS =
+            Codec.unboundedMap(lowerEnum(Gene.class), GENE_RANGE).xmap(StatRanges::new, StatRanges::ranges);
 }

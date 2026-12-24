@@ -28,6 +28,7 @@ public final class QuickeningWorld {
         Blood.init();
         Grudge.register();
         Guard.register();
+        Individuals.init();
     }
 
     /** El cerebro de una entidad, si Quickening la controla. */

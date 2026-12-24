@@ -55,5 +55,12 @@
   "quickening_api.configuration.paths.quickening_paths": "Rutas de Quickening",
   "quickening_api.configuration.paths.quickening_paths.tooltip": "Activado: rutas en cualquier ángulo, con giros, aceleración y andar de lado según la especie. Desactivado: las de Minecraft.",
   "quickening_api.configuration.paths.open_trapdoors_are_holes": "Trampillas abiertas = hueco",
-  "quickening_api.configuration.paths.open_trapdoors_are_holes.tooltip": "Activado: una trampilla abierta en el suelo es un hueco y los animales la rodean. Desactivado: como en Minecraft (la pisan y se caen)."
+  "quickening_api.configuration.paths.open_trapdoors_are_holes.tooltip": "Activado: una trampilla abierta en el suelo es un hueco y los animales la rodean. Desactivado: como en Minecraft (la pisan y se caen).",
+  "quickening_api.configuration.individuals": "Diferencias entre individuos",
+  "quickening_api.configuration.individuals.enabled": "Cada animal es distinto",
+  "quickening_api.configuration.individuals.enabled.tooltip": "Activado: cada animal tiene sus propias características y sus crías las heredan. Desactivado: todos los de una especie son iguales. Solo afecta a las especies que lo declaran.",
+  "quickening_api.configuration.individuals.intensity": "Intensidad de las diferencias",
+  "quickening_api.configuration.individuals.intensity.tooltip": "0 = nada, 1 = lo que dice cada especie, 2 = el doble.",
+  "quickening_api.configuration.individuals.breed_beyond_wild": "Mejorar criando",
+  "quickening_api.configuration.individuals.breed_beyond_wild.tooltip": "Activado: criando a los mejores se puede pasar de lo que se da en la naturaleza, hasta un límite. Desactivado: las crías nunca salen de lo natural."
 }
