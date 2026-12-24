@@ -290,6 +290,8 @@ public abstract class CreatureGeoRenderer<E extends Mob, S extends LivingEntityR
         if (neck != null) {
             neck.setRotY(neck.getRotY() + st.headYaw * share);
             neck.setRotX(neck.getRotX() + st.headPitch * share);
+            // Con el torso inclinado, la cabeza sigue casi derecha
+            if (st.shift != 0f) neck.setRotX(neck.getRotX() - 0.6f * st.modelPitch * Mth.DEG_TO_RAD);
             if (st.wallYaw != 0f) neck.setRotY(neck.getRotY() + 0.6f * st.wallYaw);
             if (st.wallPull != 0f) neck.setTranslateZ(neck.getTranslateZ() + st.wallPull);
             neck.setTranslateY(neck.getTranslateY() - st.flinch * p.flinchDrop);
@@ -399,6 +401,9 @@ public abstract class CreatureGeoRenderer<E extends Mob, S extends LivingEntityR
         }
     }
 
+    /** Lo que una pata sube o baja metiendo la cadera en el cuerpo, sin doblar la rodilla (pixeles). */
+    private static final float HIP_PLAY = 2.5f;
+
     /**
      * Pata con medidas ({@link #hooves}): gira lo mismo que las demas y despues sube o baja el casco hasta
      * dejarlo a la altura que le da el clip sobre el suelo que tiene debajo, contando con lo inclinado y lo
@@ -409,7 +414,9 @@ public abstract class CreatureGeoRenderer<E extends Mob, S extends LivingEntityR
         float lift = Math.max(0f, hoofHeight(leg, low, m, null, null, 0)) * st.liftScale + st.extraLift[i] + st.footLift[i] + st.jump;
         // La coz de una cabriola (patas de atras) si levanta el casco
         boolean kick = i >= 2;
-        leg.setRotX(swing * st.swingX + (kick ? 0f : st.legSwing[i]));
+        // A remolque el torso se inclina con la cuesta y las patas siguen a plomo
+        float plumb = st.shift == 0f ? 0f : -st.modelPitch * Mth.DEG_TO_RAD;
+        leg.setRotX(swing * st.swingX + plumb + (kick ? 0f : st.legSwing[i]));
         float side = st.legSplay[i] + swing * st.swingZ;
         if (st.footShift[i] != 0f) side += (float) Math.atan2(st.footShift[i], p.legLength);
         leg.setRotZ(leg.getRotZ() + side);
@@ -417,17 +424,20 @@ public abstract class CreatureGeoRenderer<E extends Mob, S extends LivingEntityR
         float a = m[1] - m[4], b = m[4] - m[8], max = 0.6f * (a + b);
         float upright = Mth.cos(st.modelPitch * Mth.DEG_TO_RAD) * Mth.cos(st.modelRoll * Mth.DEG_TO_RAD);
         float goal = st.hoofGround[i] + lift;
+        // A remolque, lo primero lo pone la cadera y la rodilla solo lo que pase de ahi
+        float hip = st.shift == 0f ? 0f : HIP_PLAY, down = st.shift == 0f ? p.legDown : 2f * p.legDown;
         float now = hoofHeight(leg, low, m, st, p, i), need = (goal - now) / upright;
-        need = need > 0f ? Math.min(need, max) : Math.max(need * st.standOn, -p.legDown);
+        need = need > 0f ? Math.min(need, max) : Math.max(need * st.standOn, -down);
         float base = leg.getTranslateY();
         // Lo poco se arregla con la cadera. La flexion crece con la raiz de lo que sube el pie: con el cubo,
         // la rodilla empieza a doblarse despacio y no tiembla con decimas de pixel. Va con algo de inercia, y
         // la cadera pone lo que falte: la suela no se mueve de su sitio
-        float raise = st.kneeRaise[i] += ((need > 0f ? st.standOn * need * need * need / (need * need + 1f) : 0f) - st.kneeRaise[i]) * st.kneeFollow;
+        float bend = Math.max(0f, need - hip);
+        float raise = st.kneeRaise[i] += (st.standOn * bend * bend * bend / (bend * bend + 1f) - st.kneeRaise[i]) * st.kneeFollow;
         if (need > 0f || raise > 0.001f) knee(leg, low, p, i, raise, a, b, max);
         if (need != 0f || raise > 0.001f) {
             float rest = ((need > 0f ? goal : now + need * upright) - hoofHeight(leg, low, m, st, p, i)) / upright;
-            leg.setTranslateY(base + Mth.clamp(rest, -p.legDown, max));
+            leg.setTranslateY(base + Mth.clamp(rest, -down, max));
         }
         if (kick) leg.setRotX(leg.getRotX() + st.legSwing[i]);
     }
@@ -459,7 +469,7 @@ public abstract class CreatureGeoRenderer<E extends Mob, S extends LivingEntityR
             float oz = -sb * px + cb * sa * py + cb * ca * pz + m[2] + leg.getTranslateZ();
             best = Math.min(best, (ox * sr + (oy - pivot) * cr) * cp - oz * sp + pivot + drop);
             midX += ox / 4f;
-            midZ += oz / 4f;
+            midZ += ((ox * sr + (oy - pivot) * cr) * sp + oz * cp) / 4f;
         }
         if (st != null) {
             st.hoofAt[i * 2] = midX;

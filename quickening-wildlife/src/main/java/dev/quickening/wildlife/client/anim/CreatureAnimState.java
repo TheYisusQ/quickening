@@ -301,8 +301,8 @@ public final class CreatureAnimState {
         }
         // Capa completa: terreno, inercia, respiracion y golpe (hasta 24 bloques)
         if (lod == LOD_FULL) {
-            climbStep(entity, partialTick, p, dt);
-            terrain(entity, renderBody, p, dt, feet);
+            if (shift == 0f) climbStep(entity, partialTick, p, dt);
+            terrain(entity, partialTick, renderBody, p, dt, feet);
             if (planted) hooves(entity, partialTick, renderBody, dt);
             if (shift != 0f) walls(entity, dt);
             steps(p, dt, feet);
@@ -326,6 +326,7 @@ public final class CreatureAnimState {
             terrainPitch.snap(0f); terrainRoll.snap(0f); terrainDrop.snap(0f); leanRoll.snap(0f); leanPitch.snap(0f);
             climb.snap(0f);
             java.util.Arrays.fill(hoofY, Double.NaN);
+            shoulderY = Double.NaN;
             lastRenderY = Double.NaN;
             for (Spring s : legs) s.snap(0f);
             flinchSpring.snap(0f);
@@ -874,8 +875,21 @@ public final class CreatureAnimState {
 
     /** Lo que se agacha una vaca con las patas de atras mas abajo (pixeles). */
     private static final float SAG = 4f;
+    /** Lo que queda la cadera de una vaca por encima del hombro (pixeles). */
+    private static final float HIP = 3.3f;
 
-    private void terrain(LivingEntity entity, float bodyRot, AnimProfile p, float dt, float[] feet) {
+    /** Altura del mundo a la que van los hombros (menos lo que miden): sigue sin tirones el suelo de las patas de delante. */
+    private double shoulderY = Double.NaN;
+
+    /** Lo que quedan los hombros por encima de donde los pondria la entidad (pixeles). */
+    private float shoulders(LivingEntity entity, float partialTick, float front, float dt) {
+        double goal = entity.getY() + front, drawn = entity.getPosition(partialTick).y;
+        if (Double.isNaN(shoulderY) || Math.abs(goal - shoulderY) > 2) shoulderY = goal;
+        shoulderY += (goal - shoulderY) * (1 - Math.exp(-dt * 11f));
+        return (float) (shoulderY - drawn) * 16f / entity.getScale();
+    }
+
+    private void terrain(LivingEntity entity, float partialTick, float bodyRot, AnimProfile p, float dt, float[] feet) {
         boolean grounded = entity.onGround() && !entity.isInWater();
         // Las alturas del suelo se recalculan como mucho cada 2 tics.
         if (entity.tickCount - lastGroundTick >= 2 || entity.tickCount < lastGroundTick) {
@@ -888,13 +902,22 @@ public final class CreatureAnimState {
             double fx = -Mth.sin(bodyRot * Mth.DEG_TO_RAD) * ahead, fz = Mth.cos(bodyRot * Mth.DEG_TO_RAD) * ahead;
             for (int i = 0; i < 4; i++) {
                 float lx = feet[i * 2] / 16f, lz = feet[i * 2 + 1] / 16f;
+                // Con el torso inclinado, las patas de atras quedan mas cerca de las de delante
+                if (shift != 0f && i >= 2) lz = lz * Mth.cos(terrainPitch.value * Mth.DEG_TO_RAD) + HIP / 16f * Mth.sin(terrainPitch.value * Mth.DEG_TO_RAD);
                 double wx = entity.getX() + lx * cos + lz * sin;
                 double wz = entity.getZ() - lx * sin + lz * cos;
                 boolean fore = i < 2 && ahead > 0.05f;
                 if (fore) { wx += fx; wz += fz; }
-                // A remolque, las de atras siguen en su suelo aunque las de delante esten saltando el escalon
-                boolean behind = shift != 0f && i >= 2 && !entity.isInWater();
-                groundTarget[i] = grounded || behind ? groundHeight(entity.level(), wx, entity.getY(), wz, fore || behind ? 1.05 : 0.5) : 0f;
+                if (shift != 0f) {
+                    // A remolque, cada par sigue en su suelo aunque el animal este saltando el escalon. Lo que
+                    // hay por delante solo cuenta si sube: al bajar, primero llegan las patas
+                    float none = i < 2 ? 0f : (groundTarget[0] + groundTarget[1]) / 2f;
+                    float h = entity.isInWater() ? 0f : groundHeight(entity.level(), wx, entity.getY(), wz, 1.05, 1.3, none);
+                    if (fore) h = Math.max(h, groundHeight(entity.level(), wx - fx, entity.getY(), wz - fz, 1.05, 1.3, h));
+                    groundTarget[i] = h;
+                    continue;
+                }
+                groundTarget[i] = grounded ? groundHeight(entity.level(), wx, entity.getY(), wz, fore ? 1.05 : 0.5) : 0f;
             }
         }
         // Alturas respecto al dibujo, que va por debajo de la entidad mientras sube un escalon.
@@ -906,19 +929,23 @@ public final class CreatureAnimState {
         float wheelbase = Math.max(0.1f, Math.abs(feet[5] - feet[1]) / 16f);
         float width = Math.max(0.1f, Math.abs(feet[0] - feet[2]) / 16f);
         float pitchT = Mth.clamp((float) Math.atan2(front - hind, wheelbase) * Mth.RAD_TO_DEG, -p.terrainMaxPitch, p.terrainMaxPitch);
+        if (shift != 0f) pitchT = Mth.clamp((float) Math.asin(Mth.clamp((front - hind) / wheelbase, -1f, 1f)) * Mth.RAD_TO_DEG, -p.terrainMaxPitch, p.terrainMaxPitch);
         float rollT = Mth.clamp((float) Math.atan2(right - left, width) * Mth.RAD_TO_DEG, -p.terrainMaxRoll, p.terrainMaxRoll);
         float mean = (front + hind) / 2f;
         float dropT = Mth.clamp(mean * 16f, -p.legDown, 0f);
         if (shift != 0f) {
-            // El cuerpo gira sobre las patas de delante; si las de atras no llegan al suelo, baja un poco
-            float reach = feet[5] * Mth.sin(pitchT * Mth.DEG_TO_RAD) + hind * 16f;
-            dropT = Mth.clamp(front * 16f, -p.legDown, 0f) + Mth.clamp(reach + p.legDown, -SAG, 0f);
+            // El cuerpo gira sobre los hombros, que van a su altura sobre el suelo de las patas de delante. Con
+            // las patas a plomo, si las de atras no llegan a su suelo, baja un poco
+            float s = Mth.sin(pitchT * Mth.DEG_TO_RAD), c = Mth.cos(pitchT * Mth.DEG_TO_RAD);
+            float foot = HIP * (c - 1f) - feet[5] * s, gap = (hind - front) * 16f - foot;
+            dropT = gap < 0f ? Mth.clamp(gap + 2f * p.legDown, -SAG, 0f) : Math.min(0.5f * gap, p.legDown);
         }
         // La cria se ladea de mas y corrige (muelle menos amortiguado).
         float tDamp = p.terrainDamping * (1f - p.clumsyBalance * clumsy);
         float tp = terrainPitch.update(pitchT, p.terrainStiffness, tDamp, dt);
         float tr = terrainRoll.update(rollT, p.terrainStiffness, tDamp, dt);
         modelDrop = terrainDrop.update(dropT, p.terrainStiffness, p.terrainDamping, dt) + climb.value;
+        if (shift != 0f) modelDrop += shoulders(entity, partialTick, front, dt);
         modelPitch = tp;
         modelRoll = tr;
         // Cada pata se estira o encoge para tocar su suelo, dentro de un limite.
@@ -977,10 +1004,15 @@ public final class CreatureAnimState {
      * escalon.
      */
     private static float groundHeight(Level level, double x, double y, double z, double up) {
+        return groundHeight(level, x, y, z, up, 1.0, -1f);
+    }
+
+    /** Hasta {@code down} bloques por debajo; si no hay suelo, {@code none}. */
+    private static float groundHeight(Level level, double x, double y, double z, double up, double down, float none) {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         int bx = Mth.floor(x), bz = Mth.floor(z);
         double top = y + up;
-        for (int by = Mth.floor(top); by >= Mth.floor(y - 1.0); by--) {
+        for (int by = Mth.floor(top); by >= Mth.floor(y - down); by--) {
             pos.set(bx, by, bz);
             BlockState state = level.getBlockState(pos);
             VoxelShape shape = state.getCollisionShape(level, pos);
@@ -993,9 +1025,10 @@ public final class CreatureAnimState {
                 pos.set(bx, by + 1, bz);
                 if (!level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()) return 0f;
             }
-            return (float) Mth.clamp(h - y, -1.0, up);
+            if (h < y - down) return none;
+            return (float) Math.min(h - y, up);
         }
-        return -1f;
+        return none;
     }
 
     /**
