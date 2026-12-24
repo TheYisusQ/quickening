@@ -88,7 +88,7 @@ public final class CreatureAnimatable implements GeoReplacedEntity {
         AnimationController<CreatureAnimatable> controller = test.controller();
         CreatureAnimState st = test.getData(STATE);
         // Recien disparada aun no consta como sonando: pararla aqui la mataria antes de empezar.
-        boolean fired = st != null && st.triggerBase != null && st.profile.aged();
+        boolean fired = st != null && st.triggerBase != null;
         if (fired || controller.isPlayingTriggeredAnimation()) {
             test.setControllerSpeed(1f);
             return PlayState.CONTINUE;
