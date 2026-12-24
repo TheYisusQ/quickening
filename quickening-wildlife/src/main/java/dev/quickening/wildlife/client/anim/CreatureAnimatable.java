@@ -9,8 +9,8 @@ import com.geckolib.animation.object.PlayState;
 import com.geckolib.animation.state.AnimationTest;
 import com.geckolib.constant.dataticket.DataTicket;
 import com.geckolib.util.GeckoLibUtil;
+import dev.quickening.wildlife.anim.AnimSync;
 
-import java.util.HashMap;
 import java.util.Map;
 
 /**
@@ -28,11 +28,11 @@ public final class CreatureAnimatable implements GeoReplacedEntity {
 
     public static final String BASE = "base", MOUTH = "mouth";
     /** Clips que se encadenan con otro al terminar. */
-    private static final Map<String, String> THEN = Map.of("lie_down", "lie", "get_up", "idle");
+    private static final Map<String, String> THEN = Map.of("lie_down", "lie", "get_up", "idle",
+            "fall_asleep", "sleep", "wake", "lie");
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private volatile AnimProfile profile = new AnimProfile();
-    private volatile Map<String, RawAnimation> raw = new HashMap<>();
 
     private final String name;
 
@@ -56,28 +56,28 @@ public final class CreatureAnimatable implements GeoReplacedEntity {
 
     public void setProfile(AnimProfile profile) {
         this.profile = profile;
-        this.raw = new HashMap<>();
     }
 
-    private RawAnimation anim(String role) {
-        Map<String, RawAnimation> map = raw;
-        RawAnimation a = map.get(role);
+    private static RawAnimation anim(AnimProfile p, String role) {
+        RawAnimation a = p.raw.get(role);
         if (a == null) {
-            AnimProfile p = profile;
             String then = THEN.get(role);
             a = then == null ? RawAnimation.begin().thenLoop(p.clip(role))
                     : RawAnimation.begin().thenPlay(p.clip(role)).thenLoop(p.clip(then));
-            map.put(role, a);
+            p.raw.put(role, a);
         }
         return a;
     }
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        AnimProfile p = profile;
-        controllers.add(new AnimationController<CreatureAnimatable>(BASE, 5, this::base).receiveTriggeredAnimations()
-                .triggerableAnim("startle", RawAnimation.begin().thenPlay(p.clip("startle")))
-                .triggerableAnim("shake", RawAnimation.begin().thenPlay(p.clip("shake"))));
+        AnimationController<CreatureAnimatable> base = new AnimationController<CreatureAnimatable>(BASE, 5, this::base).receiveTriggeredAnimations();
+        for (AnimProfile p : profile.variants()) {
+            for (String role : new String[] {"startle", "shake"}) {
+                base.triggerableAnim(p.trigger(role), RawAnimation.begin().thenPlay(p.clip(role)));
+            }
+        }
+        controllers.add(base);
         controllers.add(new AnimationController<CreatureAnimatable>(MOUTH, 6, this::mouth).additiveAnimations());
     }
 
@@ -92,15 +92,15 @@ public final class CreatureAnimatable implements GeoReplacedEntity {
         }
         controller.stopTriggeredAnimation();
         CreatureAnimState st = test.getData(STATE);
-        if (st == null) return test.setAndContinue(anim("idle"));
+        if (st == null) return test.setAndContinue(anim(profile.at(AnimSync.GROWN, false), "idle"));
         test.setControllerSpeed(st.baseRate);
-        return test.setAndContinue(anim(st.baseRole));
+        return test.setAndContinue(anim(st.profile, st.baseRole));
     }
 
     private PlayState mouth(AnimationTest<CreatureAnimatable> test) {
         CreatureAnimState st = test.getData(STATE);
         if (st == null || !st.chewing || st.lod == CreatureAnimState.LOD_CLIPS) return PlayState.STOP;
-        return test.setAndContinue(anim("chew"));
+        return test.setAndContinue(anim(st.profile, "chew"));
     }
 
     @Override

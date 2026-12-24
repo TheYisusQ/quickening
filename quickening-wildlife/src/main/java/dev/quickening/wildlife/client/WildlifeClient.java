@@ -26,7 +26,7 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 @Mod(value = QuickeningWildlifeMod.MOD_ID, dist = Dist.CLIENT)
 public final class WildlifeClient {
     /** Modelos animados; cada uno con su perfil en quickening/animation/<modelo>.json. */
-    private static final String[] MODELS = {"cow", "cow_baby", "sheep", "sheep_baby", "pig", "pig_baby", "goat", "goat_baby",
+    private static final String[] MODELS = {"cow", "sheep", "sheep_baby", "pig", "pig_baby", "goat", "goat_baby",
             "horse", "horse_baby", "donkey", "donkey_baby", "mule", "mule_baby", "llama", "llama_baby", "camel", "camel_baby"};
 
     public WildlifeClient(IEventBus modBus, net.neoforged.fml.ModContainer container) {

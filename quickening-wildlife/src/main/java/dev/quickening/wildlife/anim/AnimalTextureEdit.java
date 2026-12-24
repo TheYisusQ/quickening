@@ -1,7 +1,7 @@
 package dev.quickening.wildlife.anim;
 
 /**
- * Cambios que los modelos animados (vaca, oveja y cerdo; adultos y crias) necesitan en la textura de
+ * Cambios que los modelos animados (oveja, cerdo y los que siguen; adultos y crias) necesitan en la textura de
  * Minecraft: ojos en blanco, orejas pintadas convertidas en pelo, orejas en su sitio nuevo con el
  * dibujo en la cara interior, parpado y pupila. Son los mismos que {@code arte/herramientas/textura_animal.py},
  * con los mismos datos (un {@link Kind} por cada tipo de alli).
@@ -36,16 +36,6 @@ public final class AnimalTextureEdit {
      * Datos de un tipo de textura (ver {@link Recipe}). Coordenadas en pixeles de referencia.
      */
     public enum Kind {
-        COW(cow().lid(6, 8, 7, 8)),
-        /** Champinaca adulta: como la vaca, pero el ojo es todo negro; el parpado sale del pelo de encima. */
-        MOOSHROOM(cow().lid(6, 7, 7, 7)),
-        COW_BABY(new Recipe(64).whites(5, 24, 5, 25, 10, 24, 10, 25, 4, 24, 11, 24)
-                .painted(new int[][] {{1, 24, 2, 2, 1, 26, 2}, {13, 24, 2, 2, 13, 26, 2}})
-                .ears(new int[] {0, 26, 5, 3}, new int[][] {{0, 40, 1, 2, 2, 3, 1, 24}, {8, 40, 1, 2, 2, 8, 13, 24}})
-                .lid(5, 24, 4, 24).pupil()
-                // Cola (3D, no pintada en Minecraft): dos tramos de pelo y la borla oscura
-                .box(20, 40, 1, 3, 1, 0, 26, 5, 3, 100).box(24, 40, 1, 3, 1, 0, 26, 5, 3, 100)
-                .box(28, 40, 2, 2, 2, 0, 26, 5, 3, 40)),
         /** Oveja adulta (SheepModel): ojo de 2x1 en la fila 10; orejas pintadas 3x3 a los lados. */
         SHEEP(new Recipe(64).whites(8, 10, 9, 10, 12, 10, 13, 10)
                 .painted(new int[][] {{4, 9, 3, 3, 4, 12, 2}, {15, 9, 3, 3, 15, 12, 2}})
@@ -113,17 +103,6 @@ public final class AnimalTextureEdit {
         public int scale(int width) {
             return Math.max(1, width / ref);
         }
-    }
-
-    /** La vaca adulta (CowModel) sin el parpado: ojos 2x2, orejas pintadas 3x4 a los lados de la cabeza. */
-    private static Recipe cow() {
-        return new Recipe(64).whites(6, 8, 6, 9, 7, 8, 7, 9, 12, 8, 12, 9, 13, 8, 13, 9)
-                .painted(new int[][] {{1, 7, 3, 4, 1, 11, 3}, {16, 7, 3, 4, 16, 11, 3}})
-                .ears(new int[] {20, 10, 6, 4}, new int[][] {{0, 40, 1, 4, 3, 4, 1, 7}, {8, 40, 1, 4, 3, 8, 16, 7}})
-                .pupil()
-                // Cola (3D, no pintada en Minecraft): tres tramos de pelo del lomo y la borla oscura
-                .box(20, 40, 1, 4, 1, 20, 10, 6, 4, 100).box(24, 40, 1, 4, 1, 20, 10, 6, 4, 100)
-                .box(28, 40, 1, 3, 1, 20, 10, 6, 4, 100).box(32, 40, 2, 3, 2, 20, 10, 6, 4, 40);
     }
 
     /**

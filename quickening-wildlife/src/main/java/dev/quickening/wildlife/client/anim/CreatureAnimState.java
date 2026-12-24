@@ -32,6 +32,16 @@ public final class CreatureAnimState {
 
     // --- Salidas para el renderizador ----------------------------------------------------------
     public int lod = LOD_FULL;
+    /** El perfil con el que se ha calculado el ultimo fotograma (el de su edad, si cambia con ella). */
+    AnimProfile profile;
+    /** Edad con la que se dibuja (0 a {@link AnimSync#GROWN}; -1 sin saber todavia). Ver {@link #grow}. */
+    int growth = -1;
+    /** Lo que guarda la especie de este animal (la vaca: su aspecto y su cola). */
+    Object species;
+    /** Tiempo y giro del cuerpo (grados) que aun no ha recogido la especie. */
+    float pendingTime, pendingTurn;
+    /** Parte del giro de mirar que hace el cuello. */
+    float neckShare;
     /** Papel del clip de la capa base (idle, walk, graze, lie_down...) y su velocidad de reproduccion. */
     public String baseRole = "idle";
     /**
@@ -158,6 +168,9 @@ public final class CreatureAnimState {
     private int stumbleLeg;
     private final Spring stumble = new Spring(), caper = new Spring(), thud = new Spring();
     private boolean getUpFails;
+    /** Dormido o durmiendose, y lo que le queda de dormirse o despertar (especies con esos clips). */
+    private boolean napping;
+    private float napTimer;
     /** Asustado (alerta 3: huye o le han pegado): se levanta de un salto (0.41.0). */
     private boolean hurry;
     private float upRate = 1f;
@@ -178,6 +191,8 @@ public final class CreatureAnimState {
         float dt = Float.isNaN(lastTime) ? 0f : Mth.clamp(time - lastTime, 0f, 0.25f);
         lastTime = time;
         lastDt = dt;
+        profile = p;
+        pendingTime += dt;
         triggerBase = null;
         // Boca del sonido: abre deprisa, se queda y cierra (0.8 s)
         float vt = time - vocalStart;
@@ -237,6 +252,9 @@ public final class CreatureAnimState {
         retroLean += (retro - retroLean) * (1f - (float) Math.exp(-dt * 5f));
         oneShots(entity, sync);
         turnBody(bodyRot, p, dt);
+        pendingTurn += bodyDelta;
+        if (p.fallAsleepTime > 0f) sleeping = napping;
+        neckShare = sync.has(AnimSync.EATING) ? 1f : p.neckShare;
         if (dt > 0f) yawRate += (bodyDelta / dt - yawRate) * k;
         bodyRate = yawRate;
 
@@ -292,15 +310,19 @@ public final class CreatureAnimState {
         lyingTimer -= dt;
         switch (lying) {
             // La cria se deja caer de golpe (el clip mas rapido) y da un golpe al llegar al suelo.
-            case STAND -> { if (wantLie && speed < 0.4f && !hurry) { lying = Lying.DOWN; lyingTimer = 2.0f / lieRate(p); } }
+            case STAND -> { if (wantLie && speed < 0.4f && !hurry) { lying = Lying.DOWN; lyingTimer = p.lieDownTime / lieRate(p); } }
             case DOWN -> {
                 if (!wantLie || hurry) standUp(p);
-                else if (lyingTimer <= 0f) { lying = Lying.LIE; if (clumsy > 0f) thud.kick(-14f * clumsy); }
+                else if (lyingTimer <= 0f) { lying = Lying.LIE; if (clumsy > 0f) thud.kick(-14f * clumsy * p.clumsyThud); }
             }
-            case LIE -> { if (!wantLie || speed > 0.8f || hurry) standUp(p); }
+            case LIE -> {
+                // Dormido, primero despierta (salvo que ya haya echado a andar)
+                boolean drowsy = p.wakeTime > 0f && (napping || napTimer > 0f) && speed < 0.15f;
+                if (!wantLie && !drowsy || speed > 0.8f || hurry) standUp(p);
+            }
             case UP -> {
                 // Primer intento fallido: a mitad de levantarse se vuelve a caer.
-                if (getUpFails && lyingTimer <= 0.85f) {
+                if (getUpFails && lyingTimer <= p.getUpTime - 0.75f) {
                     getUpFails = false;
                     lying = Lying.RETRY;
                     lyingTimer = 0.6f + random.nextFloat() * 0.5f;
@@ -312,7 +334,7 @@ public final class CreatureAnimState {
             }
             case RETRY -> {
                 if (wantLie && speed < 0.4f) lying = Lying.LIE;
-                else if (lyingTimer <= 0f) { lying = Lying.UP; lyingTimer = 1.6f / upRate; }
+                else if (lyingTimer <= 0f) { lying = Lying.UP; lyingTimer = p.getUpTime / upRate; }
             }
         }
     }
@@ -321,8 +343,24 @@ public final class CreatureAnimState {
         lying = Lying.UP;
         // Con un susto, el clip de levantarse va a 2,5x (0,64 s) y sin tropiezos
         upRate = hurry ? 2.5f : 1f;
-        lyingTimer = 1.6f / upRate;
+        lyingTimer = p.getUpTime / upRate;
+        napping = false;
+        napTimer = 0f;
         getUpFails = !hurry && clumsy > 0f && random.nextFloat() < p.clumsyGetUpFail * clumsy;
+    }
+
+    /**
+     * Cambia la edad con la que se dibuja. Espera a que acabe de tumbarse, levantarse, dormirse o
+     * despertar: cada edad tiene sus clips y cambiarlos a medias los empezaria de nuevo.
+     */
+    void grow(int value) {
+        if (growth < 0 || (lying == Lying.STAND || lying == Lying.LIE) && napTimer <= 0f) growth = value;
+    }
+
+    /** Lo que tiene de dormido al dormirse o despertar: 0 despierto, 1 dormido. */
+    private float drowsiness(AnimProfile p) {
+        if (napTimer <= 0f) return napping ? 1f : 0f;
+        return napping ? 1f - napTimer / p.fallAsleepTime : napTimer / p.wakeTime;
     }
 
     private float lieRate(AnimProfile p) {
@@ -349,6 +387,17 @@ public final class CreatureAnimState {
             case RETRY -> { baseRole = "lie"; return; }
             case LIE -> {
                 boolean asleep = sync.has(AnimSync.SLEEPING);
+                if (p.fallAsleepTime > 0f) {
+                    // Entre tumbado y dormido hay un clip que baja la cabeza despacio, y otro para volver
+                    napTimer -= lastDt;
+                    if (napTimer <= 0f && asleep != napping) {
+                        napping = asleep;
+                        napTimer = asleep ? p.fallAsleepTime : p.wakeTime;
+                    }
+                    baseRole = napTimer > 0f ? napping ? "fall_asleep" : "wake" : napping ? "sleep" : "lie";
+                    chewing = !napping && napTimer <= 0f;
+                    return;
+                }
                 baseRole = asleep ? "sleep" : "lie";
                 chewing = !asleep;
                 return;
@@ -469,13 +518,17 @@ public final class CreatureAnimState {
         float yawClamped = Mth.clamp(yaw, -p.lookMaxYaw, p.lookMaxYaw);
         float pitchClamped = Mth.clamp(pitch, -p.lookMaxPitchUp, p.lookMaxPitchDown);
         float yawWeight = 1f, pitchWeight = 1f;
-        if (sleeping || lying == Lying.DOWN || lying == Lying.UP || lying == Lying.RETRY) yawWeight = pitchWeight = 0f;
+        boolean settling = napping || napTimer > 0f;
+        if (sleeping || settling || lying == Lying.DOWN || lying == Lying.UP || lying == Lying.RETRY) yawWeight = pitchWeight = 0f;
         else if (lying == Lying.LIE) pitchWeight = 0.3f;
         else if (sync.has(AnimSync.EATING)) { yawWeight = 0.25f; pitchWeight = 0f; }
         // La cria tiene el muelle mas suelto: la cabeza se pasa un poco y vuelve.
         float damping = p.lookDamping * (1f - p.clumsyLookLoose * clumsy);
-        float sy = lookYaw.update(yawClamped * yawWeight, p.lookStiffness, damping, dt);
-        float sp = lookPitch.update(pitchClamped * pitchWeight, p.lookStiffness, damping, dt);
+        // Al dormirse deja de mirar poco a poco.
+        float stiffness = settling ? p.lookStiffness * 0.09f : p.lookStiffness;
+        if (settling) damping *= 0.3f;
+        float sy = lookYaw.update(yawClamped * yawWeight, stiffness, damping, dt);
+        float sp = lookPitch.update(pitchClamped * pitchWeight, stiffness, damping, dt);
         headYaw = -sy * Mth.DEG_TO_RAD;
         headPitch = -sp * Mth.DEG_TO_RAD;
         // Reculando, la cabeza algo baja, mirando lo que tiene delante.
@@ -661,6 +714,14 @@ public final class CreatureAnimState {
     }
 
     private void blink(AnimSync sync, AnimProfile p, float dt, boolean sleeping) {
+        if (napping || napTimer > 0f) {
+            // Se le van cerrando los ojos: una cabezada y, al final, del todo
+            float d = drowsiness(p), shut = Mth.clamp((d - 0.65f) / 0.28f, 0f, 1f);
+            blink = Math.max(shut * shut * (3f - 2f * shut), 0.6f * Mth.sin(Mth.PI * Mth.clamp((d - 0.12f) / 0.4f, 0f, 1f)));
+            blink = Math.max(blink, p.restingClosed);
+            blinkPhase = -1f;
+            return;
+        }
         if (sleeping) { blink = 1f; blinkPhase = -1f; return; }
         float b = 0f;
         if (blinkPhase >= 0f) {
@@ -1056,6 +1117,30 @@ public final class CreatureAnimState {
 
     public float speed() {
         return speed;
+    }
+
+    /** Velocidad hacia delante (bloques/s; negativa al recular). */
+    float forwardSpeed() {
+        return speed * heading;
+    }
+
+    float acceleration() {
+        return accel;
+    }
+
+    /** Si huye o acaba de asustarse. */
+    boolean alarmed() {
+        return hurry;
+    }
+
+    /** Punto del ciclo de pasos en el que va, de 0 a 1. */
+    float gaitPhase() {
+        return gaitPhase;
+    }
+
+    /** Segundos de la animacion del animal (para vaivenes). */
+    float time() {
+        return lastTime;
     }
 
     private static float approach(float v, float goal, float step) {

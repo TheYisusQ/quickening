@@ -28,7 +28,6 @@ CUELLOS = {
     'llama': [0, 21, -7], 'llama_baby': [0, 12.5, -5],
     'camel': [0, 29, -12], 'camel_baby': [0, 18.5, -8.5],
     # Cuello corto: donde la cabeza se une al cuerpo, a la altura del lomo
-    'cow': [0, 21.5, -8], 'cow_baby': [0, 11.5, -5.2],
     'pig': [0, 13, -6], 'pig_cold': [0, 13, -6], 'pig_baby': [0, 7, -3],
 }
 # Sin cambios: la cria de burro y de mula (su cuello ya gira desde el lomo), la cabra (pivote ya

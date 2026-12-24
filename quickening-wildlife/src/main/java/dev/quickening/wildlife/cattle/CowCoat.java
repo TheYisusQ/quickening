@@ -18,6 +18,14 @@ public record CowCoat(Color color, Pattern pattern, boolean horned) {
         return new CowCoat(color(genes), pattern(genes), genes.count(HORNS, "polled") == 0);
     }
 
+    /** Uno cualquiera, para vacas sin razas: las comunes salen mas. */
+    public static CowCoat random(int seed) {
+        int n = Math.floorMod(seed * 31, 100);
+        Color color = n < 34 ? Color.NEGRO : n < 58 ? Color.MARRON : n < 78 ? Color.ROJO : n < 92 ? Color.CAFE_CLARO : Color.CREMA;
+        int d = Math.floorMod(seed / 100, 100);
+        return new CowCoat(color, d < 60 ? Pattern.MANCHAS : d < 88 ? Pattern.LISO : Pattern.CARA_BLANCA, true);
+    }
+
     /** El negro manda sobre el pardo y el pardo sobre el rojo; charolais aclara, con dos copias del todo. */
     private static Color color(Alleles genes) {
         Color base = genes.count(EXTENSION, "black") > 0 ? Color.NEGRO

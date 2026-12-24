@@ -1,5 +1,5 @@
 {
-  "_comment": "Parametros de la capa procedural de la vaca (cliente). Angulos en grados, distancias en pixeles del modelo (1/16 de bloque), velocidades en bloques por segundo. Muelles: stiffness (rigidez) y damping (amortiguacion).",
+  "_comment": "Vaca, toro, ternero y champinaca. Las medidas son las de la adulta; \"ages\" las pasa a cada edad. Angulos en grados, distancias en pixeles del modelo (1/16 de bloque), velocidades en bloques por segundo. Muelles: stiffness (rigidez) y damping (amortiguacion).",
   "bones": {
     "head": "head",
     "body": "body",
@@ -21,7 +21,8 @@
       "right_hind_leg",
       "left_hind_leg"
     ],
-    "tail": null
+    "tail": null,
+    "neck": "neck"
   },
   "look": {
     "max_yaw": 55,
@@ -30,9 +31,9 @@
     "stiffness": 70,
     "damping": 18,
     "pupil_lead": 0.6,
-    "pupil_range_x": 0.5,
-    "pupil_range_y": 1.0,
-    "pupil_center_x": 0.5,
+    "pupil_range_x": 0.8,
+    "pupil_range_y": 0,
+    "pupil_center_x": 0,
     "pupil_saturate": 20,
     "eye_reach": 12,
     "ear_turn": 10,
@@ -41,7 +42,11 @@
     "hold_max": 4.0,
     "shift": 30,
     "filter": 0.25,
-    "alert_hold_factor": 0.5
+    "alert_hold_factor": 0.5,
+    "neck_share": 0.5,
+    "pupil_axis": "z",
+    "pupil_min": 0,
+    "pupil_max": 0.8
   },
   "turn": {
     "_comment": "rate y rate_sprint copian turn_rate y turn_rate_sprint de locomotion en la especie (grados por segundo).",
@@ -57,7 +62,7 @@
     "step_lift_front": 2.2,
     "step_lift_hind": 1.4,
     "step_max_shift": 3.5,
-    "leg_length": 12,
+    "leg_length": 13,
     "stride_bias": 0.35,
     "pivot_lean": 2.5
   },
@@ -70,7 +75,9 @@
     "lid_raise": 0.15,
     "lid_droop": 0.3,
     "lid_open_alert": 0.5,
-    "lid_open_startle": 1.0
+    "lid_open_startle": 1.0,
+    "eye_height": 2.2,
+    "lid_rest": 1
   },
   "terrain": {
     "max_pitch": 18,
@@ -100,49 +107,10 @@
     "flick_max_interval": 9.0
   },
   "tail": {
-    "_comment": "Cola 3D (no esta en Minecraft): tres tramos, la borla en el ultimo. Ver AnimProfile.",
-    "bones": [
-      "tail",
-      "tail2",
-      "tail3"
-    ],
-    "weights": [
-      1,
-      0.45,
-      0.3
-    ],
-    "hang": 0,
-    "alert_lift": 10,
-    "fear_lift": 40,
-    "speed_lift": 7,
-    "speed_max": 45,
-    "accel_lift": 1.5,
-    "turn": 0.08,
-    "turn_max": 30,
-    "sway": 3,
-    "sway_rate": 0.22,
-    "lie_lift": 0,
-    "swat": 42,
+    "_comment": "La cola se calcula aparte (CowTail); aqui solo cada cuanto espanta moscas.",
     "swat_min": 4,
     "swat_max": 12,
-    "swat_time": 0.7,
-    "swat_lift": 10,
-    "shiver_chance": 0.35,
-    "stiffness": 90,
-    "damping": 9,
-    "soft": 0.8,
-    "lift_min": -2,
-    "lift_max": 75,
-    "side_max": 40,
-    "side_axis": "z",
-    "lift_sign": -1,
-    "_fisica": "Cola libre (0.40.0): ver AnimProfile (gravity, drag_max...)",
-    "gravity": 26,
-    "drag_max": 30,
-    "drag_speed": 4,
-    "flutter": 14,
-    "joint": 40,
-    "flutter_rate": 2.6
+    "shiver_chance": 0.35
   },
   "breath": {
     "rate_rest": 0.28,
@@ -191,17 +159,77 @@
     }
   ],
   "gait_hysteresis": 0.3,
-  "clips": {
-    "idle": "idle",
-    "graze": "graze",
-    "chew": "chew",
-    "drink": "drink",
-    "lie_down": "lie_down",
-    "lie": "lie",
-    "get_up": "get_up",
-    "sleep": "sleep",
-    "alert": "alert",
-    "startle": "startle",
-    "shake": "shake"
+  "jaw": {
+    "vocal": 14
+  },
+  "lying": {
+    "lie_down": 3.4,
+    "get_up": 2.0,
+    "fall_asleep": 4.0,
+    "wake": 3.0
+  },
+  "ages": {
+    "_comment": "Un mismo modelo de recien nacida a adulta. leg: largo de las patas al nacer respecto a la adulta. Cada clip existe para las edades impares (<clip>_g01 a _g15); male_clips, para el macho desde la edad male_from (<clip>_m13 y _m15).",
+    "leg": 0.72,
+    "leg_power": 0.85,
+    "male_from": 12,
+    "clips": [
+      "idle",
+      "walk",
+      "trot",
+      "gallop",
+      "graze",
+      "drink",
+      "chew",
+      "lie_down",
+      "lie",
+      "get_up",
+      "fall_asleep",
+      "sleep",
+      "wake",
+      "alert",
+      "startle",
+      "shake"
+    ],
+    "male_clips": [
+      "lie_down",
+      "lie",
+      "get_up",
+      "fall_asleep",
+      "sleep",
+      "wake"
+    ]
+  },
+  "clumsy": {
+    "_comment": "Torpeza de la cria (0 = como la adulta): amount al nacer y grown al ir a crecer; entre medias baja con la edad. splay: patas abiertas (grados). rhythm, stride_noise: ruido en el ritmo y en la zancada (fracciones); lift_noise: en la altura de cada pata (px). wobble, wobble_idle: tambaleo andando y de pie (grados). stumble_*: tropezones cada min-max s al andar (bajada en px, cabeceo y doblez de la pata en grados). hop: botes al correr (px); caper_*: cabriolas cada min-max s al correr (salto en px, cabeceo y coz en grados). turn_overshoot: grados que se pasa al girar parada; quick_steps: pasos de giro mas cortos (fraccion). look_loose, hold_short: muelle de la cabeza mas suelto y fijaciones mas cortas (fracciones). lie_rate: velocidad extra al tumbarse; get_up_fail: probabilidad de fallar el primer intento de levantarse. shaky_time, shaky: patas temblando al levantarse (s, grados). balance: equilibrio mas suelto en cuestas y giros (fraccion).",
+    "amount": 1.0,
+    "grown": 0.15,
+    "splay": 4,
+    "rhythm": 0.2,
+    "stride_noise": 0.3,
+    "lift_noise": 0.5,
+    "wobble": 4,
+    "wobble_idle": 1,
+    "stumble_min": 4,
+    "stumble_max": 12,
+    "stumble_drop": 1.6,
+    "stumble_pitch": 8,
+    "stumble_knee": 30,
+    "hop": 1.2,
+    "caper_min": 2.5,
+    "caper_max": 7,
+    "caper_jump": 2.5,
+    "caper_pitch": 14,
+    "caper_kick": 40,
+    "turn_overshoot": 20,
+    "quick_steps": 0.35,
+    "look_loose": 0.55,
+    "hold_short": 0.5,
+    "lie_rate": 0,
+    "get_up_fail": 0.7,
+    "shaky_time": 1.6,
+    "shaky": 3,
+    "balance": 0.5,
+    "thud": 0
   }
 }
