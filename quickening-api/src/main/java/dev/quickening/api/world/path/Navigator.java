@@ -1,5 +1,6 @@
 package dev.quickening.api.world.path;
 
+import dev.quickening.api.QuickeningApiMod;
 import dev.quickening.api.QuickeningConfig;
 import dev.quickening.api.path.ClimbEffort;
 import dev.quickening.api.path.Locomotion;
@@ -13,11 +14,14 @@ import dev.quickening.api.world.QuickeningSpecies;
 import dev.quickening.api.world.QuickeningWorld;
 import dev.quickening.api.world.SpeciesBinding;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.FlyingMoveControl;
 import net.minecraft.world.entity.ai.control.MoveControl;
@@ -82,6 +86,7 @@ public final class Navigator {
         Vec3 separation = Vec3.ZERO;
         long separationTick = -1000;
         long lastJump = -1000, lastDrop = -1000;
+        boolean shortJump, leap;
         final ClimbEffort climb = new ClimbEffort();
         Locomotion loco;
         PathAgent agent;
@@ -501,18 +506,26 @@ public final class Navigator {
             boolean routeGoesUp = climb > mob.maxUpStep() + 0.05 && dist < mob.getBbWidth() * 0.5 + 1.1;
             boolean blocked = mob.horizontalCollision && !last && climb > -0.5;
             if (routeGoesUp || blocked) {
-                double rise = ledgeAhead(mob, strafing ? move : facing);
-                if (rise > mob.maxUpStep() + 0.05) {
+                Vec3 ahead = strafing ? move : facing;
+                // Una cria mide el salto desde mas atras, con la cabeza fuera del bloque
+                float effort = st.climb.effort();
+                double rise = ledgeAhead(mob, ahead, effort > 0f ? YOUNG_ROOM * mob.getScale() : 0);
+                if (rise > mob.maxUpStep() + 0.05 && !(effort > 0f && stairAhead(mob, ahead))) {
                     switch (st.climb.jump(now, false, mob.getRandom()::nextDouble)) {
                         case FULL -> {
                             mob.getJumpControl().jump();
+                            if (effort > 0f) {
+                                push(mob, ahead, YOUNG_LEAP);
+                                st.leap = true;
+                            }
                             st.lastJump = now;
                             PathStats.jump();
                         }
                         case SHORT -> {
                             // Medio salto: las patas dan contra el borde y vuelve a caer
-                            mob.setDeltaMovement(mob.getDeltaMovement().x, 0.27, mob.getDeltaMovement().z);
+                            mob.setDeltaMovement(ahead.x * YOUNG_LEAP, 0.27, ahead.z * YOUNG_LEAP);
                             mob.needsSync = true;
+                            st.shortJump = true;
                             st.lastJump = now;
                         }
                         case WAIT -> { }
@@ -524,15 +537,47 @@ public final class Navigator {
             }
         }
 
+        // Rozar la pared al subir la frena: sigue empujando hasta pasar el borde
+        if (st.leap && now > st.lastJump + 1) {
+            if (mob.onGround() || now - st.lastJump > 20) st.leap = false;
+            else push(mob, strafing ? move : facing, YOUNG_LEAP);
+        }
+
+        // Al caer de un intento fallido, el borde lo echa hacia atras
+        if (st.shortJump && now > st.lastJump && (mob.onGround() || mob.getDeltaMovement().y < -0.05)) {
+            st.shortJump = false;
+            if (!mob.onGround()) push(mob, strafing ? move : facing, -YOUNG_LEAP);
+        }
+
         if (mob.horizontalCollision && st.agent.footprint() == 1 && mob.getBbWidth() > 0.9f) centerInGap(mob, move);
         checkStuck(mob, st, now, st.climb.busy(now) ? 0f : wanted);
         return true;
     }
 
+    private static final Identifier SHORT_STEP = Identifier.fromNamespaceAndPath(QuickeningApiMod.MOD_ID, "young_climb");
+    /** Con mas esfuerzo que este, a una cria no le llegan las patas para subir un bloque andando y tiene que saltarlo. */
+    private static final float SHORT_LEGS = 0.1f;
+    /** Lo que sube andando entonces: losas y escaleras. */
+    private static final double YOUNG_STEP = 0.6;
+    /** Lo que se separa de mas del bloque para medir el salto, y la velocidad que coge al saltar (bloques por tic). */
+    private static final double YOUNG_ROOM = 0.4, YOUNG_LEAP = 0.11;
+
+    private static void shortStep(Mob mob, boolean on) {
+        AttributeInstance step = mob.getAttribute(Attributes.STEP_HEIGHT);
+        if (step == null || step.hasModifier(SHORT_STEP) == on) return;
+        if (!on) step.removeModifier(SHORT_STEP);
+        else if (step.getValue() > YOUNG_STEP) step.addTransientModifier(new AttributeModifier(SHORT_STEP, YOUNG_STEP - step.getValue(), AttributeModifier.Operation.ADD_VALUE));
+    }
+
     /** Lo que le cuesta subir un escalon: solo a las crias, cada vez menos, y menos si va con prisa. */
     private static float climbEffort(Mob mob, State st) {
-        if (st.loco.youngClimb() <= 0f || !(mob instanceof AgeableMob young) || !young.isBaby()) return 0f;
+        if (st.loco.youngClimb() <= 0f || !(mob instanceof AgeableMob young)) return 0f;
+        if (!young.isBaby()) {
+            shortStep(mob, false);
+            return 0f;
+        }
         float youth = Mth.clamp(young.getAge() / (float) AgeableMob.BABY_START_AGE, 0f, 1f);
+        shortStep(mob, st.loco.youngClimb() * youth > SHORT_LEGS);
         return st.loco.youngClimb() * youth * (1f - 0.65f * (float) Mth.clamp((st.speed - 1.0) / 0.6, 0.0, 1.0));
     }
 
@@ -559,8 +604,8 @@ public final class Navigator {
      * Cuanto mas alto que los pies esta el suelo justo delante (en la direccion dada), si se puede
      * subir de un salto y cabe el cuerpo encima; si no hay escalon, 0; si no se puede, -1.
      */
-    private static double ledgeAhead(Mob mob, Vec3 dir) {
-        double reach = mob.getBbWidth() * 0.5 + 0.3;
+    private static double ledgeAhead(Mob mob, Vec3 dir, double room) {
+        double reach = mob.getBbWidth() * 0.5 + 0.3 + room;
         double px = mob.getX() + dir.x * reach, pz = mob.getZ() + dir.z * reach;
         BlockPos p = BlockPos.containing(px, mob.getY() + 0.01, pz);
         var level = mob.level();
@@ -571,6 +616,24 @@ public final class Navigator {
         double step = Math.min(0.5, reach);
         var box = mob.getBoundingBox().move(dir.x * step, rise + 0.01, dir.z * step);
         return level.noCollision(mob, box) ? rise : -1;
+    }
+
+    /** Si lo que tiene delante empieza por medio escalon, como una escalera por su lado bajo: una cria lo sube andando. */
+    private static boolean stairAhead(Mob mob, Vec3 dir) {
+        for (double reach = mob.getBbWidth() * 0.5 + 0.05; reach < mob.getBbWidth() * 0.5 + 0.8; reach += 0.1) {
+            double px = mob.getX() + dir.x * reach, pz = mob.getZ() + dir.z * reach;
+            BlockPos p = BlockPos.containing(px, mob.getY() + 0.01, pz);
+            double top = mob.level().getBlockState(p).getCollisionShape(mob.level(), p)
+                    .max(net.minecraft.core.Direction.Axis.Y, pz - p.getZ(), px - p.getX());
+            double rise = p.getY() + top - mob.getY();
+            if (rise > 0.05) return rise <= mob.maxUpStep();
+        }
+        return false;
+    }
+
+    private static void push(Mob mob, Vec3 dir, double speed) {
+        mob.setDeltaMovement(dir.x * speed, mob.getDeltaMovement().y, dir.z * speed);
+        mob.needsSync = true;
     }
 
     private static void applyInput(Mob mob, State st, Vec3 dir, boolean strafing, float dirFactor) {

@@ -63,6 +63,11 @@ public final class ClimbEffort {
         return Jump.FULL;
     }
 
+    /** Lo que le cuesta ahora; 0 si sube como una adulta. */
+    public float effort() {
+        return effort <= NONE ? 0f : effort;
+    }
+
     /** Si esta parada cogiendo impulso. */
     public boolean gathering(long now) {
         return ready >= 0 && now < ready;
