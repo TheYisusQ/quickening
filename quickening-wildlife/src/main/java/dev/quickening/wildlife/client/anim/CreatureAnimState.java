@@ -326,7 +326,7 @@ public final class CreatureAnimState {
                     getUpFails = false;
                     lying = Lying.RETRY;
                     lyingTimer = 0.6f + random.nextFloat() * 0.5f;
-                    thud.kick(-10f * clumsy);
+                    thud.kick(-10f * clumsy * p.clumsyThud);
                 } else if (lyingTimer <= 0f) {
                     lying = Lying.STAND;
                     shakyTimer = p.clumsyShakyTime * clumsy;

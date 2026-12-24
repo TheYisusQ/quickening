@@ -212,6 +212,11 @@ public final class AnimProfile {
         return aged ? clip(role) : role;
     }
 
+    /** Si cada edad tiene sus propias animaciones. */
+    boolean aged() {
+        return aged;
+    }
+
     /** El perfil de esta edad (de 0 a {@link AnimSync#GROWN}), o este mismo si no cambia con ella. */
     public AnimProfile at(int growth, boolean male) {
         if (ages.length == 0) return this;

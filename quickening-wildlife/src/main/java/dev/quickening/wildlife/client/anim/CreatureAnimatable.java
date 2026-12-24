@@ -86,12 +86,14 @@ public final class CreatureAnimatable implements GeoReplacedEntity {
         // que soltarlos a mano: GeckoLib no vuelve solo al clip de antes y el controlador se
         // quedaba parado (la vaca, tiesa) tras el respingo de un golpe.
         AnimationController<CreatureAnimatable> controller = test.controller();
-        if (controller.isPlayingTriggeredAnimation()) {
+        CreatureAnimState st = test.getData(STATE);
+        // Recien disparada aun no consta como sonando: pararla aqui la mataria antes de empezar.
+        boolean fired = st != null && st.triggerBase != null && st.profile.aged();
+        if (fired || controller.isPlayingTriggeredAnimation()) {
             test.setControllerSpeed(1f);
             return PlayState.CONTINUE;
         }
         controller.stopTriggeredAnimation();
-        CreatureAnimState st = test.getData(STATE);
         if (st == null) return test.setAndContinue(anim(profile.at(AnimSync.GROWN, false), "idle"));
         test.setControllerSpeed(st.baseRate);
         return test.setAndContinue(anim(st.profile, st.baseRole));
