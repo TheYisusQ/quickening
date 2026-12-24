@@ -124,6 +124,7 @@ abstract class CattleGeoRenderer<E extends Animal, S extends LivingEntityRenderS
     @Override
     public void submit(S state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
         if (state.hasGeckolibData(CreatureAnimatable.STATE) && lookOf(state) == null) return;
+        state.addGeckolibData(CowModel.SEEN, CowModel.seen(state, poseStack, camera));
         super.submit(state, poseStack, collector, camera);
     }
 

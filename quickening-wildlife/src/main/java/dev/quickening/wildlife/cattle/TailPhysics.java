@@ -132,19 +132,21 @@ public final class TailPhysics {
     }
 
     private Rig rig;
-    /** Punta de cada tramo y su velocidad. */
-    private final double[][] p = new double[N][3], v = new double[N][3];
-    private final double[] root = new double[3];
+    /** Puntos seguidos (x, y, z): el arranque y despues la punta de cada tramo; y la velocidad de cada punta. */
+    private final double[] p = new double[3 * N + 3], v = new double[3 * N];
     private final Pose last = new Pose(), now = new Pose();
     private double lastLift, lastSide;
     private boolean started;
     // Memoria de trabajo de cada paso
-    private final double[][] force = new double[N][3], before = new double[N][3], touch = new double[N][3];
+    private final double[] force = new double[3 * N], before = new double[3 * N], touch = new double[3 * N];
+    private final double[] end = new double[3], begin = new double[3], rootSpeed = new double[3], second = new double[3];
     private final boolean[] touching = new boolean[N];
-    private int[][] face = new int[0][];
-    private double[][][] local = new double[0][][];
+    /** Por caja y punto: por que cara esta fuera, y donde esta en los ejes de la caja. */
+    private int[] face = new int[0];
+    private double[] local = new double[0];
     /** Por caja, que puntos de la cola (un bit cada uno) estan a menos de {@link #NEAR}: los demas no llegan a chocar en este paso. */
     private int[] near = new int[0];
+    /** Los diez puntos que chocan: el centro de cada tramo y su punta. */
     private final double[] points = new double[6 * N];
     private static final double NEAR = 3;
 
@@ -165,14 +167,14 @@ public final class TailPhysics {
      */
     public void step(Rig rig, Pose pose, double dt, double lift, double side, double tension, double wind, double push, double turn) {
         if (!started || this.rig == null) {
-            place(root, pose, rig.root);
+            place(p, pose, rig.root);
             double down = 0;
             double[] m = pose.turn[0];
             for (int i = 0; i < N; i++) {
                 down += rig.length[i];
                 for (int k = 0; k < 3; k++) {
-                    p[i][k] = root[k] - m[k * 3 + 1] * down + m[k * 3 + 2] * .02 * i;
-                    v[i][k] = 0;
+                    p[i * 3 + 3 + k] = p[k] - m[k * 3 + 1] * down + m[k * 3 + 2] * .02 * i;
+                    v[i * 3 + k] = 0;
                 }
             }
             last.copy(pose);
@@ -181,44 +183,44 @@ public final class TailPhysics {
             started = true;
         }
         this.rig = rig;
-        if (face.length != rig.boxBone.length) {
-            face = new int[rig.boxBone.length][2 * N];
-            local = new double[rig.boxBone.length][2 * N][3];
+        if (near.length != rig.boxBone.length) {
             near = new int[rig.boxBone.length];
+            face = new int[near.length * 2 * N];
+            local = new double[near.length * 6 * N];
         }
         if (dt <= 0) return;
         int steps = Math.max(1, (int) Math.ceil(dt * RATE - 1e-9));
-        double h = dt / steps, r0x = root[0], r0y = root[1], r0z = root[2];
-        double[] r1 = new double[3];
-        place(r1, pose, rig.root);
-        double[] rootSpeed = {(r1[0] - r0x) / dt, (r1[1] - r0y) / dt, (r1[2] - r0z) / dt};
+        double h = dt / steps;
+        place(end, pose, rig.root);
+        for (int k = 0; k < 3; k++) {
+            begin[k] = p[k];
+            rootSpeed[k] = (end[k] - p[k]) / dt;
+        }
         double c = Math.cos(turn / steps), s = Math.sin(turn / steps);
         for (int u = 1; u <= steps; u++) {
             double w = u / (double) steps;
             now.mix(last, pose, w);
-            root[0] = r0x + (r1[0] - r0x) * w;
-            root[1] = r0y + (r1[1] - r0y) * w;
-            root[2] = r0z + (r1[2] - r0z) * w;
+            for (int k = 0; k < 3; k++) p[k] = begin[k] + (end[k] - begin[k]) * w;
             if (turn != 0) for (int i = 0; i < N; i++) {
-                spin(p[i], c, s);
-                spin(v[i], c, s);
+                spin(p, i * 3 + 3, c, s);
+                spin(v, i * 3, c, s);
             }
-            substep(h, Math.toRadians(lastLift + (lift - lastLift) * w), Math.toRadians(lastSide + (side - lastSide) * w), tension, wind, push, rootSpeed);
+            substep(h, Math.toRadians(lastLift + (lift - lastLift) * w), Math.toRadians(lastSide + (side - lastSide) * w), tension, wind, push);
         }
         last.copy(pose);
         lastLift = lift;
         lastSide = side;
-        for (double[] q : p) if (!(Math.abs(q[0]) + Math.abs(q[1]) + Math.abs(q[2]) < 1e4)) {
+        for (int i = 3; i < p.length; i++) if (!(Math.abs(p[i]) < 1e4)) {
             started = false;
             return;
         }
     }
 
     /** Mundo quieto y animal girando: visto desde el animal, la cola gira al reves. */
-    private static void spin(double[] q, double c, double s) {
-        double x = q[0], z = q[2];
-        q[0] = x * c + z * s;
-        q[2] = z * c - x * s;
+    private static void spin(double[] q, int at, double c, double s) {
+        double x = q[at], z = q[at + 2];
+        q[at] = x * c + z * s;
+        q[at + 2] = z * c - x * s;
     }
 
     private static void place(double[] out, Pose pose, double[] point) {
@@ -226,151 +228,174 @@ public final class TailPhysics {
         for (int k = 0; k < 3; k++) out[k] = m[k * 3] * point[0] + m[k * 3 + 1] * point[1] + m[k * 3 + 2] * point[2] + t[k];
     }
 
-    private double[] joint(int i) {
-        return i < 0 ? root : p[i];
-    }
-
-    private void substep(double h, double lift, double side, double tension, double wind, double push, double[] rootSpeed) {
-        double[] len = rig.length, m = now.turn[0];
+    private void substep(double h, double lift, double side, double tension, double wind, double push) {
+        double[] len = rig.length, m = now.turn[0], p = this.p, v = this.v, force = this.force;
         double lx = Math.cos(lift) * Math.sin(side), ly = -Math.cos(lift) * Math.cos(side), lz = Math.sin(lift);
-        double[] want = {m[0] * lx + m[1] * ly + m[2] * lz, m[3] * lx + m[4] * ly + m[5] * lz, m[6] * lx + m[7] * ly + m[8] * lz};
-        for (int i = 0; i < N; i++) {
-            double ax = v[i][0], ay = v[i][1], az = v[i][2] - wind;
+        double wx = m[0] * lx + m[1] * ly + m[2] * lz, wy = m[3] * lx + m[4] * ly + m[5] * lz, wz = m[6] * lx + m[7] * ly + m[8] * lz;
+        for (int i = 0, a = 0; i < N; i++, a += 3) {
+            double ax = v[a], ay = v[a + 1], az = v[a + 2] - wind;
             double drag = MASS[i] * GRAVITY * Math.sqrt(ax * ax + ay * ay + az * az) / (TERMINAL[i] * TERMINAL[i]);
-            force[i][0] = -drag * ax;
-            force[i][1] = -drag * ay - GRAVITY * MASS[i];
-            force[i][2] = -drag * az + push * MASS[i];
+            force[a] = -drag * ax;
+            force[a + 1] = -drag * ay - GRAVITY * MASS[i];
+            force[a + 2] = -drag * az + push * MASS[i];
         }
         // Musculos: la base, firme pero no rigida; el segundo tramo solo acompana. El resto, nada.
-        double om = 12 + 13 * tension, mass = TOTAL_MASS * .8, t1 = Math.min(1, tension);
-        double[] second = {want[0] * (.6 + .35 * t1), want[1] * (.6 + .35 * t1) - (.4 - .35 * t1), want[2] * (.6 + .35 * t1)};
-        normalize(second);
+        double om = 12 + 13 * tension, mass = TOTAL_MASS * .8, t1 = Math.min(1, tension), along = .6 + .35 * t1;
+        double sx = wx * along, sy = wy * along - (.4 - .35 * t1), sz = wz * along, unit = 1 / (Math.sqrt(sx * sx + sy * sy + sz * sz) + 1e-9);
+        second[0] = sx * unit;
+        second[1] = sy * unit;
+        second[2] = sz * unit;
         double pull = (1.2 + 6 * tension) * .45 * om * .45 * om * len[1];
         for (int k = 0; k < 3; k++) {
-            force[0][k] += mass * (om * om * (root[k] + want[k] * len[0] - p[0][k]) - 2 * om * (v[0][k] - rootSpeed[k]));
-            double f = pull * (second[k] - (p[1][k] - p[0][k]) / len[1]);
-            force[1][k] += f;
-            force[0][k] -= f;
+            double want = k == 0 ? wx : k == 1 ? wy : wz;
+            force[k] += mass * (om * om * (p[k] + want * len[0] - p[3 + k]) - 2 * om * (v[k] - rootSpeed[k]));
+            double f = pull * (second[k] - (p[6 + k] - p[3 + k]) / len[1]);
+            force[3 + k] += f;
+            force[k] -= f;
         }
-        force[0][1] += GRAVITY * TOTAL_MASS * Math.max(0, want[1] + 1) * .9;
+        force[1] += GRAVITY * TOTAL_MASS * Math.max(0, wy + 1) * .9;
         // Articulaciones: accion y reaccion, para que no aparezca energia de la nada
         double size = rig.scale * rig.scale;
         for (int i = 1; i < N; i++) {
-            double[] a0 = joint(i - 2), a = p[i - 1], b = p[i], v0 = i > 1 ? v[i - 2] : rootSpeed;
+            double l0 = 1 / len[i - 1], l1 = 1 / len[i], stiff = STIFF[i] * size, damp = DAMP[i] * size;
             for (int k = 0; k < 3; k++) {
-                double bend = (a[k] - a0[k]) / len[i - 1] - (b[k] - a[k]) / len[i];
-                double rate = (v[i - 1][k] - v0[k]) / len[i - 1] - (v[i][k] - v[i - 1][k]) / len[i];
-                double f = (STIFF[i] * bend + DAMP[i] * rate) * size;
-                force[i][k] += f / len[i];
-                force[i - 1][k] -= f / len[i] + f / len[i - 1];
-                if (i > 1) force[i - 2][k] += f / len[i - 1];
+                int a = i * 3 + k;
+                // p va un punto por delante de v: empieza en el arranque
+                double bend = (p[a] - p[a - 3]) * l0 - (p[a + 3] - p[a]) * l1;
+                double rate = (v[a - 3] - (i > 1 ? v[a - 6] : rootSpeed[k])) * l0 - (v[a] - v[a - 3]) * l1;
+                double f = stiff * bend + damp * rate;
+                force[a] += f * l1;
+                force[a - 3] -= f * l1 + f * l0;
+                if (i > 1) force[a - 6] += f * l0;
             }
         }
         sides();
         for (int i = 0; i < N; i++) {
             touching[i] = false;
-            for (int k = 0; k < 3; k++) {
-                v[i][k] += force[i][k] * h / MASS[i];
-                before[i][k] = p[i][k];
-                p[i][k] += v[i][k] * h;
+            for (int a = i * 3; a < i * 3 + 3; a++) {
+                v[a] += force[a] * h / MASS[i];
+                before[a] = p[a + 3];
+                p[a + 3] += v[a] * h;
             }
         }
-        for (int pass = 0; pass < 6; pass++) {
-            for (int i = 0; i < N; i++) link(i);
+        for (int pass = 0; pass < 4; pass++) {
+            base();
+            for (int i = 1; i < N; i++) link(i);
             collide(pass == 0);
         }
         // Echada en el suelo se recoloca despacio
         double limit = 900, lowest = 99;
         boolean floor = false;
         for (int i = 0; i < N; i++) {
-            lowest = Math.min(lowest, p[i][1]);
-            floor |= touching[i] && touch[i][1] > .99;
+            lowest = Math.min(lowest, p[i * 3 + 4]);
+            floor |= touching[i] && touch[i * 3 + 1] > .99;
         }
         if (floor && lowest < rig.radius[N - 1] + .1) limit = 60;
-        for (int i = 0; i < N; i++) {
-            for (int k = 0; k < 3; k++) v[i][k] = (p[i][k] - before[i][k]) / h;
-            double f = Math.min(1, limit / Math.max(length(v[i]), 1e-6));
-            for (int k = 0; k < 3; k++) v[i][k] *= f;
-            if (!touching[i]) continue;
-            // Al tocar no rebota y resbala con rozamiento
-            double[] n = touch[i];
-            double vn = v[i][0] * n[0] + v[i][1] * n[1] + v[i][2] * n[2], out = Math.min(Math.max(vn, 0), 25);
-            for (int k = 0; k < 3; k++) v[i][k] = (v[i][k] - vn * n[k]) * (1 - 8 * h) + n[k] * out;
+        for (int i = 0, a = 0; i < N; i++, a += 3) {
+            double x = (p[a + 3] - before[a]) / h, y = (p[a + 4] - before[a + 1]) / h, z = (p[a + 5] - before[a + 2]) / h;
+            double f = Math.min(1, limit / Math.max(Math.sqrt(x * x + y * y + z * z), 1e-6));
+            x *= f;
+            y *= f;
+            z *= f;
+            if (touching[i]) {
+                // Al tocar no rebota y resbala con rozamiento
+                double nx = touch[a], ny = touch[a + 1], nz = touch[a + 2], vn = x * nx + y * ny + z * nz;
+                double out = Math.min(Math.max(vn, 0), 25), slide = 1 - 8 * h;
+                x = (x - vn * nx) * slide + nx * out;
+                y = (y - vn * ny) * slide + ny * out;
+                z = (z - vn * nz) * slide + nz * out;
+            }
+            v[a] = x;
+            v[a + 1] = y;
+            v[a + 2] = z;
         }
+    }
+
+    /** Mantiene el largo del primer tramo y no lo deja subir de {@link #TOP}. */
+    private void base() {
+        double[] m = now.turn[0], p = this.p;
+        double dx = p[3] - p[0], dy = p[4] - p[1], dz = p[5] - p[2], len = rig.length[0];
+        double x = m[0] * dx + m[3] * dy + m[6] * dz, y = m[1] * dx + m[4] * dy + m[7] * dz, z = m[2] * dx + m[5] * dy + m[8] * dz;
+        double n = Math.sqrt(x * x + y * y + z * z) + 1e-9;
+        z = Math.min(z / n, TOP);
+        double flat = Math.sqrt(Math.max(0, 1 - z * z)) / (Math.sqrt(x * x + y * y) / n + 1e-9);
+        x = x / n * flat;
+        y = y / n * flat;
+        for (int k = 0; k < 3; k++) p[3 + k] = p[k] + (m[k * 3] * x + m[k * 3 + 1] * y + m[k * 3 + 2] * z) * len;
     }
 
     /** Mantiene el largo de un tramo y no deja que su articulacion se doble de mas. */
     private void link(int i) {
-        double len = rig.length[i];
-        if (i == 0) {
-            double[] m = now.turn[0], d = {p[0][0] - root[0], p[0][1] - root[1], p[0][2] - root[2]};
-            double x = m[0] * d[0] + m[3] * d[1] + m[6] * d[2], y = m[1] * d[0] + m[4] * d[1] + m[7] * d[2], z = m[2] * d[0] + m[5] * d[1] + m[8] * d[2];
-            double n = Math.sqrt(x * x + y * y + z * z) + 1e-9;
-            z = Math.min(z / n, TOP);
-            double flat = Math.sqrt(Math.max(0, 1 - z * z)) / (Math.sqrt(x * x + y * y) / n + 1e-9);
-            x = x / n * flat;
-            y = y / n * flat;
-            for (int k = 0; k < 3; k++) p[0][k] = root[k] + (m[k * 3] * x + m[k * 3 + 1] * y + m[k * 3 + 2] * z) * len;
-            return;
+        double[] p = this.p;
+        int a0 = i * 3 - 3, a = i * 3, b = i * 3 + 3;
+        double len = rig.length[i], wi = 1 / MASS[i], wa = 1 / MASS[i - 1], sum = wi + wa;
+        double ax = p[a], ay = p[a + 1], az = p[a + 2], bx = p[b], by = p[b + 1], bz = p[b + 2];
+        double x = bx - ax, y = by - ay, z = bz - az, fix = (1 - len / (Math.sqrt(x * x + y * y + z * z) + 1e-9)) / sum;
+        x *= fix;
+        y *= fix;
+        z *= fix;
+        bx -= wi * x;
+        by -= wi * y;
+        bz -= wi * z;
+        ax += wa * x;
+        ay += wa * y;
+        az += wa * z;
+        double px = ax - p[a0], py = ay - p[a0 + 1], pz = az - p[a0 + 2], n = 1 / (Math.sqrt(px * px + py * py + pz * pz) + 1e-9);
+        px *= n;
+        py *= n;
+        pz *= n;
+        double ex = bx - ax, ey = by - ay, ez = bz - az;
+        n = 1 / (Math.sqrt(ex * ex + ey * ey + ez * ez) + 1e-9);
+        ex *= n;
+        ey *= n;
+        ez *= n;
+        double cos = Math.max(-1, Math.min(1, ex * px + ey * py + ez * pz));
+        if (cos < BEND_COS[i]) {
+            ex -= px * cos;
+            ey -= py * cos;
+            ez -= pz * cos;
+            n = 1 / (Math.sqrt(ex * ex + ey * ey + ez * ez) + 1e-9);
+            double c = BEND_COS[i], s = BEND_SIN[i] * n;
+            x = (ax + (px * c + ex * s) * len - bx) / sum;
+            y = (ay + (py * c + ey * s) * len - by) / sum;
+            z = (az + (pz * c + ez * s) * len - bz) / sum;
+            bx += wi * x;
+            by += wi * y;
+            bz += wi * z;
+            ax -= wa * x;
+            ay -= wa * y;
+            az -= wa * z;
         }
-        double[] a = p[i - 1], b = p[i], a0 = joint(i - 2);
-        double wi = 1 / MASS[i], wa = 1 / MASS[i - 1], dist = 0;
-        for (int k = 0; k < 3; k++) dist += (b[k] - a[k]) * (b[k] - a[k]);
-        dist = Math.sqrt(dist) + 1e-9;
-        double fix = (1 - len / dist) / (wi + wa);
-        double[] e = new double[3], prev = new double[3];
-        for (int k = 0; k < 3; k++) {
-            double x = (b[k] - a[k]) * fix;
-            b[k] -= wi * x;
-            a[k] += wa * x;
-        }
-        for (int k = 0; k < 3; k++) {
-            prev[k] = a[k] - a0[k];
-            e[k] = b[k] - a[k];
-        }
-        normalize(prev);
-        normalize(e);
-        double cos = Math.max(-1, Math.min(1, e[0] * prev[0] + e[1] * prev[1] + e[2] * prev[2]));
-        if (cos >= BEND_COS[i]) return;
-        for (int k = 0; k < 3; k++) e[k] -= prev[k] * cos;
-        normalize(e);
-        for (int k = 0; k < 3; k++) {
-            double x = (a[k] + (prev[k] * BEND_COS[i] + e[k] * BEND_SIN[i]) * len - b[k]) / (wi + wa);
-            b[k] += wi * x;
-            a[k] -= wa * x;
-        }
+        p[a] = ax;
+        p[a + 1] = ay;
+        p[a + 2] = az;
+        p[b] = bx;
+        p[b + 1] = by;
+        p[b + 2] = bz;
     }
 
-    /** Los diez puntos que chocan: el centro de cada tramo y su punta. */
-    private double point(int j, int k) {
-        return j < N ? (joint(j - 1)[k] + p[j][k]) / 2 : p[j - N][k];
-    }
-
-    /** Pone cada punto en los ejes de cada caja: todos y apunta cuales pueden chocar, o ({@code !all}) solo esos. */
+    /** Pone cada punto en los ejes de cada caja: todos, y apunta cuales pueden chocar, o ({@code !all}) solo esos. */
     private void locate(boolean all) {
-        if (all) for (int j = 0; j < 2 * N; j++) for (int k = 0; k < 3; k++) points[j * 3 + k] = point(j, k);
-        for (int b = 0; b < rig.boxBone.length; b++) {
-            int mask = near[b], found = 0;
-            if (!all && mask == 0) continue;
+        double[] q = points, p = this.p, local = this.local;
+        for (int i = 0; i < N * 3; i++) {
+            q[i] = (p[i] + p[i + 3]) / 2;
+            q[N * 3 + i] = p[i + 3];
+        }
+        for (int b = 0; b < near.length; b++) {
+            int mask = all ? (1 << 2 * N) - 1 : near[b], found = 0;
+            if (mask == 0) continue;
             double[] m = now.turn[rig.boxBone[b]], t = now.move[rig.boxBone[b]], ce = rig.center[b], me = rig.half[b];
             double m0 = m[0], m1 = m[1], m2 = m[2], m3 = m[3], m4 = m[4], m5 = m[5], m6 = m[6], m7 = m[7], m8 = m[8];
             double tx = t[0], ty = t[1], tz = t[2], hx = me[0] + NEAR, hy = me[1] + NEAR, hz = me[2] + NEAR;
-            double[][] own = local[b];
             for (int j = 0; j < 2 * N; j++) {
-                if (!all && (mask >> j & 1) == 0) continue;
-                double[] out = own[j];
-                double x, y, z;
-                if (all) {
-                    x = points[j * 3] - tx;
-                    y = points[j * 3 + 1] - ty;
-                    z = points[j * 3 + 2] - tz;
-                } else {
-                    x = point(j, 0) - tx;
-                    y = point(j, 1) - ty;
-                    z = point(j, 2) - tz;
-                }
-                double a = out[0] = m0 * x + m3 * y + m6 * z - ce[0], c = out[1] = m1 * x + m4 * y + m7 * z - ce[1], d = out[2] = m2 * x + m5 * y + m8 * z - ce[2];
-                if (all && Math.abs(a) < hx && Math.abs(c) < hy && Math.abs(d) < hz) found |= 1 << j;
+                if ((mask >> j & 1) == 0) continue;
+                double x = q[j * 3] - tx, y = q[j * 3 + 1] - ty, z = q[j * 3 + 2] - tz;
+                double a = m0 * x + m3 * y + m6 * z - ce[0], c = m1 * x + m4 * y + m7 * z - ce[1], d = m2 * x + m5 * y + m8 * z - ce[2];
+                int at = (b * 2 * N + j) * 3;
+                local[at] = a;
+                local[at + 1] = c;
+                local[at + 2] = d;
+                if (Math.abs(a) < hx && Math.abs(c) < hy && Math.abs(d) < hz) found |= 1 << j;
             }
             if (all) near[b] = found;
         }
@@ -379,39 +404,52 @@ public final class TailPhysics {
     /** Por que cara esta fuera cada punto de cada caja: se recuerda para no salir por el lado contrario. */
     private void sides() {
         locate(true);
-        for (int b = 0; b < rig.boxBone.length; b++) for (int j = 0; j < 2 * N; j++) {
-            double[] q = local[b][j], me = rig.half[b];
-            int axis = 0;
-            for (int k = 1; k < 3; k++) if (Math.abs(q[k]) - me[k] > Math.abs(q[axis]) - me[axis]) axis = k;
-            face[b][j] = q[axis] >= 0 ? axis + 1 : -axis - 1;
+        for (int b = 0; b < near.length; b++) {
+            double[] me = rig.half[b];
+            for (int j = 0; j < 2 * N; j++) {
+                int at = (b * 2 * N + j) * 3, axis = 0;
+                double most = Math.abs(local[at]) - me[0];
+                for (int k = 1; k < 3; k++) {
+                    double out = Math.abs(local[at + k]) - me[k];
+                    if (out <= most) continue;
+                    axis = k;
+                    most = out;
+                }
+                face[b * 2 * N + j] = local[at + axis] >= 0 ? axis + 1 : -axis - 1;
+            }
         }
     }
 
     /** Saca la cola del cuerpo, las patas y el suelo, por la cara por la que venia. */
     private void collide(boolean first) {
         locate(first);
-        for (int b = 0; b < rig.boxBone.length; b++) {
+        for (int b = 0; b < near.length; b++) {
             if (near[b] == 0) continue;
             double[] me = rig.half[b], m = now.turn[rig.boxBone[b]];
             for (int j = 1; j < 2 * N; j++) {
                 // El arranque de la cola sale del propio cuerpo
                 if ((near[b] >> j & 1) == 0 || j == N && rig.boxBone[b] == 0) continue;
-                int i = j % N;
-                double[] q = local[b][j];
-                double r = rig.radius[i];
-                if (Math.abs(q[0]) >= me[0] + r || Math.abs(q[1]) >= me[1] + r || Math.abs(q[2]) >= me[2] + r) continue;
-                double[] d = new double[3];
-                for (int k = 0; k < 3; k++) d[k] = q[k] - Math.max(-me[k], Math.min(me[k], q[k]));
-                double dist = length(d);
+                int i = j % N, at = (b * 2 * N + j) * 3;
+                double x = local[at], y = local[at + 1], z = local[at + 2], r = rig.radius[i];
+                if (Math.abs(x) >= me[0] + r || Math.abs(y) >= me[1] + r || Math.abs(z) >= me[2] + r) continue;
+                double dx = x - Math.max(-me[0], Math.min(me[0], x)), dy = y - Math.max(-me[1], Math.min(me[1], y)), dz = z - Math.max(-me[2], Math.min(me[2], z));
+                double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
                 if (dist > r) continue;
                 if (dist > 1e-6) {
-                    for (int k = 0; k < 3; k++) d[k] *= (r - dist) / dist;
+                    double f = (r - dist) / dist;
+                    dx *= f;
+                    dy *= f;
+                    dz *= f;
                 } else {
-                    int axis = Math.abs(face[b][j]) - 1;
-                    d[0] = d[1] = d[2] = 0;
-                    d[axis] = (me[axis] + r) * Math.signum(face[b][j]) - q[axis];
+                    int f = face[b * 2 * N + j], axis = Math.abs(f) - 1;
+                    double out = (me[axis] + r) * Math.signum(f) - local[at + axis];
+                    dx = axis == 0 ? out : 0;
+                    dy = axis == 1 ? out : 0;
+                    dz = axis == 2 ? out : 0;
                 }
-                double x = m[0] * d[0] + m[1] * d[1] + m[2] * d[2], y = m[3] * d[0] + m[4] * d[1] + m[5] * d[2], z = m[6] * d[0] + m[7] * d[1] + m[8] * d[2];
+                x = m[0] * dx + m[1] * dy + m[2] * dz;
+                y = m[3] * dx + m[4] * dy + m[5] * dz;
+                z = m[6] * dx + m[7] * dy + m[8] * dz;
                 double n = Math.sqrt(x * x + y * y + z * z) + 1e-9;
                 hit(i, x / n, y / n, z / n);
                 move(i, x, y, z, 1);
@@ -419,31 +457,30 @@ public final class TailPhysics {
             }
         }
         for (int i = 0; i < N; i++) {
-            if (p[i][1] >= rig.radius[i]) continue;
-            p[i][1] = rig.radius[i];
+            if (p[i * 3 + 4] >= rig.radius[i]) continue;
+            p[i * 3 + 4] = rig.radius[i];
             hit(i, 0, 1, 0);
         }
     }
 
     private void hit(int i, double x, double y, double z) {
         touching[i] = true;
-        touch[i][0] = x;
-        touch[i][1] = y;
-        touch[i][2] = z;
+        touch[i * 3] = x;
+        touch[i * 3 + 1] = y;
+        touch[i * 3 + 2] = z;
     }
 
     private void move(int i, double x, double y, double z, double f) {
-        p[i][0] += x * f;
-        p[i][1] += y * f;
-        p[i][2] += z * f;
+        p[i * 3 + 3] += x * f;
+        p[i * 3 + 4] += y * f;
+        p[i * 3 + 5] += z * f;
     }
 
     /** Giros totales (X y Z, radianes) de cada hueso de la cola: {x0, z0, x1, z1...}. */
     public void rotations(double[] out) {
         double[] a = last.turn[0].clone(), d = new double[3], next = new double[9];
         for (int i = 0; i < N; i++) {
-            double[] from = joint(i - 1);
-            for (int k = 0; k < 3; k++) d[k] = (p[i][k] - from[k]) / rig.length[i];
+            for (int k = 0; k < 3; k++) d[k] = (p[i * 3 + 3 + k] - p[i * 3 + k]) / rig.length[i];
             double x = a[0] * d[0] + a[3] * d[1] + a[6] * d[2], y = a[1] * d[0] + a[4] * d[1] + a[7] * d[2], z = a[2] * d[0] + a[5] * d[1] + a[8] * d[2];
             double rx = Math.asin(Math.max(-1, Math.min(1, -z))), rz = Math.atan2(x, -y);
             out[i * 2] = rx;
@@ -478,14 +515,5 @@ public final class TailPhysics {
             for (int k = 0; k < 3; k++) out[k] = a[k + 1] + (b[k + 1] - a[k + 1]) * w;
             return;
         }
-    }
-
-    private static double length(double[] q) {
-        return Math.sqrt(q[0] * q[0] + q[1] * q[1] + q[2] * q[2]);
-    }
-
-    private static void normalize(double[] q) {
-        double n = length(q) + 1e-9;
-        for (int k = 0; k < 3; k++) q[k] /= n;
     }
 }

@@ -24,9 +24,18 @@ final class CowTail {
     private double lift, side, tension;
     private double nextWhip = 1 + random.nextDouble() * 6, whipTime = -1, whipSide = 1, shiver;
     private boolean ready;
+    /** El calculo encargado en el fotograma anterior, o null. */
+    private CowTails.Batch job;
+    private double wantLift, wantSide, wantTension, wind, push, dt, turn;
+    private TailPhysics.Rig rig;
 
     /** Lejos no se calcula: la cola queda como la ponga el clip. */
     void sleep(CreatureAnimState st) {
+        if (job != null) {
+            if (!job.started()) return;
+            job.join();
+            job = null;
+        }
         physics.reset();
         ready = false;
         whipTime = -1;
@@ -34,26 +43,48 @@ final class CowTail {
         st.pendingTime = st.pendingTurn = 0f;
     }
 
+    /**
+     * Coloca la cola como quedo en el ultimo calculo y encarga el siguiente con la pose de ahora. Se hace en
+     * otro hilo mientras se dibuja lo demas: la cola va un fotograma por detras del cuerpo.
+     */
     void apply(CowLooks.Look look, BakedGeoModel model, BoneSnapshots snapshots, CreatureAnimState st) {
-        double dt = Math.min(st.pendingTime, 0.1), turn = Math.toRadians(st.pendingTurn);
-        st.pendingTime = st.pendingTurn = 0f;
-        for (int i = 0; i < TailPhysics.SOLIDS.length; i++) {
-            BoneSnapshot s = CreatureGeoRenderer.snap(model, snapshots, TailPhysics.SOLIDS[i]);
-            if (s == null) return;
-            var bone = s.getBone();
-            pose.set(i, PARENTS[i], look.solids[i], -s.getTranslateX(), s.getTranslateY(), s.getTranslateZ(),
-                    bone.baseRotX() + s.getRotX(), bone.baseRotY() + s.getRotY(), bone.baseRotZ() + s.getRotZ());
+        // Encargado y aun sin empezar: es otra pasada del mismo fotograma
+        boolean again = job != null && !job.started(), first = !ready;
+        if (!again) {
+            if (job != null) job.join();
+            job = null;
+            for (int i = 0; i < TailPhysics.SOLIDS.length; i++) {
+                BoneSnapshot s = CreatureGeoRenderer.snap(model, snapshots, TailPhysics.SOLIDS[i]);
+                if (s == null) return;
+                var bone = s.getBone();
+                pose.set(i, PARENTS[i], look.solids[i], -s.getTranslateX(), s.getTranslateY(), s.getTranslateZ(),
+                        bone.baseRotX() + s.getRotX(), bone.baseRotY() + s.getRotY(), bone.baseRotZ() + s.getRotZ());
+            }
+            dt = Math.min(st.pendingTime, 0.1);
+            turn = Math.toRadians(st.pendingTurn);
+            st.pendingTime = st.pendingTurn = 0f;
+            want(st, dt);
+            wantLift = lift;
+            wantSide = side;
+            wantTension = tension;
+            wind = Mth.clamp(st.forwardSpeed(), -3f, 14f) * 16;
+            push = Mth.clamp(st.acceleration(), -3f, 3f) * 16;
+            rig = look.tail;
+            if (first) run();
         }
-        want(st, dt);
-        double wind = Mth.clamp(st.forwardSpeed(), -3f, 14f) * 16, push = Mth.clamp(st.acceleration(), -3f, 3f) * 16;
-        physics.step(look.tail, pose, dt, lift, side, tension, wind, push, turn);
-        physics.rotations(turns);
         for (int i = 0; i < TailPhysics.BONES.length; i++) {
             BoneSnapshot s = CreatureGeoRenderer.snap(model, snapshots, TailPhysics.BONES[i]);
             if (s == null) return;
             s.setRotation((float) turns[i * 2] - s.getBone().baseRotX(), 0f, (float) turns[i * 2 + 1] - s.getBone().baseRotZ());
             s.setTranslation(0f, 0f, 0f);
         }
+        if (!again && !first && dt > 0) job = CowTails.add(this);
+    }
+
+    /** El calculo; mientras corre en otro hilo, nadie mas toca lo que usa. */
+    void run() {
+        physics.step(rig, pose, dt, wantLift, wantSide, wantTension, wind, push, turn);
+        physics.rotations(turns);
     }
 
     /** Lo que decide el animal: nada de esto toca del tercer tramo a la punta. */
