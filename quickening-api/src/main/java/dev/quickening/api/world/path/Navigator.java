@@ -15,6 +15,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.FlyingMoveControl;
 import net.minecraft.world.entity.ai.control.MoveControl;
@@ -503,8 +504,19 @@ public final class Navigator {
             }
         }
 
+        if (mob.horizontalCollision && st.agent.footprint() == 1 && mob.getBbWidth() > 0.9f) centerInGap(mob, move);
         checkStuck(mob, st, now, wanted);
         return true;
+    }
+
+    /**
+     * Un cuerpo de casi un bloque de ancho solo entra por un hueco de un bloque si va justo por el
+     * centro: cuando roza el borde, se recoloca de lado lo poco que le falta.
+     */
+    private static void centerInGap(Mob mob, Vec3 move) {
+        double dx = Mth.floor(mob.getX()) + 0.5 - mob.getX(), dz = Mth.floor(mob.getZ()) + 0.5 - mob.getZ();
+        Vec3 side = Math.abs(move.x) > Math.abs(move.z) ? new Vec3(0, 0, dz) : new Vec3(dx, 0, 0);
+        if (side.lengthSqr() > 1.0E-8 && side.lengthSqr() < 0.1 * 0.1) mob.move(MoverType.SELF, side);
     }
 
     /** Lo mas alto que se sube de un salto (el salto normal llega a unos 1,25 bloques). */
