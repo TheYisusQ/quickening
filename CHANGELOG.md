@@ -21,14 +21,21 @@ Versión aún sin publicar: las pruebas salen como 0.41.0-alpha.1, alpha.2... Ha
 - La cabra que embiste contra piedra, troncos, minerales o hielo compacto puede perder un cuerno, como en Minecraft (con Quickening ya no los soltaba).
 - Cada animal es distinto. Unos corren más, aguantan más carrera, tienen más vida o pegan más fuerte que otros de su especie, y sus crías se les parecen. Un caballo salvaje arranca entre 11 y 15 bloques/s (antes todos a 13). Cruzando siempre a los mejores, las crías pueden pasar de lo natural hasta un límite, y cada mejora cuesta más que la anterior. Se puede apagar o ajustar en la configuración de Quickening API (`individuals`).
 - Los caballos, burros, mulas y llamas que ya había en un mundo conservan sus diferencias: el más rápido sigue siendo el más rápido. La variación propia de Minecraft ya no se suma a la de Quickening.
+- Razas de vaca: angus, hereford, holstein, jersey y charolais. Cada zona del mundo tiene la suya, según el bioma, y cada una da más o menos leche, tiene más o menos vida o es más grande o más pequeña. Las crías son mitad de cada padre. De momento todas se ven como la vaca de siempre. Las vacas que ya había en un mundo reciben raza y sexo y conservan sus genes.
+- Toros y vacas. Los toros son más grandes, tienen más vida y son más valientes. Para criar hacen falta un toro y una vaca.
+- Las vacas ya no dan leche sin parar: tras ordeñar a una hay que esperar medio día de juego, más o menos según su raza y sus genes. Los toros no dan. Nueva opción `cows.infinite_milk` para volver a la leche de Minecraft.
+- La carne de una vaca depende de su tamaño: una mediana da una vez y media la de Minecraft, y las grandes más. El cuero no cambia.
 - Moverse da hambre: cuanto más rápido va un animal, más energía gasta. Antes un caballo quieto y uno al galope gastaban lo mismo.
 
 **Quickening API**
 - Las crías heredan la personalidad de sus padres (valentía, sociabilidad, curiosidad...), con algo de variación. Antes les tocaba una al azar.
 - Un animal que se transforma en otro conserva su personalidad.
 - Genes por individuo: una especie puede declarar en su JSON qué características varían entre sus animales y cuánto (bloque `stats`, en `docs/json-stats.md`). Cada animal nace con las suyas, se guardan con él y sus crías las heredan. El motor las guarda y las hereda; aplicarlas es cosa de cada mod (`Individuals.factor`). Las especies sin `stats` no cambian.
-- Configuración nueva, `individuals`: activar las diferencias, su intensidad y si criando se puede pasar de lo natural.
-- `/quickening inspect` enseña los genes.
+- Razas: cualquier datapack puede añadir razas a una especie (`docs/json-razas.md`), con su bioma, sus características y sus genes de aspecto. Cada animal guarda sus razas en porcentaje.
+- Machos y hembras: una especie puede declarar en su JSON en qué se diferencian (bloque `sexes`). Las que no lo hacen siguen como estaban.
+- Los genes admiten leche (`milk`) y una variación distinta hacia abajo (`low`).
+- Configuración nueva, `individuals`: activar las diferencias, su intensidad, si criando se puede pasar de lo natural, las razas, los sexos y si hacen falta macho y hembra para criar.
+- `/quickening inspect` enseña los genes, las razas y el sexo.
 - Apagar lo que Minecraft hace por su cuenta fuera de su IA: una especie puede decir en su JSON (`vanilla_off`, en `docs/json-vanilla-off.md`) que no se ponga a comer al azar, no se encabrite con los golpes, no coja objetos o no haga ruidos, siempre o solo durante ciertas acciones. Otros mods pueden añadir los de sus criaturas (`VanillaSwitches`). Lo que no se declara sigue como en Minecraft.
 - Las memorias que Minecraft pone a una criatura por un golpe vuelven a caducar. Antes se quedaban para siempre en las que controla Quickening.
 - Los potros ya no calculan a cada momento una ruta hacia su madre que nadie usaba.

@@ -55,6 +55,7 @@ public final class QuickeningWildlifeMod {
         dev.quickening.wildlife.behavior.Support.register();
         dev.quickening.wildlife.behavior.Sprint.register(modBus);
         dev.quickening.wildlife.behavior.Individuo.register();
+        dev.quickening.wildlife.cattle.Cattle.register(modBus);
         dev.quickening.wildlife.behavior.Posturas.register();
         dev.quickening.wildlife.behavior.Llamas.register();
         Pace.registerAll();

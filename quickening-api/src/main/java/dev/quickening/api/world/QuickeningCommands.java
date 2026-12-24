@@ -5,8 +5,13 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.quickening.api.brain.EcoBrain;
 import dev.quickening.api.decision.ActionDefinition;
 import dev.quickening.api.decision.UtilityReasoner;
+import dev.quickening.api.genetics.Alleles;
+import dev.quickening.api.genetics.Ancestry;
+import dev.quickening.api.genetics.Breed;
 import dev.quickening.api.genetics.Gene;
 import dev.quickening.api.genetics.Genes;
+import dev.quickening.api.genetics.Lineage;
+import dev.quickening.api.genetics.Sex;
 import dev.quickening.api.need.NeedType;
 import dev.quickening.api.personality.Trait;
 import net.minecraft.commands.CommandSourceStack;
@@ -78,6 +83,19 @@ public final class QuickeningCommands {
                                                         EntityArgument.getEntities(ctx, "targets"),
                                                         com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "gene"),
                                                         FloatArgumentType.getFloat(ctx, "value")))))))
+                .then(Commands.literal("setbreed")
+                        .then(Commands.argument("targets", EntityArgument.entities())
+                                .then(Commands.argument("breed", IdentifierArgument.id())
+                                        .suggests((ctx, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
+                                                Breeds.ids().stream().map(EcoId::toString), b))
+                                        .executes(ctx -> setBreed(ctx.getSource(), EntityArgument.getEntities(ctx, "targets"),
+                                                IdentifierArgument.getId(ctx, "breed"))))))
+                .then(Commands.literal("setsex")
+                        .then(Commands.argument("targets", EntityArgument.entities())
+                                .then(Commands.literal("female").executes(ctx -> setSex(ctx.getSource(),
+                                        EntityArgument.getEntities(ctx, "targets"), Sex.FEMALE)))
+                                .then(Commands.literal("male").executes(ctx -> setSex(ctx.getSource(),
+                                        EntityArgument.getEntities(ctx, "targets"), Sex.MALE)))))
                 .then(Commands.literal("goto")
                         .then(Commands.argument("targets", EntityArgument.entities())
                                 .then(Commands.argument("pos", Vec3Argument.vec3())
@@ -139,6 +157,40 @@ public final class QuickeningCommands {
         return 0;
     }
 
+    /** {@code /quickening setbreed <entidades> <raza>}: los hace de raza pura, para probar. */
+    private static int setBreed(CommandSourceStack source, Collection<? extends Entity> targets, Identifier id) {
+        Breed breed = Breeds.get(EcoId.of(id.getNamespace(), id.getPath())).orElse(null);
+        if (breed == null) {
+            source.sendFailure(Component.literal("Unknown breed: " + id));
+            return 0;
+        }
+        int changed = 0;
+        for (Entity e : targets) {
+            Lineage lineage = Breeds.of(e.getType()).contains(breed) ? Individuals.lineageOf(e).orElse(null) : null;
+            if (lineage == null) continue;
+            Individuals.setLineage(e, lineage.withBreeds(Ancestry.of(breed.id()),
+                    Alleles.random(breed.alleles(), new java.util.SplittableRandom())));
+            changed++;
+        }
+        int n = changed;
+        source.sendSuccess(() -> Component.literal(breed.id() + " on " + n + " creatures"), true);
+        return n;
+    }
+
+    /** {@code /quickening setsex <entidades> female|male}, para probar. */
+    private static int setSex(CommandSourceStack source, Collection<? extends Entity> targets, Sex sex) {
+        int changed = 0;
+        for (Entity e : targets) {
+            Lineage lineage = Individuals.lineageOf(e).orElse(null);
+            if (lineage == null || lineage.sex() == null) continue;
+            Individuals.setLineage(e, lineage.withSex(sex));
+            changed++;
+        }
+        int n = changed;
+        source.sendSuccess(() -> Component.literal(sex.key() + " on " + n + " creatures"), true);
+        return n;
+    }
+
     private static int inspect(CommandSourceStack source, Entity entity) throws CommandSyntaxException {
         if (!(entity instanceof Mob mob) || !mob.hasData(QuickeningAttachments.CREATURE)
                 || mob.getData(QuickeningAttachments.CREATURE).brain() == null) {
@@ -161,10 +213,20 @@ public final class QuickeningCommands {
         for (Trait t : Trait.all()) {
             sb.append(String.format(Locale.ROOT, " %s=%.2f", t.name().toLowerCase(Locale.ROOT), brain.personality().get(t)));
         }
+        Individuals.lineageOf(mob).ifPresent(lineage -> {
+            sb.append("\nBreed: ").append(lineage.ancestry().main().map(EcoId::toString).orElse(lineage.ancestry().isEmpty() ? "none" : "mixed"));
+            lineage.ancestry().parts().forEach((id, part) -> sb.append(String.format(Locale.ROOT, " %s=%.1f%%", id, part * 100)));
+            if (lineage.sex() != null) sb.append("\nSex: ").append(lineage.sex().key());
+            if (!lineage.alleles().isEmpty()) {
+                sb.append("\nAlleles:");
+                lineage.alleles().copies().forEach((gene, two) -> sb.append(' ').append(gene).append('=').append(String.join("/", two)));
+            }
+        });
         Individuals.genesOf(mob).ifPresent(genes -> {
-            sb.append("\nGenes:");
+            sb.append("\nGenes (own/total):");
+            Genes total = Individuals.totalGenesOf(mob).orElse(genes);
             for (Gene g : Gene.all()) {
-                sb.append(String.format(Locale.ROOT, " %s=%+.2f (x%.2f)", g.key(), genes.get(g), Individuals.factor(mob, g)));
+                sb.append(String.format(Locale.ROOT, " %s=%+.2f/%+.2f (x%.2f)", g.key(), genes.get(g), total.get(g), Individuals.factor(mob, g)));
             }
         });
         List<String> off = QuickeningSpecies.get(mob.getType()).map(SpeciesBinding::vanillaOff).orElse(java.util.Map.of())

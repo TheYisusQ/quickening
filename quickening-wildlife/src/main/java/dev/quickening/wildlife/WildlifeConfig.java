@@ -25,6 +25,8 @@ public final class WildlifeConfig {
     /** Si los animales grandes se bajan de una esquina o dan un paso cuando sus patas quedan sin suelo (0.34.0). */
     public final ModConfigSpec.BooleanValue supportFix;
     public final ModConfigSpec.BooleanValue llamaSpit;
+    /** Si las vacas dan leche sin esperar, como en Minecraft. */
+    public final ModConfigSpec.BooleanValue infiniteMilk;
 
     private WildlifeConfig(ModConfigSpec.Builder b) {
         b.comment("Montar animales. Mientras llega el sistema de monta universal, los montables vienen desactivados:",
@@ -54,6 +56,14 @@ public final class WildlifeConfig {
                         "false = solo avisa (orejas atras, nariz arriba, resoplido). A lobos y zorros escupe siempre.")
                 .translation("quickening_wildlife.configuration.llamas.spit_at_people")
                 .define("spit_at_people", true);
+        b.pop();
+        b.comment("Vacas.")
+                .translation("quickening_wildlife.configuration.cows")
+                .push("cows");
+        infiniteMilk = b.comment("false = solo dan leche las hembras y, tras ordenar a una, hay que esperar;",
+                        "true = cualquier vaca adulta da leche siempre, como en Minecraft.")
+                .translation("quickening_wildlife.configuration.cows.infinite_milk")
+                .define("infinite_milk", false);
         b.pop();
     }
 

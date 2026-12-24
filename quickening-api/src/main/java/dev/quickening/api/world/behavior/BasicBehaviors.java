@@ -50,7 +50,8 @@ public final class BasicBehaviors {
     public static @Nullable Animal findMate(Mob mob, double range) {
         if (!(mob instanceof Animal animal) || !animal.isInLove()) return null;
         return mob.level().getEntitiesOfClass(Animal.class, mob.getBoundingBox().inflate(range),
-                        other -> other != animal && animal.canMate(other))
+                        other -> other != animal && animal.canMate(other)
+                                && dev.quickening.api.world.Individuals.canPair(animal, other))
                 .stream().min(Comparator.comparingDouble(mob::distanceToSqr)).orElse(null);
     }
 

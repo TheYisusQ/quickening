@@ -26,8 +26,8 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
 /**
- * Lo que cada animal tiene de propio (0.41.0): aplica sus genes a la vida, la fuerza, la velocidad y
- * el salto, y le cobra en hambre la energia que gasta al moverse.
+ * Lo que cada animal tiene de propio (0.41.0): aplica sus genes a la vida, la fuerza, la velocidad,
+ * el salto y el tamano, y le cobra en hambre la energia que gasta al moverse.
  *
  * <p>Se revisa al aparecer y una vez por segundo: asi se notan al momento los cambios de
  * configuracion, de datapack o de jinete, y solo se toca lo que cambia.
@@ -80,6 +80,14 @@ public final class Individuo {
         double speed = mob.isVehicle() ? gene : Sprint.has(mob) ? 1.0 : Math.sqrt(gene);
         set(mob, Attributes.MOVEMENT_SPEED, "gene_speed", speed, false);
         set(mob, Attributes.FLYING_SPEED, "gene_speed", speed, false);
+        set(mob, Attributes.SCALE, "gene_size", scale(mob), false);
+    }
+
+    /** El tamano de su cuerpo. El que cabe por un hueco de un bloque sigue cabiendo, por grande que salga. */
+    private static double scale(Mob mob) {
+        double scale = Individuals.factor(mob, Gene.SIZE);
+        float width = mob.getType().getWidth();
+        return width < 1f ? Math.min(scale, 0.995 / width) : scale;
     }
 
     /**

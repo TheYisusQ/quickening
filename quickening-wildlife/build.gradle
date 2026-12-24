@@ -49,6 +49,8 @@ def geckolibMetaFiles = tasks.register('geckolibMeta', Sync) {
 neoForge {
     version = project.neo_version
 
+    addModdingDependenciesTo(sourceSets.test)
+
     accessTransformers.from(file('src/main/resources/META-INF/accesstransformer.cfg'))
     accessTransformers.from(files(geckolibMetaDir.map { it.file('META-INF/accesstransformer.cfg') }).builtBy(geckolibMetaFiles))
     interfaceInjectionData.from(files(geckolibMetaDir.map { it.file('META-INF/interface_injections.json') }).builtBy(geckolibMetaFiles))

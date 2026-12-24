@@ -1,0 +1,34 @@
+{
+  "entity": "minecraft:cow",
+  "weight": 1,
+  "biomes": {
+    "#minecraft:is_forest": 8
+  },
+  "genes": {
+    "milk": -0.5,
+    "health": 0.3,
+    "speed": -0.3,
+    "size": 0.35
+  },
+  "alleles": {
+    "extension": {
+      "red": 1
+    },
+    "dilution": {
+      "charolais": 1
+    },
+    "fawn": {
+      "none": 1
+    },
+    "pattern": {
+      "solid": 1
+    },
+    "horns": {
+      "horned": 0.7,
+      "polled": 0.3
+    }
+  },
+  "shape": {
+    "quickening_wildlife:build": 1.5
+  }
+}

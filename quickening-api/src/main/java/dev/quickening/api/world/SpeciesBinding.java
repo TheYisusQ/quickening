@@ -19,11 +19,13 @@ import dev.quickening.api.species.SpeciesProfile;
  * @param vision     vision nocturna y silueta propia
  * @param stats      que caracteristicas varian entre individuos y cuanto
  * @param vanillaOff que comportamientos propios de Minecraft se apagan y cuando ({@link VanillaSwitches})
+ * @param sexes      en que se diferencian machos y hembras, si la especie los distingue
  */
 public record SpeciesBinding(SpeciesProfile profile, EntityClassifier classifier, BlockClassifier blocks,
                              java.util.Set<String> senses, Locomotion locomotion, PathCosts pathCosts,
                              dev.quickening.api.species.Vision vision, StatRanges stats,
-                             java.util.Map<EcoId, VanillaSwitches.When> vanillaOff) {
+                             java.util.Map<EcoId, VanillaSwitches.When> vanillaOff,
+                             java.util.Optional<dev.quickening.api.genetics.Sexes> sexes) {
 
     /** Sentido extra: oye los ruidos del mundo (bloques rotos, puertas, peleas, pasos al correr). */
     public static final String NOISE = "noise";
@@ -43,6 +45,13 @@ public record SpeciesBinding(SpeciesProfile profile, EntityClassifier classifier
                           java.util.Set<String> senses, Locomotion locomotion, PathCosts pathCosts,
                           dev.quickening.api.species.Vision vision) {
         this(profile, classifier, blocks, senses, locomotion, pathCosts, vision, StatRanges.NONE, java.util.Map.of());
+    }
+
+    public SpeciesBinding(SpeciesProfile profile, EntityClassifier classifier, BlockClassifier blocks,
+                          java.util.Set<String> senses, Locomotion locomotion, PathCosts pathCosts,
+                          dev.quickening.api.species.Vision vision, StatRanges stats,
+                          java.util.Map<EcoId, VanillaSwitches.When> vanillaOff) {
+        this(profile, classifier, blocks, senses, locomotion, pathCosts, vision, stats, vanillaOff, java.util.Optional.empty());
     }
 
     public SpeciesBinding {

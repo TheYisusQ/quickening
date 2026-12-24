@@ -22,6 +22,9 @@ public final class QuickeningWorld {
         NeoForge.EVENT_BUS.addListener(CreatureTicker::onDeath);
         NeoForge.EVENT_BUS.addListener(QuickeningCommands::register);
         NeoForge.EVENT_BUS.addListener(dev.quickening.api.data.SpeciesReloadListener::register);
+        NeoForge.EVENT_BUS.addListener(dev.quickening.api.data.BreedReloadListener::register);
+        NeoForge.EVENT_BUS.addListener(Breeds::onDatapackSync);
+        modBus.addListener(Breeds::registerPayloads);
         dev.quickening.api.world.taming.TamingRules.init();
         dev.quickening.api.pheromone.PheromoneWorld.init();
         NeoForge.EVENT_BUS.addListener(WorldSenses::onGameEvent);

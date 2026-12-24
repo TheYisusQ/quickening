@@ -14,5 +14,8 @@
   "quickening_wildlife.configuration.body.support_fix.tooltip": "On: an animal standing on just the corner of a block steps down, and one whose hind (or front) legs have no ground steps forward (or back).",
   "quickening_wildlife.configuration.llamas": "Llamas",
   "quickening_wildlife.configuration.llamas.spit_at_people": "Spit at people",
-  "quickening_wildlife.configuration.llamas.spit_at_people.tooltip": "On: a llama that keeps being pestered after its warning (ears back, nose up, snort) ends up spitting at the person. Off: it only warns. It always spits at wolves and foxes."
+  "quickening_wildlife.configuration.llamas.spit_at_people.tooltip": "On: a llama that keeps being pestered after its warning (ears back, nose up, snort) ends up spitting at the person. Off: it only warns. It always spits at wolves and foxes.",
+  "quickening_wildlife.configuration.cows": "Cows",
+  "quickening_wildlife.configuration.cows.infinite_milk": "Endless milk",
+  "quickening_wildlife.configuration.cows.infinite_milk.tooltip": "Off: only females give milk, and after milking one you have to wait. On: any adult cow always gives milk, as in Minecraft."
 }

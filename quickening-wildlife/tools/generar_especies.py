@@ -1,5 +1,5 @@
 """Genera los JSON de especies de Quickening: Wildlife. Uso: python gen_species2.py <carpeta species>"""
-import copy, json, sys
+import copy, json, os, sys
 d = sys.argv[1].rstrip('/') + '/'
 
 
@@ -863,9 +863,9 @@ def vanilla_off(name, obj):
     return obj
 
 # --- Diferencias entre individuos (0.41.0, ver docs/json-stats.md) ---
-# Cada caracteristica: (variacion natural, mejora maxima criando). Sin maximo, criando no pasa de lo natural.
+# Cada caracteristica: (variacion natural, mejora maxima criando, variacion a menos si no es la misma). Sin maximo, criando no pasa de lo natural.
 def stats(**genes):
-    return {g: {"wild": v[0], "max": v[1]} if isinstance(v, tuple) else {"wild": v} for g, v in genes.items()}
+    return {g: dict(zip(("wild", "max", "low"), v)) if isinstance(v, tuple) else {"wild": v} for g, v in genes.items()}
 
 EQUINE = stats(speed=(0.12, 0.30), stamina=(0.20, 0.60), health=(0.20, 0.60), jump=(0.15, 0.35))
 LLAMA = stats(speed=(0.12, 0.30), stamina=(0.20, 0.60), health=(0.20, 0.60), strength=(0.10, 0.30))
@@ -875,7 +875,8 @@ STATS = {
     "horse": stats(speed=(0.15, 0.45), stamina=(0.20, 0.60), health=(0.20, 0.60), jump=(0.15, 0.35)),
     "donkey": EQUINE, "mule": EQUINE, "llama": LLAMA, "trader_llama": LLAMA,
     "camel": stats(speed=(0.12, 0.30), stamina=(0.20, 0.60), health=(0.20, 0.60)),
-    "cow": FARM, "mooshroom": FARM, "sheep": FARM, "pig": FARM,
+    # Tamano: con 1,1 una vaca mide 0,99 de ancho; mas ya no cabria por un hueco de un bloque.
+    "cow": {**FARM, **stats(milk=(0.50, 1.00), size=(0.10, 0.10, 0.20))}, "mooshroom": FARM, "sheep": FARM, "pig": FARM,
     "goat": {**FARM, **stats(strength=(0.10, 0.20))},
     "wolf": HUNTER, "fox": HUNTER, "cat": HUNTER, "ocelot": HUNTER, "polar_bear": HUNTER,
     "panda": HUNTER, "hoglin": HUNTER,
@@ -883,9 +884,50 @@ STATS = {
 # El resto (pequenos, aves, peces...): poca variacion y sin mejora criando.
 SMALL = stats(speed=0.08, health=0.15, strength=0.10)
 
+# Machos y hembras (ver docs/json-razas.md).
+SEXES = {
+    "cow": {"male_share": 0.3,
+            "male": {"genes": {"size": 0.4, "health": 0.5, "strength": 0.5},
+                     "personality": {"boldness": 0.15, "aggression": 0.15}},
+            "female": {"genes": {"size": -0.35}}},
+}
+
 def individual(name, obj):
     obj["stats"] = copy.deepcopy(STATS.get(name, SMALL))
+    if name in SEXES:
+        obj["sexes"] = copy.deepcopy(SEXES[name])
     return obj
+
+# --- Razas (0.41.0, ver docs/json-razas.md) ---
+# Los genes de aspecto de la vaca los lee CowCoat.java. build: corpulencia (la espera el modelo).
+def cow_breed(biomes, genes, build, personality=None, **alleles):
+    looks = {"extension": {"wild": 1}, "dilution": {"none": 1}, "fawn": {"none": 1}, "pattern": {"solid": 1}, "horns": {"horned": 1}}
+    looks.update(alleles)
+    return {"entity": "minecraft:cow", "weight": 1, "biomes": biomes, "genes": genes,
+            **({"personality": personality} if personality else {}),
+            "alleles": looks, "shape": {W + "build": build}}
+
+PLAINS = {"minecraft:plains": 5, "minecraft:sunflower_plains": 5}
+BREEDS = {
+    "cow/angus": cow_breed({"#minecraft:is_taiga": 8, "#minecraft:spawns_cold_variant_farm_animals": 8},
+        {"milk": -0.6, "health": 0.2}, 1.2, extension={"black": 0.93, "red": 0.07}, horns={"polled": 1}),
+    "cow/hereford": cow_breed({**PLAINS, "minecraft:meadow": 8},
+        {"milk": -0.5, "health": 0.4}, 1.2, extension={"red": 1}, pattern={"hereford": 1}, horns={"horned": 0.7, "polled": 0.3}),
+    "cow/holstein": cow_breed({**PLAINS, "#minecraft:is_river": 8},
+        {"milk": 0.8, "health": -0.3, "size": 0.1}, 0.8, extension={"black": 0.9, "red": 0.1}, pattern={"piebald": 1},
+        horns={"horned": 0.95, "polled": 0.05}),
+    "cow/jersey": cow_breed({"#minecraft:is_savanna": 8, "#minecraft:is_jungle": 8},
+        {"milk": 0.5, "size": -0.35}, 0.6, personality={"curiosity": 0.1}, fawn={"fawn": 1}),
+    "cow/charolais": cow_breed({"#minecraft:is_forest": 8},
+        {"milk": -0.5, "health": 0.3, "speed": -0.3, "size": 0.35}, 1.5, extension={"red": 1}, dilution={"charolais": 1},
+        horns={"horned": 0.7, "polled": 0.3}),
+}
+for name, obj in BREEDS.items():
+    path = d + '../breed/' + name + '.json'
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'w', encoding='utf-8', newline='\n') as f:
+        json.dump(obj, f, ensure_ascii=False, indent=2)
+        f.write('\n')
 
 for name, obj in species.items():
     add_basics(name, obj)

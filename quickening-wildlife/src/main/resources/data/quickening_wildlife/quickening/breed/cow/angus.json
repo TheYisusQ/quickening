@@ -1,0 +1,33 @@
+{
+  "entity": "minecraft:cow",
+  "weight": 1,
+  "biomes": {
+    "#minecraft:is_taiga": 8,
+    "#minecraft:spawns_cold_variant_farm_animals": 8
+  },
+  "genes": {
+    "milk": -0.6,
+    "health": 0.2
+  },
+  "alleles": {
+    "extension": {
+      "black": 0.93,
+      "red": 0.07
+    },
+    "dilution": {
+      "none": 1
+    },
+    "fawn": {
+      "none": 1
+    },
+    "pattern": {
+      "solid": 1
+    },
+    "horns": {
+      "polled": 1
+    }
+  },
+  "shape": {
+    "quickening_wildlife:build": 1.2
+  }
+}

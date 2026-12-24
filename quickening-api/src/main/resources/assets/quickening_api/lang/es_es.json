@@ -62,5 +62,11 @@
   "quickening_api.configuration.individuals.intensity": "Intensidad de las diferencias",
   "quickening_api.configuration.individuals.intensity.tooltip": "0 = nada, 1 = lo que dice cada especie, 2 = el doble.",
   "quickening_api.configuration.individuals.breed_beyond_wild": "Mejorar criando",
-  "quickening_api.configuration.individuals.breed_beyond_wild.tooltip": "Activado: criando a los mejores se puede pasar de lo que se da en la naturaleza, hasta un límite. Desactivado: las crías nunca salen de lo natural."
+  "quickening_api.configuration.individuals.breed_beyond_wild.tooltip": "Activado: criando a los mejores se puede pasar de lo que se da en la naturaleza, hasta un límite. Desactivado: las crías nunca salen de lo natural.",
+  "quickening_api.configuration.individuals.breeds": "Razas",
+  "quickening_api.configuration.individuals.breeds.tooltip": "Activado: en las especies con razas, cada raza tiene sus características. Desactivado: no se notan, pero cada animal conserva la suya.",
+  "quickening_api.configuration.individuals.sexes": "Machos y hembras",
+  "quickening_api.configuration.individuals.sexes.tooltip": "Activado: en las especies que los distinguen, machos y hembras son distintos. Desactivado: no se nota, pero cada animal conserva el suyo.",
+  "quickening_api.configuration.individuals.opposite_sex_to_breed": "Macho y hembra para criar",
+  "quickening_api.configuration.individuals.opposite_sex_to_breed.tooltip": "Activado: para criar hacen falta un macho y una hembra, en las especies que los distinguen. Desactivado: crían dos cualesquiera, como en Minecraft."
 }
