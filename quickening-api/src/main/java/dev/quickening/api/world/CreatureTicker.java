@@ -217,7 +217,8 @@ public final class CreatureTicker {
         float factor = doing == null ? 1f : Behaviors.get(doing).map(ActionBehavior::perceptionFactor).orElse(1f);
         double range = p.maxRange() * factor;
         AABB box = mob.getBoundingBox().inflate(range);
-        List<Entity> nearby = mob.level().getEntities(mob, box, e -> e instanceof LivingEntity && e.isAlive());
+        // Por clase: asi las partes de otros animales se descartan sin mirar donde estan
+        List<LivingEntity> nearby = mob.level().getEntitiesOfClass(LivingEntity.class, box, e -> e != mob && e.isAlive());
         int processed = 0;
         for (Entity other : nearby) {
             if (processed >= MAX_PERCEIVED) break;

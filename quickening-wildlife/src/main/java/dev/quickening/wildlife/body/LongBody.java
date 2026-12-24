@@ -38,6 +38,12 @@ public final class LongBody {
     private double size = 1, length;
     /** Donde estaban las patas de delante en el ultimo tic. */
     private double x = Double.NaN, y, z;
+    /** El ultimo suelo mirado en este tic, que se pide varias veces en el mismo punto. */
+    private double groundX = Double.NaN, groundZ, ground;
+    /** Tics seguidos sin moverse nada. */
+    private int idle;
+    private float lastYaw = Float.NaN;
+    private double lastSize, lastLength;
 
     public LongBody(Mob mob, double bornLength, double grownLength) {
         this.mob = mob;
@@ -58,17 +64,27 @@ public final class LongBody {
         length = Mth.lerp(age, bornLength, grownLength) / 16 * mob.getScale();
         double dx = Double.isNaN(x) ? 0 : mob.getX() - x, dz = Double.isNaN(x) ? 0 : mob.getZ() - z;
         boolean jump = Double.isNaN(x) || dx * dx + dz * dz > 4 || Math.abs(mob.getY() - y) > 4;
+        boolean same = dx == 0 && dz == 0 && mob.getY() == y;
         x = mob.getX();
         y = mob.getY();
         z = mob.getZ();
+        groundX = Double.NaN;
         if (jump) {
             trunk.reset(mob.getYRot(), room);
             dx = dz = 0;
         }
         boolean lying = sync != null && sync.has(AnimSync.LYING);
         float yaw = trunk.tick(dx, dz, mob.getYRot(), mob.getYHeadRot(), length, lying || !mob.isAlive(), room);
-        double rad = yaw * Mth.DEG_TO_RAD, rx = x + Math.sin(rad) * length, rz = z - Math.cos(rad) * length;
-        rump.place(rx, ground(rx, rz), rz, (float) (0.9 * size), (float) (1.4 * size));
+        // Quieta del todo, la grupa ya esta en su sitio; de vez en cuando se mira si ha cambiado el suelo
+        same &= !jump && yaw == lastYaw && size == lastSize && length == lastLength;
+        lastYaw = yaw;
+        lastSize = size;
+        lastLength = length;
+        idle = same ? idle + 1 : 0;
+        if (idle < 2 || idle % 10 == 0 || idle % 10 == 1) {
+            double rad = yaw * Mth.DEG_TO_RAD, rx = x + Math.sin(rad) * length, rz = z - Math.cos(rad) * length;
+            rump.place(rx, ground(rx, rz), rz, (float) (0.9 * size), (float) (1.4 * size));
+        }
         // En el cliente cada animal empuja al jugador con su propia caja, y la grupa no esta en esa cuenta
         if (mob.level().isClientSide() && rump.isPushable()) {
             for (Player player : mob.level().players()) {
@@ -82,17 +98,32 @@ public final class LongBody {
         double rad = yaw * Mth.DEG_TO_RAD, sin = Math.sin(rad), cos = -Math.cos(rad);
         double back = ground(x + sin * length, z + cos * length);
         double low = overSteps ? Math.min(back, y) + 1.02 : -1e9;
-        return clear(sin, cos, length, Math.max(back + 0.6 * size, low), 0.4) && clear(sin, cos, length * 0.5, Math.max((back + y) / 2 + 0.6 * size, low), 0.3);
+        AABB rear = box(sin, cos, length, Math.max(back + 0.6 * size, low), 0.4), middle = box(sin, cos, length * 0.5, Math.max((back + y) / 2 + 0.6 * size, low), 0.3);
+        // Casi siempre no hay nada alrededor, y basta una pregunta
+        return clear(rear.minmax(middle)) || clear(rear) && clear(middle);
     }
 
-    /** Si el tronco no toca bloques a esa distancia de las patas de delante. Lo que hay bajo la panza no cuenta. */
-    private boolean clear(double sin, double cos, double at, double bottom, double half) {
+    /** El trozo de tronco a esa distancia de las patas de delante. Lo que hay bajo la panza no cuenta. */
+    private AABB box(double sin, double cos, double at, double bottom, double half) {
         double cx = x + sin * at, cz = z + cos * at, r = half * size;
-        return mob.level().noBlockCollision(mob, new AABB(cx - r, bottom, cz - r, cx + r, bottom + 0.65 * size, cz + r));
+        return new AABB(cx - r, bottom, cz - r, cx + r, bottom + 0.65 * size, cz + r);
+    }
+
+    private boolean clear(AABB box) {
+        return mob.level().noBlockCollision(mob, box);
     }
 
     /** Altura del suelo bajo la grupa: hasta un bloque mas arriba o mas abajo que las patas de delante. */
     private double ground(double gx, double gz) {
+        if (gx != groundX || gz != groundZ) {
+            ground = findGround(gx, gz);
+            groundX = gx;
+            groundZ = gz;
+        }
+        return ground;
+    }
+
+    private double findGround(double gx, double gz) {
         Level level = mob.level();
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         int bx = Mth.floor(gx), bz = Mth.floor(gz);

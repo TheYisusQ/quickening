@@ -3,6 +3,7 @@
   "package": "dev.quickening.wildlife.mixin",
   "mixins": [
     "AbstractCowMixin",
+    "LevelMixin",
     "ArmadilloMixin",
     "AxolotlMixin",
     "CatMixin",
