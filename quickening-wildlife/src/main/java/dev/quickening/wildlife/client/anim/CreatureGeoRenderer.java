@@ -410,15 +410,17 @@ public abstract class CreatureGeoRenderer<E extends Mob, S extends LivingEntityR
         float a = m[1] - m[4], b = m[4] - m[8], max = 0.6f * (a + b);
         float upright = Mth.cos(st.modelPitch * Mth.DEG_TO_RAD) * Mth.cos(st.modelRoll * Mth.DEG_TO_RAD);
         float goal = st.hoofGround[i] + lift;
-        float need = (goal - hoofHeight(leg, low, m, st, p, i)) / upright;
+        float now = hoofHeight(leg, low, m, st, p, i), need = (goal - now) / upright;
         need = need > 0f ? Math.min(need, max) : Math.max(need * st.standOn, -p.legDown);
         float base = leg.getTranslateY();
         // Lo poco se arregla con la cadera. La flexion crece con la raiz de lo que sube el pie: con el cubo,
-        // la rodilla empieza a doblarse despacio y no tiembla con decimas de pixel
-        if (need > 0f) knee(leg, low, p, i, st.standOn * need * need * need / (need * need + 1f), a, b, max);
-        if (need != 0f) {
-            float rest = (goal - hoofHeight(leg, low, m, st, p, i)) / upright;
-            leg.setTranslateY(base + Mth.clamp(need > 0f ? rest : Math.max(rest, need), -p.legDown, max));
+        // la rodilla empieza a doblarse despacio y no tiembla con decimas de pixel. Va con algo de inercia, y
+        // la cadera pone lo que falte: la suela no se mueve de su sitio
+        float raise = st.kneeRaise[i] += ((need > 0f ? st.standOn * need * need * need / (need * need + 1f) : 0f) - st.kneeRaise[i]) * st.kneeFollow;
+        if (need > 0f || raise > 0.001f) knee(leg, low, p, i, raise, a, b, max);
+        if (need != 0f || raise > 0.001f) {
+            float rest = ((need > 0f ? goal : now + need * upright) - hoofHeight(leg, low, m, st, p, i)) / upright;
+            leg.setTranslateY(base + Mth.clamp(rest, -p.legDown, max));
         }
         if (kick) leg.setRotX(leg.getRotX() + st.legSwing[i]);
     }

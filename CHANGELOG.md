@@ -30,7 +30,7 @@ Versión aún sin publicar: las pruebas salen como 0.41.0-alpha.1, alpha.2... Ha
 - Animaciones nuevas para todas ellas: andar, trotar, galopar, pastar, beber, rumiar, tumbarse, dormirse con la cabeza en el costado, despertar y levantarse.
 - Cola de vaca de cinco tramos: el animal mueve la base y el resto cae por su peso, choca con las patas, la grupa y el suelo, y al espantar moscas da un latigazo sobre el lomo.
 - La vaca y la champiñaca dan un respingo con los golpes y se sacuden al salir del agua, y ya no levantan la cabeza de golpe al dejar de pastar o de beber.
-- Los cascos de la vaca y la champiñaca siguen el suelo que tienen debajo aunque el cuerpo se incline, y ya no lo atraviesan al trotar, al frenar ni en los escalones.
+- Los cascos de la vaca y la champiñaca siguen el suelo que tienen debajo aunque el cuerpo se incline, y en llano ya no lo atraviesan ni al trotar ni al frenar. En losas, escaleras y bloques se hunden mucho menos y por menos tiempo, y las rodillas ya no tiemblan.
 - Dibujar muchas vacas juntas cuesta menos: comparten textura, se ahorran las caras que nadie ve y la física de la cola se calcula en otro hilo. Las animaciones de todos los animales cuestan algo menos.
 - La oveja, el cerdo, la cabra, el caballo, el burro, la mula, la llama y el camello también dan el respingo con los golpes y se sacuden al salir del agua: antes la animación se cortaba antes de empezar.
 - Las vacas ya no dan leche sin parar: tras ordeñar a una hay que esperar medio día de juego, más o menos según su raza y sus genes. Los toros no dan. Nueva opción `cows.infinite_milk` para volver a la leche de Minecraft.

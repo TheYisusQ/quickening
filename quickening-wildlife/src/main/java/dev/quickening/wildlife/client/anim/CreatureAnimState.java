@@ -93,6 +93,9 @@ public final class CreatureAnimState {
     private final double[] hoofY = {Double.NaN, Double.NaN, Double.NaN, Double.NaN};
     private final double[] hoofGoal = new double[4];
     private int lastHoofTick = -1;
+    /** Lo que cada rodilla sube el pie por el terreno, con algo de inercia, y cuanto se acerca en este fotograma. */
+    final float[] kneeRaise = new float[4];
+    float kneeFollow = 1f;
     /** Donde estaba cada casco en el tic anterior (x, z del mundo): de ahi sale hacia donde va. */
     private final double[] hoofWas = new double[8];
     /** Respiracion: escala extra del cuerpo. */
@@ -864,14 +867,16 @@ public final class CreatureAnimState {
      */
     private void hooves(LivingEntity entity, float partialTick, float bodyRot, float dt) {
         float size = entity.getScale();
+        // Donde se dibuja, no donde acaba el tic: si no, al borde de un escalon el casco se adelanta y cae
+        net.minecraft.world.phys.Vec3 at = entity.getPosition(partialTick);
         if (entity.tickCount != lastHoofTick) {
             boolean follow = entity.tickCount - lastHoofTick == 1;
             lastHoofTick = entity.tickCount;
             float a = (180f - bodyRot) * Mth.DEG_TO_RAD, cos = Mth.cos(a), sin = Mth.sin(a);
             for (int i = 0; i < 4; i++) {
                 float lx = hoofAt[i * 2] * size / 16f, lz = hoofAt[i * 2 + 1] * size / 16f;
-                double wx = entity.getX() + lx * cos + lz * sin, wz = entity.getZ() - lx * sin + lz * cos;
-                double mx = wx - hoofWas[i * 2], mz = wz - hoofWas[i * 2 + 1], up = i < 2 ? 1.05 : 0.5;
+                double wx = at.x + lx * cos + lz * sin, wz = at.z - lx * sin + lz * cos;
+                double mx = wx - hoofWas[i * 2], mz = wz - hoofWas[i * 2 + 1], up = 1.05;
                 hoofWas[i * 2] = wx;
                 hoofWas[i * 2 + 1] = wz;
                 float h = groundHeight(entity.level(), wx, entity.getY(), wz, up);
@@ -880,7 +885,8 @@ public final class CreatureAnimState {
                 hoofGoal[i] = entity.getY() + h;
             }
         }
-        double y = entity.getPosition(partialTick).y;
+        double y = at.y;
+        kneeFollow = 1f - (float) Math.exp(-dt * 32f);
         for (int i = 0; i < 4; i++) {
             double go = hoofGoal[i] - hoofY[i];
             hoofY[i] = Double.isNaN(hoofY[i]) || Math.abs(go) > 2 ? hoofGoal[i] : hoofY[i] + go * (1 - Math.exp(-dt * (go > 0 ? 30 : 14)));
