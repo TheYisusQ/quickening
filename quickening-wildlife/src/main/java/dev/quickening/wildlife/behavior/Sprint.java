@@ -106,6 +106,11 @@ public final class Sprint {
         return sp == null ? fallback : sp.burst();
     }
 
+    /** Arrancada de este individuo en bloques/s; 0 si su especie no esta en la tabla. */
+    static double ownRun(Mob mob) {
+        return meanRun(mob, 0) * Individuals.factor(mob, Gene.SPEED);
+    }
+
     /** Velocidad que lleva el animal en bloques/s (para medir). */
     public static double speedOf(Mob mob) {
         Run r = RUNS.get(mob);
@@ -133,7 +138,7 @@ public final class Sprint {
             // Recupera el aguante descansando: entero en un minuto
             if (vigor.stamina() >= 0f && mob.tickCount % 20 == 0) {
                 float s = (float) Math.min(endurance, stamina + endurance / 60.0);
-                mob.setData(VIGOR.get(), new Vigor(s >= endurance ? -1f : s));
+                mob.setData(VIGOR.get(), new Vigor(s >= endurance - 1.0E-3 ? -1f : s));
             }
             return;
         }
@@ -141,7 +146,8 @@ public final class Sprint {
         double own = Individuals.factor(mob, Gene.SPEED) * (mob.isBaby() ? BABY : 1.0);
         if (run == null) {
             run = new Run();
-            run.mult = LEARNED.getOrDefault(mob.getType(), 1.0) * own;
+            // La velocidad real crece con el cuadrado del multiplicador: de ahi las raices
+            run.mult = LEARNED.getOrDefault(mob.getType(), 1.0) * Math.sqrt(own);
             RUNS.put(mob, run);
         }
         run.ticks++;
@@ -159,7 +165,7 @@ public final class Sprint {
             double ratio = Math.min(3.0, want / run.speed);
             double next = run.mult * Math.pow(ratio, ratio > 1 ? 0.08 : 0.3);
             run.mult = Mth.clamp(Math.min(next, run.mult + 0.04), 0.5, 6.0);
-            if (run.ticks > 60 && Math.abs(ratio - 1) < 0.1) LEARNED.put(mob.getType(), run.mult / own);
+            if (run.ticks > 60 && Math.abs(ratio - 1) < 0.1) LEARNED.put(mob.getType(), run.mult / Math.sqrt(own));
         }
         AttributeModifier cur = attr.getModifier(ID);
         double amount = Math.round((run.mult - 1.0) * 100) / 100.0;

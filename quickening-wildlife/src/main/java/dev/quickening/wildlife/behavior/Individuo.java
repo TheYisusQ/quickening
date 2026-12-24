@@ -74,7 +74,10 @@ public final class Individuo {
         set(mob, Attributes.ATTACK_DAMAGE, "gene_strength", Individuals.factor(mob, Gene.STRENGTH), false);
         set(mob, Attributes.JUMP_STRENGTH, "gene_jump", Individuals.factor(mob, Gene.JUMP), false);
         // Los que tienen carrera propia ya corren a su velocidad (Sprint); con jinete no manda Sprint.
-        double speed = Sprint.has(mob) && !mob.isVehicle() ? 1.0 : Individuals.factor(mob, Gene.SPEED);
+        // Andando por su cuenta, la velocidad real crece con el cuadrado del atributo (Minecraft lo usa para
+        // el empuje y para el paso): de ahi la raiz. Con jinete es proporcional.
+        double gene = Individuals.factor(mob, Gene.SPEED);
+        double speed = mob.isVehicle() ? gene : Sprint.has(mob) ? 1.0 : Math.sqrt(gene);
         set(mob, Attributes.MOVEMENT_SPEED, "gene_speed", speed, false);
         set(mob, Attributes.FLYING_SPEED, "gene_speed", speed, false);
     }
