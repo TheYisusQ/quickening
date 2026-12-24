@@ -40,6 +40,11 @@ public final class Posture {
         default double length(Mob mob) {
             return 0.5;
         }
+
+        /** Si puede llegar a ese giro sin moverse del sitio: la grupa no pasa por encima de un bloque. */
+        default boolean turns(Mob mob, float yaw) {
+            return true;
+        }
     }
 
     /** Como se queda un animal con un comportamiento. */
@@ -53,18 +58,24 @@ public final class Posture {
     }
 
     public static final double UNCOMFORTABLE = 0.35;
+    /** Para echarse es mas exigente: en una cuesta que de pie no molesta, tumbado queda torcido. */
+    private static final double UNCOMFORTABLE_LYING = 0.18;
+    /** Los sitios que prueba antes de echarse donde este. */
+    private static final int LYING_TRIES = 3;
 
     /** Lo lejos que busca (bloques), y tics que tiene para llegar o para girarse. */
     private static final int RANGE = 4, WALK_TICKS = 160, TURN_TICKS = 80;
     /** Cada cuanto se mira a si mismo, y cada cuanto si no se ha movido. */
     private static final int CHECK = 10, CHECK_STILL = 100;
     /** Lo que espera entre un intento y otro; se dobla cada vez que no lo consigue. */
-    private static final int REST = 100, REST_MAX = 1600;
+    private static final int REST = 50, REST_MAX = 1600;
     private static final double SPEED = 0.7;
 
     private static final class State {
         long nextCheck, since = -1, until, notBefore;
         double x = Double.NaN, y, z;
+        /** Lo incomodo que estaba al empezar a moverse. */
+        double before;
         float yaw;
         int failures;
         boolean lying;
@@ -121,15 +132,14 @@ public final class Posture {
             return false;
         }
         if (st == null) STATES.put(mob, st = new State());
-        if (st.active()) return go(mob, body, st, now);
+        if (st.active()) return go(mob, body, st, settle == Settle.LYING, now);
         if (settle == Settle.STANDING) st.lying = false;
         else if (st.lying) return false;
         if (!Movement.isDone(mob) || !mob.onGround()) return false;
         if (settle == Settle.LYING) {
             // Antes de echarse, siempre mira; despues, aunque no haya encontrado nada mejor, se queda
             st.lying = true;
-            if (discomfort(mob, body) >= UNCOMFORTABLE && search(mob, body, st, now)) return true;
-            return false;
+            return discomfort(mob, body) >= UNCOMFORTABLE_LYING && search(mob, body, st, 0.1, now);
         }
         if (now < st.nextCheck || now < st.notBefore) return false;
         boolean still = mob.getX() == st.x && mob.getY() == st.y && mob.getZ() == st.z && Math.abs(Mth.wrapDegrees(mob.yBodyRot - st.yaw)) < 1f;
@@ -150,7 +160,7 @@ public final class Posture {
             st.since = now + 10 + mob.getRandom().nextInt(20) + (now0 < 0.6 ? 20 : 0);
             return false;
         }
-        return now >= st.since && search(mob, body, st, now);
+        return now >= st.since && search(mob, body, st, 0.25, now);
     }
 
     private static double discomfort(Mob mob, Body body) {
@@ -158,15 +168,13 @@ public final class Posture {
     }
 
     /** Un pensamiento con la recolocacion en marcha. */
-    private static boolean go(Mob mob, Body body, State st, long now) {
+    private static boolean go(Mob mob, Body body, State st, boolean lying, long now) {
         boolean arrived;
         if (st.turning) {
             face(mob, st.turnTo);
             arrived = Math.abs(Mth.wrapDegrees(mob.yBodyRot - st.turnTo)) < 6f;
         } else {
-            double dx = st.target.x - mob.getX(), dz = st.target.z - mob.getZ();
-            arrived = dx * dx + dz * dz < 0.7 * 0.7 && mob.onGround() && discomfort(mob, body) < UNCOMFORTABLE * 0.6
-                    || !Movement.moveTo(mob, st.target.x, st.target.y, st.target.z, SPEED) || Movement.isDone(mob);
+            arrived = !Movement.moveTo(mob, st.target.x, st.target.y, st.target.z, SPEED) || Movement.isDone(mob);
         }
         if (!arrived && now < st.until) return true;
         st.target = null;
@@ -174,13 +182,18 @@ public final class Posture {
         st.since = -1;
         Movement.stop(mob);
         Movement.stopFacing(mob);
-        st.failures = discomfort(mob, body) < UNCOMFORTABLE ? 0 : st.failures + 1;
+        double bad = discomfort(mob, body);
+        st.failures = bad < UNCOMFORTABLE || bad < st.before - 0.2 ? 0 : st.failures + 1;
         rest(st, now);
+        // Va mejor, pero aun no esta comodo: sigue enseguida
+        if (bad >= UNCOMFORTABLE && st.failures == 0) st.notBefore = now + CHECK;
+        // Aun no se ha echado: puede probar en otro sitio
+        if (lying && bad >= UNCOMFORTABLE_LYING && st.failures < LYING_TRIES) return search(mob, body, st, 0.1, now);
         return false;
     }
 
     private static void rest(State st, long now) {
-        st.notBefore = now + Math.min(REST_MAX, (long) REST << Math.min(4, st.failures));
+        st.notBefore = now + Math.min(REST_MAX, (long) REST << Math.min(5, st.failures));
     }
 
     private static void face(Mob mob, float yaw) {
@@ -189,9 +202,10 @@ public final class Posture {
         Movement.face(mob, point);
     }
 
-    /** Busca donde estaria mejor: girado en el sitio o a unos pasos. Devuelve si va hacia alli. */
-    private static boolean search(Mob mob, Body body, State st, long now) {
-        double own = discomfort(mob, body), best = own - 0.25;
+    /** Busca donde estaria mejor (al menos {@code worth}): girado en el sitio o a unos pasos. Devuelve si va hacia alli. */
+    private static boolean search(Mob mob, Body body, State st, double worth, long now) {
+        double own = discomfort(mob, body), best = own - worth;
+        st.before = own;
         Vec3 target = null;
         float turn = Float.NaN;
         // Si girarse ya no le ha servido, prueba a andar
@@ -200,14 +214,14 @@ public final class Posture {
                 for (int side = -1; side <= 1; side += 2) {
                     float yaw = Mth.wrapDegrees(mob.yBodyRot + side * a);
                     double cost = body.discomfort(mob, mob.getX(), mob.getY(), mob.getZ(), yaw) + a / 180.0 * 0.3;
-                    if (cost < best) {
+                    if (cost < best && body.turns(mob, yaw)) {
                         best = cost;
                         turn = yaw;
                     }
                 }
             }
         }
-        if (Float.isNaN(turn) || best > 0.2) {
+        if (Float.isNaN(turn) || best > 0.15) {
             List<Mob> near = mob.level().getEntitiesOfClass(Mob.class, mob.getBoundingBox().inflate(RANGE + 1, 2, RANGE + 1), o -> o != mob && o.isAlive());
             int bx = Mth.floor(mob.getX()), bz = Mth.floor(mob.getZ());
             for (int dx = -RANGE; dx <= RANGE; dx++) {
@@ -217,7 +231,7 @@ public final class Posture {
                     if (d < 0.8 || d > RANGE + 0.5) continue;
                     double cost = 0.08 * d;
                     if (cost >= best) continue;
-                    double y = body.floor(mob, x, mob.getY(), z);
+                    double y = across(mob, body, x, z, d);
                     if (Double.isNaN(y) || !free(mob, x, y, z)) continue;
                     cost += 0.15 * Math.abs(y - mob.getY());
                     for (Entity o : near) if (o.distanceToSqr(x, y, z) < 1.2) cost += 0.5;
@@ -254,10 +268,11 @@ public final class Posture {
         double dx = x - mob.getX(), dz = z - mob.getZ(), d = Math.hypot(dx, dz);
         if (d < 1.0E-3) return body.discomfort(mob, x, y, z, mob.yBodyRot);
         float way = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90f;
-        float yaw = way + trailing(Mth.wrapDegrees(mob.yBodyRot - way), d, body.length(mob));
+        // Si un bloque no deja girar a la grupa, llega torcido
+        float yaw = body.turns(mob, way) ? way + trailing(Mth.wrapDegrees(mob.yBodyRot - way), d, body.length(mob)) : mob.yBodyRot;
         double at = body.discomfort(mob, x, y, z, yaw);
         if (at >= UNCOMFORTABLE) return at;
-        double bx = x - dx / d * 0.3, bz = z - dz / d * 0.3, by = body.floor(mob, bx, y, bz);
+        double bx = x - dx / d * 0.4, bz = z - dz / d * 0.4, by = body.floor(mob, bx, y, bz);
         return Double.isNaN(by) ? 1 : Math.max(at, body.discomfort(mob, bx, by, bz, yaw));
     }
 
@@ -266,6 +281,16 @@ public final class Posture {
         double half = Math.min(Math.abs(bend), 170) * 0.5 * Mth.DEG_TO_RAD;
         double left = 2 * Math.atan(Math.tan(half) * Math.exp(-d / Math.max(0.1, length))) * Mth.RAD_TO_DEG;
         return Math.copySign((float) left, bend);
+    }
+
+    /** Altura del suelo alli, siguiendolo desde donde esta: por una escalera se llega mas abajo que de un salto. */
+    private static double across(Mob mob, Body body, double x, double z, double d) {
+        int steps = Mth.ceil(d / 0.6);
+        double y = mob.getY();
+        for (int i = 1; i <= steps && !Double.isNaN(y); i++) {
+            y = body.floor(mob, Mth.lerp(i / (double) steps, mob.getX(), x), y, Mth.lerp(i / (double) steps, mob.getZ(), z));
+        }
+        return y;
     }
 
     /** Si cabe ahi de pie y no es un sitio malo (agua, fuego, cactus...). */

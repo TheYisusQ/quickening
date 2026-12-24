@@ -133,6 +133,12 @@ public final class Comfort {
             LongBody body = LongBody.of(mob);
             return body == null ? 0.5 : body.length();
         }
+
+        @Override
+        public boolean turns(Mob mob, float yaw) {
+            LongBody body = LongBody.of(mob);
+            return body == null || body.turns(mob.yBodyRot, yaw);
+        }
     };
 
     public static void register() {

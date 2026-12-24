@@ -174,6 +174,14 @@ public final class LongBody {
         player.move(MoverType.SELF, alongX ? new Vec3(by, 0, 0) : new Vec3(0, 0, by));
     }
 
+    /** Si el cuerpo puede girar de un giro a otro por el lado mas corto sin tropezar. */
+    boolean turns(float from, float to) {
+        float left = Mth.wrapDegrees(to - from);
+        int steps = Mth.ceil(Math.abs(left) / 8);
+        for (int i = 1; i <= steps; i++) if (!fits(from + left * i / steps, false)) return false;
+        return true;
+    }
+
     private boolean fits(float yaw, boolean overSteps) {
         double rad = yaw * Mth.DEG_TO_RAD, sin = Math.sin(rad), cos = -Math.cos(rad);
         double back = ground(x + sin * length, z + cos * length);
