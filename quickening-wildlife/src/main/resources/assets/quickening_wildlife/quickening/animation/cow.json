@@ -110,7 +110,7 @@
     "_comment": "La cola se calcula aparte (CowTail); aqui solo cada cuanto espanta moscas.",
     "swat_min": 4,
     "swat_max": 12,
-    "shiver_chance": 0.35
+    "shiver_chance": 0
   },
   "breath": {
     "rate_rest": 0.28,

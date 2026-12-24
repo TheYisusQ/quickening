@@ -7,6 +7,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -68,6 +69,12 @@ public final class LongBody {
         float yaw = trunk.tick(dx, dz, mob.getYRot(), mob.getYHeadRot(), length, lying || !mob.isAlive(), room);
         double rad = yaw * Mth.DEG_TO_RAD, rx = x + Math.sin(rad) * length, rz = z - Math.cos(rad) * length;
         rump.place(rx, ground(rx, rz), rz, (float) (0.9 * size), (float) (1.4 * size));
+        // En el cliente cada animal empuja al jugador con su propia caja, y la grupa no esta en esa cuenta
+        if (mob.level().isClientSide() && rump.isPushable()) {
+            for (Player player : mob.level().players()) {
+                if (player.isLocalPlayer() && player.isPushable() && player.getBoundingBox().intersects(rump.getBoundingBox())) rump.push(player);
+            }
+        }
         return yaw;
     }
 
