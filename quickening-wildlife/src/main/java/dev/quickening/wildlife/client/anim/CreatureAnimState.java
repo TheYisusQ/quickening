@@ -93,6 +93,8 @@ public final class CreatureAnimState {
     private final double[] hoofY = {Double.NaN, Double.NaN, Double.NaN, Double.NaN};
     private final double[] hoofGoal = new double[4];
     private int lastHoofTick = -1;
+    /** Donde estaba cada casco en el tic anterior (x, z del mundo): de ahi sale hacia donde va. */
+    private final double[] hoofWas = new double[8];
     /** Respiracion: escala extra del cuerpo. */
     public float breath;
     /** Golpe: 0 nada, 1 encogida del todo. */
@@ -853,6 +855,9 @@ public final class CreatureAnimState {
         }
     }
 
+    /** Cuantos tics por delante mira cada casco. */
+    private static final double HOOF_AHEAD = 1.6;
+
     /**
      * El suelo que tiene debajo cada casco, donde esta de verdad y no bajo la cadera. Se guarda en alturas
      * del mundo: asi no le afecta que el animal suba o baje entre dos tics.
@@ -860,13 +865,18 @@ public final class CreatureAnimState {
     private void hooves(LivingEntity entity, float partialTick, float bodyRot, float dt) {
         float size = entity.getScale();
         if (entity.tickCount != lastHoofTick) {
+            boolean follow = entity.tickCount - lastHoofTick == 1;
             lastHoofTick = entity.tickCount;
             float a = (180f - bodyRot) * Mth.DEG_TO_RAD, cos = Mth.cos(a), sin = Mth.sin(a);
             for (int i = 0; i < 4; i++) {
                 float lx = hoofAt[i * 2] * size / 16f, lz = hoofAt[i * 2 + 1] * size / 16f;
-                float h = groundHeight(entity.level(), entity.getX() + lx * cos + lz * sin, entity.getY(), entity.getZ() - lx * sin + lz * cos, i < 2 ? 1.05 : 0.5);
-                // Las de delante se levantan ya para el escalon que viene
-                if (i < 2) h = Math.max(h, groundTarget[i]);
+                double wx = entity.getX() + lx * cos + lz * sin, wz = entity.getZ() - lx * sin + lz * cos;
+                double mx = wx - hoofWas[i * 2], mz = wz - hoofWas[i * 2 + 1], up = i < 2 ? 1.05 : 0.5;
+                hoofWas[i * 2] = wx;
+                hoofWas[i * 2 + 1] = wz;
+                float h = groundHeight(entity.level(), wx, entity.getY(), wz, up);
+                // En el aire va hacia delante: mira tambien donde va a estar, para subir antes del borde y no despues
+                if (follow && mx * mx + mz * mz > 0.0016 && mx * mx + mz * mz < 1) h = Math.max(h, groundHeight(entity.level(), wx + mx * HOOF_AHEAD, entity.getY(), wz + mz * HOOF_AHEAD, up));
                 hoofGoal[i] = entity.getY() + h;
             }
         }
@@ -896,7 +906,9 @@ public final class CreatureAnimState {
             BlockState state = level.getBlockState(pos);
             VoxelShape shape = state.getCollisionShape(level, pos);
             if (shape.isEmpty()) continue;
-            double h = by + shape.max(net.minecraft.core.Direction.Axis.Y);
+            // En ese punto, no la del bloque entero: una escalera tiene dos alturas
+            double h = by + shape.max(net.minecraft.core.Direction.Axis.Y, z - bz, x - bx);
+            if (h < by) continue;
             if (h > top + 1e-4) continue;
             if (h - y > 0.5) {
                 pos.set(bx, by + 1, bz);

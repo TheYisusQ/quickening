@@ -398,8 +398,9 @@ public abstract class CreatureGeoRenderer<E extends Mob, S extends LivingEntityR
         float need = (goal - hoofHeight(leg, low, m, st, p, i)) / upright;
         need = need > 0f ? Math.min(need, max) : Math.max(need * st.standOn, -p.legDown);
         float base = leg.getTranslateY();
-        // Lo poco se arregla con la cadera: doblar la rodilla para medio pixel se veria temblar
-        if (need > 0f) knee(leg, low, p, i, st.standOn * need * need / (need + 1f), a, b, max);
+        // Lo poco se arregla con la cadera. La flexion crece con la raiz de lo que sube el pie: con el cubo,
+        // la rodilla empieza a doblarse despacio y no tiembla con decimas de pixel
+        if (need > 0f) knee(leg, low, p, i, st.standOn * need * need * need / (need * need + 1f), a, b, max);
         if (need != 0f) {
             float rest = (goal - hoofHeight(leg, low, m, st, p, i)) / upright;
             leg.setTranslateY(base + Mth.clamp(need > 0f ? rest : Math.max(rest, need), -p.legDown, max));
@@ -456,7 +457,7 @@ public abstract class CreatureGeoRenderer<E extends Mob, S extends LivingEntityR
     private static void knee(BoneSnapshot leg, BoneSnapshot low, AnimProfile p, int i, float raise, float a, float b, float max) {
         boolean front = i < 2;
         float sign = front ? -1f : 1f;
-        if (raise > 0.01f) {
+        if (raise > 1e-4f) {
             float dist = Math.max(Math.abs(a - b) + 0.5f, Math.min(a + b, a + b - Math.min(raise, max)));
             float cosInside = Mth.clamp((a * a + b * b - dist * dist) / (2f * a * b), -1f, 1f);
             float flex = (float) (Math.PI - Math.acos(cosInside));
