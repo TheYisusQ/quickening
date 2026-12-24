@@ -40,6 +40,8 @@ public final class CowLooks {
         final double[][] solids = new double[TailPhysics.SOLIDS.length][];
         /** Ver {@link CreatureGeoRenderer#feet} y {@link CreatureGeoRenderer#hooves}. */
         final float[] feet = new float[8];
+        /** Lo que hay que correr el modelo (pixeles) para que las patas de delante queden sobre la posicion del animal. */
+        final float shift;
         final float[][] hooves = new float[4][];
         private int[] pixels;
         private long used;
@@ -52,14 +54,15 @@ public final class CowLooks {
             tail = new TailPhysics.Rig(shape);
             pixels = shape.pixels;
             for (int i = 0; i < solids.length; i++) solids[i] = shape.bones.get(TailPhysics.SOLIDS[i]).pivot;
+            shift = (float) -shape.bones.get(legs[0]).pivot[2];
             for (int i = 0; i < 4; i++) {
                 double[] a = shape.bones.get(legs[i]).pivot, b = shape.bones.get(legs[i] + "_lower").pivot;
                 feet[i * 2] = (float) a[0];
-                feet[i * 2 + 1] = (float) a[2];
+                feet[i * 2 + 1] = (float) a[2] + shift;
                 for (CowShape.Cube c : shape.cubes) {
                     if (c.bone.name.equals(legs[i] + "_lower")) {
-                        hooves[i] = new float[] {(float) a[0], (float) a[1], (float) a[2], (float) b[0], (float) b[1], (float) b[2],
-                                (float) c.from[0], (float) c.to[0], (float) c.from[1], (float) c.from[2], (float) c.to[2]};
+                        hooves[i] = new float[] {(float) a[0], (float) a[1], (float) a[2] + shift, (float) b[0], (float) b[1], (float) b[2] + shift,
+                                (float) c.from[0], (float) c.to[0], (float) c.from[1], (float) c.from[2] + shift, (float) c.to[2] + shift};
                     }
                 }
             }

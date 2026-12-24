@@ -80,7 +80,7 @@
     "lid_rest": 1
   },
   "terrain": {
-    "max_pitch": 18,
+    "max_pitch": 34,
     "max_roll": 12,
     "leg_up": 4.0,
     "leg_down": 1.5,

@@ -1,6 +1,7 @@
 package dev.quickening.wildlife.client.anim;
 
 import com.geckolib.cache.model.BakedGeoModel;
+import com.geckolib.constant.dataticket.DataTicket;
 import com.geckolib.renderer.base.BoneSnapshots;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.quickening.api.genetics.Lineage;
@@ -8,16 +9,21 @@ import dev.quickening.api.genetics.Sex;
 import dev.quickening.api.core.EcoId;
 import dev.quickening.api.world.Individuals;
 import dev.quickening.wildlife.anim.AnimSync;
+import dev.quickening.wildlife.body.LongBody;
 import dev.quickening.wildlife.cattle.CowCoat;
 import dev.quickening.wildlife.cattle.CowShape;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -37,6 +43,10 @@ abstract class CattleGeoRenderer<E extends Animal, S extends LivingEntityRenderS
         CowLooks.Look look;
         int checked;
     }
+
+    @SuppressWarnings("unchecked")
+    private static final DataTicket<List<EntityRenderState.ShadowPiece>> SHADOW =
+            DataTicket.create("quickening_cow_shadow", (Class<List<EntityRenderState.ShadowPiece>>) (Class<?>) List.class);
 
     protected CattleGeoRenderer(EntityRendererProvider.Context context, EntityRenderer<? super E, S> vanilla) {
         super(context, "cow", false, vanilla, new Model());
@@ -71,6 +81,7 @@ abstract class CattleGeoRenderer<E extends Animal, S extends LivingEntityRenderS
             if (made != null) mine.look = made;
         }
         if (mine.look != null) CowLooks.touch(mine.look);
+        if (mine.look != null && LongBody.of(entity) != null) st.shift = mine.look.shift;
         return base.at(st.growth, mine.key.build() > 0);
     }
 
@@ -125,7 +136,46 @@ abstract class CattleGeoRenderer<E extends Animal, S extends LivingEntityRenderS
     public void submit(S state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
         if (state.hasGeckolibData(CreatureAnimatable.STATE) && lookOf(state) == null) return;
         state.addGeckolibData(CowModel.SEEN, CowModel.seen(state, poseStack, camera));
+        List<EntityRenderState.ShadowPiece> shadow = state.getGeckolibData(SHADOW);
+        if (shadow != null && !shadow.isEmpty()) {
+            Vec3 middle = middle(state, state.getGeckolibData(CreatureAnimatable.STATE));
+            poseStack.pushPose();
+            poseStack.translate(middle.x, 0, middle.z);
+            collector.submitShadow(poseStack, state.shadowRadius, shadow);
+            poseStack.popPose();
+        }
         super.submit(state, poseStack, collector, camera);
+    }
+
+    /** El cuerpo sobresale de la caja del animal. */
+    @Override
+    protected AABB getBoundingBoxForCulling(E entity, float partialTicks) {
+        AABB box = super.getBoundingBoxForCulling(entity, partialTicks);
+        return LongBody.of(entity) == null ? box : box.inflate(1.2, 0.3, 1.2);
+    }
+
+    /** La sombra va bajo el centro del cuerpo: se calcula alli y se dibuja en {@link #submit}. */
+    @Override
+    protected void finalizeRenderState(E entity, S state) {
+        CreatureAnimState st = state.getGeckolibData(CreatureAnimatable.STATE);
+        if (st == null || st.shift == 0f) {
+            super.finalizeRenderState(entity, state);
+            return;
+        }
+        double x = state.x, z = state.z;
+        Vec3 middle = middle(state, st);
+        state.x += middle.x;
+        state.z += middle.z;
+        super.finalizeRenderState(entity, state);
+        state.x = x;
+        state.z = z;
+        state.addGeckolibData(SHADOW, List.copyOf(state.shadowPieces));
+        state.shadowPieces.clear();
+    }
+
+    /** Del animal al centro de su cuerpo. */
+    private static Vec3 middle(LivingEntityRenderState state, CreatureAnimState st) {
+        return Vec3.directionFromRotation(0f, state.bodyRot).scale(-st.shift / 16f * state.scale);
     }
 
     @Override

@@ -223,6 +223,11 @@ public abstract class CreatureGeoRenderer<E extends Mob, S extends LivingEntityR
     public void adjustRenderPose(RenderPassInfo<S> info) {
         super.adjustRenderPose(info);
         CreatureAnimState st = info.getGeckolibData(CreatureAnimatable.STATE);
+        lean(info, st);
+        if (st != null && st.shift != 0f) info.poseStack().translate(0f, 0f, st.shift / 16f);
+    }
+
+    private void lean(RenderPassInfo<S> info, CreatureAnimState st) {
         AnimProfile p = st == null || st.profile == null ? anim.profile() : st.profile;
         float scale = p.modelScale;
         if (scale != 1f) info.poseStack().scale(scale, scale, scale);
@@ -285,11 +290,14 @@ public abstract class CreatureGeoRenderer<E extends Mob, S extends LivingEntityR
         if (neck != null) {
             neck.setRotY(neck.getRotY() + st.headYaw * share);
             neck.setRotX(neck.getRotX() + st.headPitch * share);
+            if (st.wallYaw != 0f) neck.setRotY(neck.getRotY() + 0.6f * st.wallYaw);
+            if (st.wallPull != 0f) neck.setTranslateZ(neck.getTranslateZ() + st.wallPull);
             neck.setTranslateY(neck.getTranslateY() - st.flinch * p.flinchDrop);
         }
         if (head != null) {
             head.setRotY(head.getRotY() + st.headYaw * (1f - share));
             head.setRotX(head.getRotX() + st.headPitch * (1f - share) + st.noseUp + st.flinch * p.flinchHead * Mth.DEG_TO_RAD);
+            if (neck != null && st.wallYaw != 0f) head.setRotY(head.getRotY() + 0.4f * st.wallYaw);
             if (neck == null) head.setTranslateY(head.getTranslateY() - st.flinch * p.flinchDrop);
         }
         // Mandibula: clip + sonido, con limites duros para que nunca atraviese la cabeza. En el convenio

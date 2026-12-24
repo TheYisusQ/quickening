@@ -42,6 +42,17 @@ public final class CreatureAnimState {
     float pendingTime, pendingTurn;
     /** Parte del giro de mirar que hace el cuello. */
     float neckShare;
+    /**
+     * Pixeles que se corre el modelo hacia atras para que las patas de delante queden sobre la posicion del
+     * animal (0: la posicion es el centro). Esas especies llevan el cuerpo a remolque (ver LongBody) y su
+     * giro ya viene suave y con los pasos medidos.
+     */
+    float shift;
+    /** Para no meter la cabeza en una pared: giro de mas del cuello (radianes, + a la izquierda) y lo que se encoge (pixeles). */
+    float wallYaw, wallPull;
+    private final Spring wallTurn = new Spring(), wallShrink = new Spring();
+    private float wallGoal, shrinkGoal;
+    private int lastWallTick = -1;
     /** Papel del clip de la capa base (idle, walk, graze, lie_down...) y su velocidad de reproduccion. */
     public String baseRole = "idle";
     /**
@@ -293,6 +304,7 @@ public final class CreatureAnimState {
             climbStep(entity, partialTick, p, dt);
             terrain(entity, renderBody, p, dt, feet);
             if (planted) hooves(entity, partialTick, renderBody, dt);
+            if (shift != 0f) walls(entity, dt);
             steps(p, dt, feet);
             lean(p, dt);
             if (clumsy > 0f) clumsy(p, dt, time);
@@ -303,6 +315,7 @@ public final class CreatureAnimState {
             if (entity.hurtTime > lastHurtTime) flinchSpring.kick(9f);
             flinch = Mth.clamp(flinchSpring.update(0f, p.flinchStiffness, p.flinchDamping, dt), -0.3f, 1.2f);
         } else {
+            wallYaw = wallPull = 0f;
             modelPitch = modelRoll = modelDrop = breath = flinch = shiver = 0f;
             for (int i = 0; i < tailLift.length; i++) { tailLift[i] = 0f; tailSide[i] = 0f; }
             for (int i = 0; i < maneSide.length; i++) { maneSide[i] = 0f; maneS[i].snap(0f); }
@@ -618,6 +631,12 @@ public final class CreatureAnimState {
             return;
         }
         float diff = Mth.wrapDegrees(bodyRot - renderBody);
+        if (shift != 0f) {
+            pivoting = gait < 0 && lying == Lying.STAND && Math.abs(diff) > 0.01f;
+            renderBody = bodyRot;
+            bodyDelta = diff;
+            return;
+        }
         float step;
         if (lying != Lying.STAND) {
             step = 0f;
@@ -809,6 +828,53 @@ public final class CreatureAnimState {
         climb.value = Mth.clamp(climb.value, -24f, 0f);
     }
 
+    /** Medidas de la cabeza de una vaca adulta: lo que sobresale por delante de las patas (bloques) y su media anchura. */
+    private static final double HEAD_REACH = 1.05, HEAD_HALF = 0.2;
+
+    /** La cabeza sale por delante de la caja: si ahi hay bloques, se aparta hacia el lado libre o se encoge. */
+    private void walls(LivingEntity entity, float dt) {
+        if (entity.tickCount != lastWallTick) {
+            lastWallTick = entity.tickCount;
+            float yaw = renderBody - headYaw * Mth.RAD_TO_DEG;
+            double size = shift / 9.0 * entity.getScale();
+            wallGoal = 0f;
+            shrinkGoal = 0f;
+            double room = headRoom(entity, yaw, size), best = room;
+            if (room < 1) {
+                // Primero hacia el lado al que ya se habia apartado
+                float side = wallTurn.value < 0f ? -1f : 1f;
+                for (float a = 12f; a <= 84f && best < 1; a += 12f) {
+                    for (int k = 0; k < 2 && best < 1; k++, side = -side) {
+                        if (Math.abs(Mth.wrapDegrees(yaw + side * a - renderBody)) > 85f) continue;
+                        double r = headRoom(entity, yaw + side * a, size);
+                        if (r > best + 0.05) {
+                            best = r;
+                            wallGoal = -side * a;
+                        }
+                    }
+                }
+                shrinkGoal = (float) ((1 - best) * HEAD_REACH * 16);
+            }
+        }
+        wallYaw = wallTurn.update(wallGoal, 60f, 15f, dt) * Mth.DEG_TO_RAD;
+        wallPull = Mth.clamp(wallShrink.update(shrinkGoal, 90f, 19f, dt), 0f, 7f);
+    }
+
+    /** Parte (0 a 1) de lo que sobresale la cabeza que cabe con ese giro. */
+    private static double headRoom(LivingEntity entity, float yaw, double size) {
+        double sin = -Mth.sin(yaw * Mth.DEG_TO_RAD), cos = Mth.cos(yaw * Mth.DEG_TO_RAD), reach = HEAD_REACH * size, room = 1;
+        for (int side = -1; side <= 1; side += 2) {
+            Vec3 from = entity.position().add(-cos * side * HEAD_HALF * size, 1.15 * size, sin * side * HEAD_HALF * size);
+            var hit = entity.level().clip(new net.minecraft.world.level.ClipContext(from, from.add(sin * reach, 0, cos * reach),
+                    net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, entity));
+            if (hit.getType() != net.minecraft.world.phys.HitResult.Type.MISS) room = Math.min(room, hit.getLocation().distanceTo(from) / reach);
+        }
+        return room;
+    }
+
+    /** Lo que se agacha una vaca con las patas de atras mas abajo (pixeles). */
+    private static final float SAG = 4f;
+
     private void terrain(LivingEntity entity, float bodyRot, AnimProfile p, float dt, float[] feet) {
         boolean grounded = entity.onGround() && !entity.isInWater();
         // Las alturas del suelo se recalculan como mucho cada 2 tics.
@@ -826,7 +892,9 @@ public final class CreatureAnimState {
                 double wz = entity.getZ() - lx * sin + lz * cos;
                 boolean fore = i < 2 && ahead > 0.05f;
                 if (fore) { wx += fx; wz += fz; }
-                groundTarget[i] = grounded ? groundHeight(entity.level(), wx, entity.getY(), wz, fore ? 1.05 : 0.5) : 0f;
+                // A remolque, las de atras siguen en su suelo aunque las de delante esten saltando el escalon
+                boolean behind = shift != 0f && i >= 2 && !entity.isInWater();
+                groundTarget[i] = grounded || behind ? groundHeight(entity.level(), wx, entity.getY(), wz, fore || behind ? 1.05 : 0.5) : 0f;
             }
         }
         // Alturas respecto al dibujo, que va por debajo de la entidad mientras sube un escalon.
@@ -841,6 +909,11 @@ public final class CreatureAnimState {
         float rollT = Mth.clamp((float) Math.atan2(right - left, width) * Mth.RAD_TO_DEG, -p.terrainMaxRoll, p.terrainMaxRoll);
         float mean = (front + hind) / 2f;
         float dropT = Mth.clamp(mean * 16f, -p.legDown, 0f);
+        if (shift != 0f) {
+            // El cuerpo gira sobre las patas de delante; si las de atras no llegan al suelo, baja un poco
+            float reach = feet[5] * Mth.sin(pitchT * Mth.DEG_TO_RAD) + hind * 16f;
+            dropT = Mth.clamp(front * 16f, -p.legDown, 0f) + Mth.clamp(reach + p.legDown, -SAG, 0f);
+        }
         // La cria se ladea de mas y corrige (muelle menos amortiguado).
         float tDamp = p.terrainDamping * (1f - p.clumsyBalance * clumsy);
         float tp = terrainPitch.update(pitchT, p.terrainStiffness, tDamp, dt);
@@ -892,7 +965,7 @@ public final class CreatureAnimState {
             hoofY[i] = Double.isNaN(hoofY[i]) || Math.abs(go) > 2 ? hoofGoal[i] : hoofY[i] + go * (1 - Math.exp(-dt * (go > 0 ? 30 : 14)));
             hoofGround[i] = (float) ((hoofY[i] - y) * 16 - climb.value) / size;
         }
-        boolean on = lying == Lying.STAND && entity.onGround() && !entity.isInWater();
+        boolean on = lying == Lying.STAND && (entity.onGround() || shift != 0f && hoofGoal[2] > entity.getY() - 1.3) && !entity.isInWater();
         standOn += ((on ? 1f : 0f) - standOn) * (1f - (float) Math.exp(-dt * 8f));
         jump = 0f;
         java.util.Arrays.fill(extraLift, 0f);

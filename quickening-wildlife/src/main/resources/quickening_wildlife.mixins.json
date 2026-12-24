@@ -2,6 +2,7 @@
   "required": true,
   "package": "dev.quickening.wildlife.mixin",
   "mixins": [
+    "AbstractCowMixin",
     "ArmadilloMixin",
     "AxolotlMixin",
     "CatMixin",
@@ -10,7 +11,9 @@
     "PandaMixin",
     "PufferfishAccessor"
   ],
-  "client": [],
+  "client": [
+    "HitboxMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
   },
