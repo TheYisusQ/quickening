@@ -80,7 +80,7 @@
     "lid_rest": 1
   },
   "terrain": {
-    "max_pitch": 34,
+    "max_pitch": 45,
     "max_roll": 12,
     "leg_up": 4.0,
     "leg_down": 1.5,
@@ -209,7 +209,7 @@
     "stride_noise": 0.3,
     "lift_noise": 0.5,
     "wobble": 4,
-    "wobble_idle": 1,
+    "wobble_idle": 0,
     "stumble_min": 4,
     "stumble_max": 12,
     "stumble_drop": 1.6,
