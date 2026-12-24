@@ -155,6 +155,9 @@ public final class CreatureAnimState {
     private int stumbleLeg;
     private final Spring stumble = new Spring(), caper = new Spring(), thud = new Spring();
     private boolean getUpFails;
+    /** Asustado (alerta 3: huye o le han pegado): se levanta de un salto (0.41.0). */
+    private boolean hurry;
+    private float upRate = 1f;
     // Cola: angulo absoluto de cada tramo (muelles en cadena) y espantar moscas
     private Spring[] tailLiftS = new Spring[0], tailSideS = new Spring[0];
     /** Cola libre (0.40.0): angulo y velocidad de cada tramo, respecto al cuerpo (radianes). */
@@ -215,6 +218,7 @@ public final class CreatureAnimState {
         // Torpeza: mucha al nacer, casi nada al crecer.
         clumsy = p.clumsy > 0f ? Mth.lerp(sync.youth(), p.clumsyGrown, p.clumsy) : 0f;
         stepT = p.stepTime * (1f - p.clumsyQuickSteps * clumsy);
+        hurry = sync.alert() >= 3;
         updateLying(sync.has(AnimSync.LYING) || forceLie, dt, p);
         chooseBase(action, sync, p);
         retroLean += (retro - retroLean) * (1f - (float) Math.exp(-dt * 5f));
@@ -275,12 +279,12 @@ public final class CreatureAnimState {
         lyingTimer -= dt;
         switch (lying) {
             // La cria se deja caer de golpe (el clip mas rapido) y da un golpe al llegar al suelo.
-            case STAND -> { if (wantLie && speed < 0.4f) { lying = Lying.DOWN; lyingTimer = 2.0f / lieRate(p); } }
+            case STAND -> { if (wantLie && speed < 0.4f && !hurry) { lying = Lying.DOWN; lyingTimer = 2.0f / lieRate(p); } }
             case DOWN -> {
-                if (!wantLie) standUp(p);
+                if (!wantLie || hurry) standUp(p);
                 else if (lyingTimer <= 0f) { lying = Lying.LIE; if (clumsy > 0f) thud.kick(-14f * clumsy); }
             }
-            case LIE -> { if (!wantLie || speed > 0.8f) standUp(p); }
+            case LIE -> { if (!wantLie || speed > 0.8f || hurry) standUp(p); }
             case UP -> {
                 // Primer intento fallido: a mitad de levantarse se vuelve a caer.
                 if (getUpFails && lyingTimer <= 0.85f) {
@@ -295,15 +299,17 @@ public final class CreatureAnimState {
             }
             case RETRY -> {
                 if (wantLie && speed < 0.4f) lying = Lying.LIE;
-                else if (lyingTimer <= 0f) { lying = Lying.UP; lyingTimer = 1.6f; }
+                else if (lyingTimer <= 0f) { lying = Lying.UP; lyingTimer = 1.6f / upRate; }
             }
         }
     }
 
     private void standUp(AnimProfile p) {
         lying = Lying.UP;
-        lyingTimer = 1.6f;
-        getUpFails = clumsy > 0f && random.nextFloat() < p.clumsyGetUpFail * clumsy;
+        // Con un susto, el clip de levantarse va a 2,5x (0,64 s) y sin tropiezos
+        upRate = hurry ? 2.5f : 1f;
+        lyingTimer = 1.6f / upRate;
+        getUpFails = !hurry && clumsy > 0f && random.nextFloat() < p.clumsyGetUpFail * clumsy;
     }
 
     private float lieRate(AnimProfile p) {
@@ -326,7 +332,7 @@ public final class CreatureAnimState {
         swingZ = retro = 0f;
         switch (lying) {
             case DOWN -> { baseRole = "lie_down"; baseRate = lieRate(p); return; }
-            case UP -> { baseRole = "get_up"; return; }
+            case UP -> { baseRole = "get_up"; baseRate = upRate; return; }
             case RETRY -> { baseRole = "lie"; return; }
             case LIE -> {
                 boolean asleep = sync.has(AnimSync.SLEEPING);

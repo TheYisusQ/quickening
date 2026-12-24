@@ -1,5 +1,13 @@
 # Cambios de Quickening (antes Ecotone)
 
+## 0.41.0 (en desarrollo)
+
+Versión aún sin publicar: las pruebas salen como 0.41.0-alpha.1, alpha.2... Hacen falta los tres .jar de la misma prueba y GeckoLib 5.5.7 o superior.
+
+**Quickening: Wildlife**
+- Un golpe hace huir al momento al caballo, burro, mula, llama y camello que estaba comiendo: ya no se quedan clavados terminando el bocado ni se encabritan un segundo antes de salir corriendo. La forma de comer de Minecraft, que los dejaba quietos hasta 2,5 s, ya no se usa en los que controla Quickening (pastan con la de Wildlife).
+- Tumbado, un susto lo levanta de un salto (unas tres veces más rápido que al levantarse tranquilo y sin tropiezos de las crías) en vez de esperar al levantarse lento.
+
 ## 0.40.0 (23 de diciembre de 2026)
 
 Hacen falta los tres .jar de esta versión y GeckoLib 5.5.7 o superior. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.
