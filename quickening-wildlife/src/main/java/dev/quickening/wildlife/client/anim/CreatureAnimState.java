@@ -308,6 +308,7 @@ public final class CreatureAnimState {
             steps(p, dt, feet);
             lean(p, dt);
             if (clumsy > 0f) clumsy(p, dt, time);
+            if (clumsy > 0f && p.climbCrouch > 0f) struggle(entity, sync, p, dt, time);
             breathPhase = (breathPhase + dt * Mth.lerp(exertion, p.breathRest, p.breathRun)) % 1f;
             breath = p.breathAmount * (1f + exertion) * Mth.sin(breathPhase * Mth.TWO_PI);
             tail(sync, action, p, dt, sleeping);
@@ -1308,6 +1309,61 @@ public final class CreatureAnimState {
             float amp = p.clumsyShaky * Mth.DEG_TO_RAD * Math.min(1f, shakyTimer / 0.6f);
             for (int i = 0; i < 4; i++) legSplay[i] += amp * Mth.sin(t * 55f + i * 1.7f);
             modelRoll += amp * Mth.RAD_TO_DEG * 0.3f * Mth.sin(t * 43f);
+        }
+    }
+
+    /** Lo que tiene de cogiendo impulso, de en el aire y de subiendo las patas de atras (0 a 1). */
+    private float gather, airborne, haul;
+    private double takeOff = Double.NaN, highest;
+
+    /**
+     * La cria ante un escalon: se agacha y lo mira antes de saltar, encoge las patas de delante en el aire,
+     * se cae sobre ellas si no ha llegado y, ya arriba, patea con las de atras hasta subir la grupa.
+     */
+    private void struggle(LivingEntity entity, AnimSync sync, AnimProfile p, float dt, float t) {
+        float c = clumsy;
+        boolean ground = entity.onGround(), standing = lying == Lying.STAND && !entity.isInWater();
+        boolean ready = standing && ground && speed < 0.6f && sync.has(AnimSync.CLIMBING);
+        gather = approach(gather, ready ? 1f : 0f, dt * (ready ? 4.5f : 9f));
+        airborne = approach(airborne, standing && !ground ? 1f : 0f, dt * 8f);
+        if (!ground) {
+            if (Double.isNaN(takeOff)) takeOff = highest = entity.yo;
+            highest = Math.max(highest, entity.getY());
+        } else if (!Double.isNaN(takeOff)) {
+            // Ha caido: de un bloque, o en el mismo sitio del que salto
+            boolean fell = highest - entity.getY() > 0.6;
+            boolean failed = highest - takeOff > 0.15 && entity.getY() - takeOff < 0.3 && sync.has(AnimSync.CLIMBING);
+            if (standing && (fell || failed)) {
+                stumbleLeg = random.nextInt(2);
+                stumble.kick(-13f * c);
+                shakyTimer = Math.max(shakyTimer, 0.5f * c);
+            }
+            takeOff = Double.NaN;
+        }
+
+        // Se agacha dos veces, midiendo el salto
+        float g = c * gather * gather * (3f - 2f * gather), dip = g * (0.75f + 0.25f * Mth.sin(t * 11f));
+        modelDrop -= dip * p.climbCrouch;
+        headPitch -= g * p.climbHead * Mth.DEG_TO_RAD;
+
+        float tuck = c * airborne;
+        legSwing[0] += tuck * 0.5f;
+        legSwing[1] += tuck * 0.35f;
+
+        // Las de delante arriba y las de atras abajo: patea, primero con una y luego con la otra
+        float below = standing && ground ? Mth.clamp((float) (frontY - hindY - 0.25) / 0.5f, 0f, 1f) : 0f;
+        haul = approach(haul, speed > 0.08f ? below : 0f, dt * 5f);
+        float h = c * haul;
+        if (h > 0f) {
+            float beat = Mth.sin(t * 17f);
+            for (int i = 2; i < 4; i++) {
+                float up = Math.max(0f, i == 2 ? beat : -beat);
+                legSwing[i] += h * (up - 0.35f) * p.climbKick * Mth.DEG_TO_RAD;
+                extraLift[i] += h * up * 3f;
+            }
+            // Empuja con la cabeza por delante
+            modelDrop -= h * 0.4f * p.climbCrouch;
+            headPitch -= h * (0.5f + 0.3f * beat) * p.climbHead * Mth.DEG_TO_RAD;
         }
     }
 

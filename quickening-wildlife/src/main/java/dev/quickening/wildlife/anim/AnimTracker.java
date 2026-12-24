@@ -1,5 +1,6 @@
 package dev.quickening.wildlife.anim;
 
+import dev.quickening.api.world.path.Navigator;
 import dev.quickening.api.brain.EcoBrain;
 import dev.quickening.api.core.EcoId;
 import dev.quickening.api.perception.PerceptionMemory;
@@ -57,8 +58,11 @@ public final class AnimTracker {
     private static void onTick(EntityTickEvent.Post event) {
         Entity entity = event.getEntity();
         if (entity.level().isClientSide() || !ANIMATED.contains(entity.getType())) return;
-        if ((entity.tickCount + entity.getId()) % PERIOD != 0) return;
         if (!(entity instanceof Mob mob)) return;
+        if ((entity.tickCount + entity.getId()) % PERIOD != 0) {
+            climbing(mob);
+            return;
+        }
         Optional<EcoBrain> brain = QuickeningWorld.brainOf(mob);
         AnimSync next = brain.map(b -> summarize(mob, b)).orElse(AnimSync.NONE);
         if (next.lookEntity() >= 0 || next.lookPos() != AnimSync.NO_POS) dev.quickening.wildlife.behavior.Medir.anotar("mira", mob);
@@ -66,6 +70,15 @@ public final class AnimTracker {
         if (current == null ? !next.equals(AnimSync.NONE) : !current.equals(next)) {
             mob.setData(ANIM.get(), next); // setData lo sincroniza con los clientes
         }
+    }
+
+    /** Coger impulso dura pocos tics: se avisa en cuanto empieza y en cuanto acaba. */
+    private static void climbing(Mob mob) {
+        if (!mob.isBaby()) return;
+        AnimSync now = mob.getExistingDataOrNull(ANIM.get());
+        if (now == null) return;
+        if (Navigator.climbing(mob) == now.has(AnimSync.CLIMBING)) return;
+        mob.setData(ANIM.get(), new AnimSync(now.action(), now.alert(), (byte) (now.flags() ^ AnimSync.CLIMBING), now.lookEntity(), now.lookPos(), now.growth()));
     }
 
     static AnimSync summarize(Mob mob, EcoBrain brain) {
@@ -90,6 +103,8 @@ public final class AnimTracker {
         if ((action == AnimAction.GRAZE || action == AnimAction.DRINK) && brain.actionTimer() > 0L) flags |= AnimSync.EATING;
 
         flags |= dev.quickening.wildlife.behavior.Llamas.animFlags(mob);
+
+        if (mob.isBaby() && Navigator.climbing(mob)) flags |= AnimSync.CLIMBING;
 
         // A donde mira: la amenaza, lo desconocido o el agua al beber. Si no, el cliente usa la cabeza de Minecraft.
         int lookEntity = -1;

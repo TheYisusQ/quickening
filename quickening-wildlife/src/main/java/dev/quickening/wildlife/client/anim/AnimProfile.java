@@ -185,6 +185,8 @@ public final class AnimProfile {
     public float clumsyLieRate = 1.6f, clumsyGetUpFail = 0.7f;
     /** Patas temblando al quedarse de pie (s y grados) y equilibrio: lo que se pasa al ladearse (fraccion). */
     public float clumsyShakyTime = 1.6f, clumsyShaky = 3, clumsyBalance = 0.5f;
+    /** Subir escalones siendo cria: lo que se agacha al coger impulso (px), lo que baja la cabeza y patean las patas de atras (grados). */
+    public float climbCrouch, climbHead, climbKick;
     /** Lo que bota el cuerpo al dejarse caer para tumbarse (fraccion). */
     public float clumsyThud = 1;
     /** Lo que duran los clips de tumbarse y levantarse (s). */
@@ -537,6 +539,9 @@ public final class AnimProfile {
             clumsyGetUpFail = f(cl, "get_up_fail", clumsyGetUpFail);
             clumsyShakyTime = f(cl, "shaky_time", clumsyShakyTime);
             clumsyShaky = f(cl, "shaky", clumsyShaky);
+            climbCrouch = f(cl, "climb_crouch", climbCrouch);
+            climbHead = f(cl, "climb_head", climbHead);
+            climbKick = f(cl, "climb_kick", climbKick);
             clumsyBalance = f(cl, "balance", clumsyBalance);
             clumsyThud = f(cl, "thud", clumsyThud);
         }

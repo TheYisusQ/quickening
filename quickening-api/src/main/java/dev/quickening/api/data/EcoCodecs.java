@@ -105,9 +105,10 @@ public final class EcoCodecs {
             Codec.FLOAT.optionalFieldOf("strafe_speed", -1f).forGetter(Locomotion::strafeSpeed),
             Codec.FLOAT.optionalFieldOf("backward_speed", -1f).forGetter(Locomotion::backwardSpeed),
             Codec.FLOAT.optionalFieldOf("backward_max_distance", -1f).forGetter(Locomotion::backwardMaxDistance),
-            Codec.FLOAT.optionalFieldOf("separation", -1f).forGetter(Locomotion::separation)
-    ).apply(i, (turn, sprint, accel, pivot, strafe, back, backMax, sep) ->
-            new Locomotion(turn, sprint, accel, pivot.map(b -> b ? 1 : 0).orElse(-1), strafe, back, backMax, sep)));
+            Codec.FLOAT.optionalFieldOf("separation", -1f).forGetter(Locomotion::separation),
+            Codec.FLOAT.optionalFieldOf("young_climb", -1f).forGetter(Locomotion::youngClimb)
+    ).apply(i, (turn, sprint, accel, pivot, strafe, back, backMax, sep, climb) ->
+            new Locomotion(turn, sprint, accel, pivot.map(b -> b ? 1 : 0).orElse(-1), strafe, back, backMax, sep, climb)));
 
     /** Bloque "vision": vision nocturna y silueta propia. */
     public static final Codec<dev.quickening.api.species.Vision> VISION = RecordCodecBuilder.create(i -> i.group(

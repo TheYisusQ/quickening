@@ -1,6 +1,7 @@
 package dev.quickening.api.world.path;
 
 import dev.quickening.api.QuickeningConfig;
+import dev.quickening.api.path.ClimbEffort;
 import dev.quickening.api.path.Locomotion;
 import dev.quickening.api.path.PathAgent;
 import dev.quickening.api.path.PathCosts;
@@ -13,6 +14,7 @@ import dev.quickening.api.world.QuickeningWorld;
 import dev.quickening.api.world.SpeciesBinding;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MoverType;
@@ -79,7 +81,8 @@ public final class Navigator {
         double backDistance;
         Vec3 separation = Vec3.ZERO;
         long separationTick = -1000;
-        long lastJump = -1000;
+        long lastJump = -1000, lastDrop = -1000;
+        final ClimbEffort climb = new ClimbEffort();
         Locomotion loco;
         PathAgent agent;
         Mode mode;
@@ -481,6 +484,9 @@ public final class Navigator {
         if (wanted > st.throttle) st.throttle = Math.min(wanted, st.throttle + accel);
         else st.throttle = Math.max(wanted, st.throttle - accel * 2f);
 
+        st.climb.tick(now, climbEffort(mob, st), mob.getY(), mob.onGround());
+        float limit = st.climb.limit(now);
+        if (limit < 1f) st.throttle = Math.min(st.throttle, wanted * limit);
         applyInput(mob, st, strafing ? move : facing, strafing, dirFactor);
 
         // Saltar a un bloque mas alto. Se mira la altura real del suelo (una losa o una escalera se
@@ -497,16 +503,43 @@ public final class Navigator {
             if (routeGoesUp || blocked) {
                 double rise = ledgeAhead(mob, strafing ? move : facing);
                 if (rise > mob.maxUpStep() + 0.05) {
-                    mob.getJumpControl().jump();
-                    st.lastJump = now;
-                    PathStats.jump();
+                    switch (st.climb.jump(now, false, mob.getRandom()::nextDouble)) {
+                        case FULL -> {
+                            mob.getJumpControl().jump();
+                            st.lastJump = now;
+                            PathStats.jump();
+                        }
+                        case SHORT -> {
+                            // Medio salto: las patas dan contra el borde y vuelve a caer
+                            mob.setDeltaMovement(mob.getDeltaMovement().x, 0.27, mob.getDeltaMovement().z);
+                            mob.needsSync = true;
+                            st.lastJump = now;
+                        }
+                        case WAIT -> { }
+                    }
                 }
+            } else if (climb < -0.7 && dist < mob.getBbWidth() * 0.5 + 0.8 && now - st.lastDrop > 40) {
+                // Una cria duda antes de bajar un bloque
+                if (st.climb.jump(now, true, mob.getRandom()::nextDouble) == ClimbEffort.Jump.FULL) st.lastDrop = now;
             }
         }
 
         if (mob.horizontalCollision && st.agent.footprint() == 1 && mob.getBbWidth() > 0.9f) centerInGap(mob, move);
-        checkStuck(mob, st, now, wanted);
+        checkStuck(mob, st, now, st.climb.busy(now) ? 0f : wanted);
         return true;
+    }
+
+    /** Lo que le cuesta subir un escalon: solo a las crias, cada vez menos, y menos si va con prisa. */
+    private static float climbEffort(Mob mob, State st) {
+        if (st.loco.youngClimb() <= 0f || !(mob instanceof AgeableMob young) || !young.isBaby()) return 0f;
+        float youth = Mth.clamp(young.getAge() / (float) AgeableMob.BABY_START_AGE, 0f, 1f);
+        return st.loco.youngClimb() * youth * (1f - 0.65f * (float) Mth.clamp((st.speed - 1.0) / 0.6, 0.0, 1.0));
+    }
+
+    /** Si es una cria que esta cogiendo impulso para subir o bajar un bloque, o en pleno intento. */
+    public static boolean climbing(Mob mob) {
+        State st = STATES.get(mob);
+        return st != null && st.climb.busy(mob.level().getGameTime());
     }
 
     /**

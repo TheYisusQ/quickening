@@ -34,6 +34,7 @@ Versión aún sin publicar: las pruebas salen como 0.41.0-alpha.1, alpha.2... Ha
 - Dibujar muchas vacas juntas cuesta menos: comparten textura, se ahorran las caras que nadie ve y la física de la cola se calcula en otro hilo. Las animaciones de todos los animales cuestan algo menos.
 - La caja de choque de la vaca y la champiñaca está en sus patas delanteras y la grupa las sigue como un remolque: el cuerpo ya no atraviesa las paredes al girar o doblar una esquina. La grupa tiene su propia caja: se la puede golpear, ordeñar o dar de comer, y no deja construir dentro. Los jugadores no pueden atravesar a estos animales.
 - En cuestas, losas, escaleras y bloques, la vaca y la champiñaca inclinan el torso y apoyan las patas rectas. Quietas, ya no se balancean.
+- A los terneros les cuesta subir. Ante un bloque se paran, se agachan y miden el salto; a veces se quedan cortos y lo vuelven a intentar, y una vez arriba patean con las patas traseras hasta subir la grupa. En medio bloque solo van más despacio, y antes de bajar un bloque dudan. Todo mejora poco a poco hasta que son adultos, y con un susto lo hacen más deprisa.
 - Los demás animales con animaciones nuevas también se inclinan con el terreno: antes no llegaban a hacerlo por un error.
 - La oveja, el cerdo, la cabra, el caballo, el burro, la mula, la llama y el camello también dan el respingo con los golpes y se sacuden al salir del agua: antes la animación se cortaba antes de empezar.
 - Las vacas ya no dan leche sin parar: tras ordeñar a una hay que esperar medio día de juego, más o menos según su raza y sus genes. Los toros no dan. Nueva opción `cows.infinite_milk` para volver a la leche de Minecraft.
@@ -41,6 +42,7 @@ Versión aún sin publicar: las pruebas salen como 0.41.0-alpha.1, alpha.2... Ha
 - Moverse da hambre: cuanto más rápido va un animal, más energía gasta. Antes un caballo quieto y uno al galope gastaban lo mismo.
 
 **Quickening API**
+- Nuevo valor `young_climb` en `locomotion`: lo que le cuesta a una cría subir y bajar escalones y bloques.
 - Las crías heredan la personalidad de sus padres (valentía, sociabilidad, curiosidad...), con algo de variación. Antes les tocaba una al azar.
 - Un animal que se transforma en otro conserva su personalidad.
 - Genes por individuo: una especie puede declarar en su JSON qué características varían entre sus animales y cuánto (bloque `stats`, en `docs/json-stats.md`). Cada animal nace con las suyas, se guardan con él y sus crías las heredan. El motor las guarda y las hereda; aplicarlas es cosa de cada mod (`Individuals.factor`). Las especies sin `stats` no cambian.
