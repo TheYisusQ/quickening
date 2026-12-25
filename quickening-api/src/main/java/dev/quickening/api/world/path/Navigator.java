@@ -460,10 +460,11 @@ public final class Navigator {
 
         st.finishing = 0;
         double dist = horizontal(pos, target);
-        // Si el saltito la ha dejado un poco mas alla de a donde iba, ya vale: no se da la vuelta
-        boolean hopped = last && !st.direct && st.chase == null && now - st.lastDrop < 25 && dist < HOP_PAST && mob.onGround();
+        // Si el saltito ha dejado a la cria un poco mas alla de a donde iba, ya vale: no se da la vuelta
+        boolean young = mob.isBaby() && st.loco.youngClimb() > 0f;
+        boolean hopped = young && last && !st.direct && st.chase == null && now - st.lastDrop < 25 && dist < HOP_PAST && mob.onGround();
         // Ni si lo ha pasado de largo al subir de un salto
-        if (last && !st.direct && st.chase == null && now - st.lastJump < 30 && dist < 0.7 && mob.onGround() && mob.isBaby()) {
+        if (young && last && !st.direct && st.chase == null && now - st.lastJump < 30 && dist < 0.7 && mob.onGround()) {
             double rad = mob.getYRot() * Mth.DEG_TO_RAD;
             hopped |= (target.x - mob.getX()) * -Math.sin(rad) + (target.z - mob.getZ()) * Math.cos(rad) < 0;
         }
