@@ -71,7 +71,9 @@ public final class Trunk {
             along = Math.abs(bend) < ALONG;
             float more = Math.min(Math.abs(bend), STRAIGHTEN * (float) Math.min(1, moved / 0.08));
             more = Math.max(more, Math.abs(bend) - MAX_BEND);
-            want += Math.copySign(more, bend);
+            // Una cria que retrocede junto a una pared, sin sitio para darse la vuelta por ese lado, va hacia atras sin torcerse
+            if (length < 1 && Math.abs(bend) > 100 && !room.fits(yaw + Math.copySign(8f, bend))) want = yaw;
+            else want += Math.copySign(more, bend);
         } else if (!still) {
             float off = Mth.wrapDegrees(facing - yaw), look = Mth.wrapDegrees(head - yaw);
             gazing = Math.abs(look) > GAZE ? gazing + 1 : 0;

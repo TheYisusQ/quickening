@@ -1,5 +1,7 @@
 package dev.quickening.wildlife.body;
 
+import dev.quickening.api.world.behavior.Posture;
+import dev.quickening.api.world.path.Navigator;
 import dev.quickening.wildlife.anim.AnimSync;
 import dev.quickening.wildlife.anim.AnimTracker;
 import java.util.function.Supplier;
@@ -152,7 +154,9 @@ public final class LongBody {
             double rad = yaw * Mth.DEG_TO_RAD, rx = x + Math.sin(rad) * length, rz = z - Math.cos(rad) * length;
             rump.place(rx, ground(rx, rz), rz, (float) (0.9 * size), (float) (1.4 * size));
         }
-        if (mob.level().isClientSide()) {
+        if (!mob.level().isClientSide()) {
+            if (!lying) finishStep();
+        } else {
             for (Player player : mob.level().players()) {
                 if (!player.isLocalPlayer() || player.isSpectator() || player.noPhysics || player.isPassenger()) continue;
                 if (solidFor(mob, mob, player)) shove(player, mob.getBoundingBox());
@@ -160,6 +164,17 @@ public final class LongBody {
             }
         }
         return yaw;
+    }
+
+    /** Lo que avanza una cria por tic para acabar de pasar un bloque. */
+    private static final double FINISH = 0.07;
+
+    /** Una cria parada a medias de un bloque (la han dejado ahi, o algo la ha frenado) no se queda: acaba de pasarlo. */
+    private void finishStep() {
+        if (!mob.isBaby() || length >= 1 || mob.isNoAi() || !mob.isAlive() || mob.getDeltaMovement().horizontalDistanceSqr() > 1e-4
+                || !Navigator.isDone(mob) || !Posture.halfway(mob)) return;
+        double rad = mob.getYRot() * Mth.DEG_TO_RAD;
+        mob.move(MoverType.SELF, new Vec3(-Math.sin(rad) * FINISH, 0, Math.cos(rad) * FINISH));
     }
 
     /** Si el animal se le ha echado encima, aparta al jugador por el lado mas corto; dentro, lo atravesaria. */

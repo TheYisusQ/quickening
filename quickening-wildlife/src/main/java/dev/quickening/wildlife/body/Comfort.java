@@ -133,8 +133,13 @@ public final class Comfort {
             LongBody body = LongBody.of(mob);
             if (body == null || !mob.onGround() || mob.isInWater() || mob.isPassenger()) return false;
             double rad = mob.yBodyRot * Mth.DEG_TO_RAD, sin = Math.sin(rad), cos = Math.cos(rad), y = mob.getY();
-            double hind = floor(mob, mob.getX() + sin * body.length(), y, mob.getZ() - cos * body.length());
-            if (Double.isNaN(hind) || Math.abs(hind - y) <= body.length() * LongBody.STEEP) return false;
+            // Las patas de atras, y un poco mas alla: los cascos no caben justo en el borde
+            boolean apart = false;
+            for (double back = body.length(); !apart && back < body.length() + 0.3 * body.size(); back += 0.25 * body.size()) {
+                double hind = floor(mob, mob.getX() + sin * back, y, mob.getZ() - cos * back);
+                apart = !Double.isNaN(hind) && Math.abs(hind - y) > body.length() * LongBody.STEEP;
+            }
+            if (!apart) return false;
             // Hacia donde anda, no hacia donde le ha quedado el cuerpo; y sin meterse en otro escalon
             rad = mob.getYRot() * Mth.DEG_TO_RAD;
             double ahead = floor(mob, mob.getX() - Math.sin(rad) * 0.5, y, mob.getZ() + Math.cos(rad) * 0.5);

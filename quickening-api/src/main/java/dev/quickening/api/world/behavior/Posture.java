@@ -87,6 +87,8 @@ public final class Posture {
     private static final int REST = 50, REST_MAX = 1600, REST_FORGET = 2400;
     private static final double REST_PLACE = 3;
     private static final double SPEED = 0.7;
+    /** Tics que se le dejan a una cria para acabar de pasar un bloque antes de buscar otra cosa. */
+    private static final int FINISH = 15;
 
     private static final class State {
         long nextCheck, since = -1, until, notBefore;
@@ -180,6 +182,8 @@ public final class Posture {
             // Tarda un momento en darse cuenta, mas cuanto menos le molesta; de lo que no se aguanta, se quita ya
             st.since = now0 >= UNBEARABLE ? now : now + 10 + mob.getRandom().nextInt(20) + (now0 < 0.6 ? 20 : 0);
         }
+        // Una cria a medias de un bloque primero acaba de pasarlo
+        if (now < st.since + FINISH && mob.isBaby() && body.halfway(mob)) return false;
         return now >= st.since && search(mob, body, st, 0.15, now);
     }
 
