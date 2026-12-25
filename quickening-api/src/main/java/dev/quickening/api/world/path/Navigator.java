@@ -357,6 +357,9 @@ public final class Navigator {
             // En el aire de un saltito para bajar: sigue adelante hasta tocar el suelo
             if (now > st.lastJump + 1 && mob.onGround() || now - st.lastJump > 30 || mob.isInWater()) {
                 passed(mob, st);
+                // Clava las manos: apenas resbala, menos cuanto mas torpe
+                double slide = 1 - 0.7 * st.climb.effort();
+                if (mob.onGround()) mob.setDeltaMovement(mob.getDeltaMovement().multiply(slide, 1, slide));
                 st.hop = null;
             } else {
                 push(mob, st.hop, st.hopSpeed);

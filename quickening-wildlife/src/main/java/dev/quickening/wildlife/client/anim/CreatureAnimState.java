@@ -458,7 +458,7 @@ public final class CreatureAnimState {
         if (landing > 0f) {
             landing -= lastDt;
             // Si echa a andar o a correr, no espera a acabar de ponerse firme
-            if (landing > 0f && (speed < 0.5f || landing > LAND - 0.25f)) {
+            if (landing > 0f && (speed < 1f || landing > LAND - 0.25f)) {
                 baseRole = "hop_land";
                 return;
             }
