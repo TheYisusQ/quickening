@@ -604,5 +604,25 @@
       "#minecraft:sand": 0
     },
     "default": 0.2
+  },
+  "vanilla_off": {
+    "horse_graze": "always",
+    "ambient_sound": [
+      "quickening:sleep"
+    ]
+  },
+  "stats": {
+    "speed": {
+      "wild": 0.12,
+      "max": 0.3
+    },
+    "stamina": {
+      "wild": 0.2,
+      "max": 0.6
+    },
+    "health": {
+      "wild": 0.2,
+      "max": 0.6
+    }
   }
 }

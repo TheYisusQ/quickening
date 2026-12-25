@@ -1,0 +1,36 @@
+{
+  "entity": "minecraft:cow",
+  "weight": 1,
+  "biomes": {
+    "minecraft:plains": 5,
+    "minecraft:sunflower_plains": 5,
+    "#minecraft:is_river": 8
+  },
+  "genes": {
+    "milk": 0.8,
+    "health": -0.3,
+    "size": 0.1
+  },
+  "alleles": {
+    "extension": {
+      "black": 0.9,
+      "red": 0.1
+    },
+    "dilution": {
+      "none": 1
+    },
+    "fawn": {
+      "none": 1
+    },
+    "pattern": {
+      "piebald": 1
+    },
+    "horns": {
+      "horned": 0.95,
+      "polled": 0.05
+    }
+  },
+  "shape": {
+    "quickening_wildlife:build": 0.8
+  }
+}

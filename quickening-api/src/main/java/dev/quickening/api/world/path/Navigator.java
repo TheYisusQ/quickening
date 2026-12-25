@@ -1,6 +1,8 @@
 package dev.quickening.api.world.path;
 
+import dev.quickening.api.QuickeningApiMod;
 import dev.quickening.api.QuickeningConfig;
+import dev.quickening.api.path.ClimbEffort;
 import dev.quickening.api.path.Locomotion;
 import dev.quickening.api.path.PathAgent;
 import dev.quickening.api.path.PathCosts;
@@ -12,9 +14,14 @@ import dev.quickening.api.world.QuickeningSpecies;
 import dev.quickening.api.world.QuickeningWorld;
 import dev.quickening.api.world.SpeciesBinding;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.FlyingMoveControl;
 import net.minecraft.world.entity.ai.control.MoveControl;
@@ -24,6 +31,7 @@ import net.minecraft.world.entity.animal.fish.AbstractFish;
 import net.minecraft.world.entity.animal.squid.Squid;
 import dev.quickening.api.path.ThetaStar3D;
 import dev.quickening.api.world.behavior.Movement;
+import dev.quickening.api.world.behavior.Posture;
 import net.minecraft.world.entity.animal.camel.Camel;
 import net.minecraft.world.entity.animal.fox.Fox;
 import net.minecraft.world.entity.animal.panda.Panda;
@@ -55,6 +63,8 @@ public final class Navigator {
 
     /** Ticks que dura una orden de mirar (el comportamiento la renueva cada vez que piensa). */
     private static final int FACE_TICKS = 40;
+    /** Lo que insiste una cria en acabar de pasar un bloque. */
+    private static final int FINISH_TICKS = 30;
     /** Distancia a la que, si hay linea libre, persigue directo sin ruta. */
     private static final double DIRECT_RANGE = 10.0;
 
@@ -78,7 +88,14 @@ public final class Navigator {
         double backDistance;
         Vec3 separation = Vec3.ZERO;
         long separationTick = -1000;
-        long lastJump = -1000;
+        long lastJump = -1000, lastDrop = -1000;
+        boolean shortJump, leap;
+        /** Hacia donde baja de un saltito, mientras esta en el aire. */
+        @Nullable Vec3 hop;
+        double hopSpeed;
+        /** Tics que lleva acabando de pasar un bloque sin tener ya a donde ir. */
+        int finishing;
+        final ClimbEffort climb = new ClimbEffort();
         Locomotion loco;
         PathAgent agent;
         Mode mode;
@@ -336,6 +353,21 @@ public final class Navigator {
             return false;
         }
         if (st.mode.is3D()) return tick3D(mob, st, now);
+        if (st.hop != null) {
+            // En el aire de un saltito para bajar: sigue adelante hasta tocar el suelo
+            if (now > st.lastJump + 1 && mob.onGround() || now - st.lastJump > 30 || mob.isInWater()) {
+                passed(mob, st);
+                // Clava las manos: apenas resbala, menos cuanto mas torpe
+                double slide = 1 - 0.7 * st.climb.effort();
+                if (mob.onGround()) mob.setDeltaMovement(mob.getDeltaMovement().multiply(slide, 1, slide));
+                st.hop = null;
+            } else {
+                push(mob, st.hop, st.hopSpeed);
+                mob.setZza(0f);
+                mob.setXxa(0f);
+                return true;
+            }
+        }
         if (st.vanilla) {
             // Tras un rato con la ruta de Minecraft, vuelve a probar con la suya.
             if (now - st.vanillaSince < 100 || !mob.getNavigation().isDone() && now - st.vanillaSince < 200) return false;
@@ -406,6 +438,15 @@ public final class Navigator {
 
         if (target == null) {
             // Sin destino: frena poco a poco y despues lo deja.
+            // Una cria no se queda a medias de un bloque: acaba de pasarlo
+            if (st.loco.youngClimb() > 0f && mob.isBaby() && !st.active() && st.finishing < FINISH_TICKS && !mob.horizontalCollision
+                    && Posture.halfway(mob)) {
+                st.finishing++;
+                st.speed = 1.0;
+                st.throttle = Math.min(1f, st.throttle + accel * 2f);
+                applyInput(mob, st, Vec3.directionFromRotation(0, mob.getYRot()), false, 1f);
+                return true;
+            }
             st.throttle = Math.max(0f, st.throttle - accel * 2f);
             if (st.throttle <= 0.05f) {
                 if (!st.active() && now - st.faceTick > FACE_TICKS) STATES.remove(mob);
@@ -417,8 +458,17 @@ public final class Navigator {
             return true;
         }
 
+        st.finishing = 0;
         double dist = horizontal(pos, target);
-        if (last && dist < arrive && Math.abs(target.y - mob.getY()) < 1.5) {
+        // Si el saltito ha dejado a la cria un poco mas alla de a donde iba, ya vale: no se da la vuelta
+        boolean young = mob.isBaby() && st.loco.youngClimb() > 0f;
+        boolean hopped = young && last && !st.direct && st.chase == null && now - st.lastDrop < 25 && dist < HOP_PAST && mob.onGround();
+        // Ni si lo ha pasado de largo al subir de un salto
+        if (young && last && !st.direct && st.chase == null && now - st.lastJump < 30 && dist < 0.7 && mob.onGround()) {
+            double rad = mob.getYRot() * Mth.DEG_TO_RAD;
+            hopped |= (target.x - mob.getX()) * -Math.sin(rad) + (target.z - mob.getZ()) * Math.cos(rad) < 0;
+        }
+        if ((last && dist < arrive || hopped) && Math.abs(target.y - mob.getY()) < 0.7 + (hopped ? 0 : 0.8)) {
             if (!st.direct) {
                 st.route = null;
                 st.goal = st.chase == null ? null : st.goal;
@@ -480,6 +530,9 @@ public final class Navigator {
         if (wanted > st.throttle) st.throttle = Math.min(wanted, st.throttle + accel);
         else st.throttle = Math.max(wanted, st.throttle - accel * 2f);
 
+        st.climb.tick(now, climbEffort(mob, st), mob.getY(), mob.onGround());
+        float limit = st.climb.limit(now);
+        if (limit < 1f) st.throttle = Math.min(st.throttle, wanted * limit);
         applyInput(mob, st, strafing ? move : facing, strafing, dirFactor);
 
         // Saltar a un bloque mas alto. Se mira la altura real del suelo (una losa o una escalera se
@@ -490,21 +543,111 @@ public final class Navigator {
         double climb = targetFloor - mob.getY();
         if (mob.isInWater() && !mob.onGround()) {
             if (climb > mob.maxUpStep() + 0.05 && dist < mob.getBbWidth() * 0.5 + 1.1) mob.getJumpControl().jump();
+        } else if (climb < -0.7 && dist < 2.2 && mob.isBaby() && st.loco.youngClimb() > 0f) {
+            // Una cria mira abajo desde el borde y baja de un saltito
+            if (mob.onGround() && !floorNear(mob, move, EDGE)) {
+                if (now - st.lastJump >= 8 && angle < Math.toRadians(40)
+                        && st.climb.jump(now, true, mob.getRandom()::nextDouble) == ClimbEffort.Jump.FULL) hopDown(mob, move);
+                else {
+                    // Mientras se lo piensa no sigue andando, o caeria sin saltar
+                    st.throttle = 0f;
+                    mob.setZza(0f);
+                    mob.setXxa(0f);
+                }
+            }
         } else if (mob.onGround() && st.throttle > 0.2f && now - st.lastJump >= 8) {
             boolean routeGoesUp = climb > mob.maxUpStep() + 0.05 && dist < mob.getBbWidth() * 0.5 + 1.1;
             boolean blocked = mob.horizontalCollision && !last && climb > -0.5;
             if (routeGoesUp || blocked) {
-                double rise = ledgeAhead(mob, strafing ? move : facing);
-                if (rise > mob.maxUpStep() + 0.05) {
-                    mob.getJumpControl().jump();
-                    st.lastJump = now;
-                    PathStats.jump();
+                Vec3 ahead = strafing ? move : facing;
+                // Una cria mide el salto desde mas atras, con la cabeza fuera del bloque
+                float effort = st.climb.effort();
+                double rise = ledgeAhead(mob, ahead, effort > 0f ? YOUNG_ROOM * mob.getScale() : 0);
+                if (rise > mob.maxUpStep() + 0.05 && !(effort > 0f && stairAhead(mob, ahead))) {
+                    switch (st.climb.jump(now, false, mob.getRandom()::nextDouble)) {
+                        case FULL -> {
+                            mob.getJumpControl().jump();
+                            if (effort > 0f) {
+                                push(mob, ahead, YOUNG_LEAP);
+                                st.leap = true;
+                            }
+                            st.lastJump = now;
+                            PathStats.jump();
+                        }
+                        case SHORT -> {
+                            // Medio salto: las patas dan contra el borde y vuelve a caer
+                            mob.setDeltaMovement(ahead.x * YOUNG_LEAP, 0.27, ahead.z * YOUNG_LEAP);
+                            mob.needsSync = true;
+                            st.shortJump = true;
+                            st.lastJump = now;
+                        }
+                        case WAIT -> { }
+                    }
                 }
+            } else if (climb < -0.7 && dist < mob.getBbWidth() * 0.5 + 0.8 && now - st.lastDrop > 40) {
+                // Una cria duda antes de bajar un bloque
+                if (st.climb.jump(now, true, mob.getRandom()::nextDouble) == ClimbEffort.Jump.FULL) st.lastDrop = now;
             }
         }
 
-        checkStuck(mob, st, now, wanted);
+        // Rozar la pared al subir la frena: sigue empujando hasta pasar el borde
+        if (st.leap && now > st.lastJump + 1) {
+            if (mob.onGround() || now - st.lastJump > 20) st.leap = false;
+            else push(mob, strafing ? move : facing, YOUNG_LEAP);
+        }
+
+        // Al caer de un intento fallido, el borde lo echa hacia atras
+        if (st.shortJump && now > st.lastJump && (mob.onGround() || mob.getDeltaMovement().y < -0.05)) {
+            st.shortJump = false;
+            if (!mob.onGround()) push(mob, strafing ? move : facing, -YOUNG_LEAP);
+        }
+
+        if (mob.horizontalCollision && st.agent.footprint() == 1 && mob.getBbWidth() > 0.9f) centerInGap(mob, move);
+        checkStuck(mob, st, now, st.climb.busy(now) ? 0f : wanted);
         return true;
+    }
+
+    private static final Identifier SHORT_STEP = Identifier.fromNamespaceAndPath(QuickeningApiMod.MOD_ID, "young_climb");
+    /** Con mas esfuerzo que este, a una cria no le llegan las patas para subir un bloque andando y tiene que saltarlo. */
+    private static final float SHORT_LEGS = 0.1f;
+    /** Lo que sube andando entonces: losas y escaleras. */
+    private static final double YOUNG_STEP = 0.6;
+    /** Lo que se separa de mas del bloque para medir el salto, y la velocidad que coge al saltar (bloques por tic). */
+    private static final double YOUNG_ROOM = 0.4, YOUNG_LEAP = 0.11;
+
+    private static void shortStep(Mob mob, boolean on) {
+        AttributeInstance step = mob.getAttribute(Attributes.STEP_HEIGHT);
+        if (step == null || step.hasModifier(SHORT_STEP) == on) return;
+        if (!on) step.removeModifier(SHORT_STEP);
+        else if (step.getValue() > YOUNG_STEP) step.addTransientModifier(new AttributeModifier(SHORT_STEP, YOUNG_STEP - step.getValue(), AttributeModifier.Operation.ADD_VALUE));
+    }
+
+    /** Lo que le cuesta subir un escalon: solo a las crias, cada vez menos, y menos si va con prisa. */
+    private static float climbEffort(Mob mob, State st) {
+        if (st.loco.youngClimb() <= 0f || !(mob instanceof AgeableMob young)) return 0f;
+        if (!young.isBaby()) {
+            shortStep(mob, false);
+            return 0f;
+        }
+        float youth = Mth.clamp(young.getAge() / (float) AgeableMob.BABY_START_AGE, 0f, 1f);
+        shortStep(mob, st.loco.youngClimb() * youth > SHORT_LEGS);
+        return st.loco.youngClimb() * youth * (1f - 0.65f * (float) Mth.clamp((st.speed - 1.0) / 0.6, 0.0, 1.0));
+    }
+
+    /** Si es una cria que esta cogiendo impulso para subir o bajar un bloque, o en pleno intento. */
+    public static boolean climbing(Mob mob) {
+        State st = STATES.get(mob);
+        return st != null && st.climb.busy(mob.level().getGameTime());
+    }
+
+    /**
+     * Un cuerpo de casi un bloque de ancho solo entra por un hueco de un bloque si va justo por el
+     * centro: cuando roza el borde, se recoloca de lado lo poco que le falta.
+     */
+    private static void centerInGap(Mob mob, Vec3 move) {
+        double dx = Mth.floor(mob.getX()) + 0.5 - mob.getX(), dz = Mth.floor(mob.getZ()) + 0.5 - mob.getZ();
+        Vec3 side = Math.abs(move.x) > Math.abs(move.z) ? new Vec3(0, 0, dz) : new Vec3(dx, 0, 0);
+        if (side.lengthSqr() > 1.0E-8 && side.lengthSqr() < 0.1 * 0.1) mob.move(MoverType.SELF, side);
     }
 
     /** Lo mas alto que se sube de un salto (el salto normal llega a unos 1,25 bloques). */
@@ -514,8 +657,8 @@ public final class Navigator {
      * Cuanto mas alto que los pies esta el suelo justo delante (en la direccion dada), si se puede
      * subir de un salto y cabe el cuerpo encima; si no hay escalon, 0; si no se puede, -1.
      */
-    private static double ledgeAhead(Mob mob, Vec3 dir) {
-        double reach = mob.getBbWidth() * 0.5 + 0.3;
+    private static double ledgeAhead(Mob mob, Vec3 dir, double room) {
+        double reach = mob.getBbWidth() * 0.5 + 0.3 + room;
         double px = mob.getX() + dir.x * reach, pz = mob.getZ() + dir.z * reach;
         BlockPos p = BlockPos.containing(px, mob.getY() + 0.01, pz);
         var level = mob.level();
@@ -526,6 +669,68 @@ public final class Navigator {
         double step = Math.min(0.5, reach);
         var box = mob.getBoundingBox().move(dir.x * step, rise + 0.01, dir.z * step);
         return level.noCollision(mob, box) ? rise : -1;
+    }
+
+    /** Si lo que tiene delante empieza por medio escalon, como una escalera por su lado bajo: una cria lo sube andando. */
+    private static boolean stairAhead(Mob mob, Vec3 dir) {
+        for (double reach = mob.getBbWidth() * 0.5 + 0.05; reach < mob.getBbWidth() * 0.5 + 0.8; reach += 0.1) {
+            double px = mob.getX() + dir.x * reach, pz = mob.getZ() + dir.z * reach;
+            BlockPos p = BlockPos.containing(px, mob.getY() + 0.01, pz);
+            double top = mob.level().getBlockState(p).getCollisionShape(mob.level(), p)
+                    .max(net.minecraft.core.Direction.Axis.Y, pz - p.getZ(), px - p.getX());
+            double rise = p.getY() + top - mob.getY();
+            if (rise > 0.05) return rise <= mob.maxUpStep();
+        }
+        return false;
+    }
+
+    /** A que distancia del borde se para una cria a mirar antes de bajar. */
+    private static final double EDGE = 0.4;
+    /** Lo que puede pasarse de su destino al caer sin que tenga que volver. */
+    private static final double HOP_PAST = 1.8;
+    /** Impulso de su saltito (bloques por tic): hacia arriba, hacia delante y hacia delante con poco sitio. */
+    private static final double HOP_UP = 0.22, HOP = 0.14, HOP_SHORT = 0.1;
+
+    /** Si a esa distancia en esa direccion el suelo sigue a menos de medio bloque de los pies. */
+    private static boolean floorNear(Mob mob, Vec3 dir, double at) {
+        double x = mob.getX() + dir.x * at, z = mob.getZ() + dir.z * at;
+        return !mob.level().noBlockCollision(mob, new net.minecraft.world.phys.AABB(x - 0.02, mob.getY() - 0.6, z - 0.02, x + 0.02, mob.getY() - 0.01, z + 0.02));
+    }
+
+    /**
+     * Baja de un bloque de un saltito, lo bastante largo para que la grupa caiga ya por delante del borde. Con una
+     * pared o un hueco donde iba a caer, salta mas corto.
+     */
+    public static void hopDown(Mob mob, Vec3 dir) {
+        State st = state(mob);
+        double drop = 0;
+        while (drop < 3 && mob.level().noBlockCollision(mob, mob.getBoundingBox().move(dir.x * 0.8, -drop - 0.5, dir.z * 0.8))) drop += 0.5;
+        var landing = mob.getBoundingBox().move(dir.x * 1.35, -drop, dir.z * 1.35);
+        boolean room = mob.level().noBlockCollision(mob, landing.deflate(0.05)) && !mob.level().noBlockCollision(mob, landing.move(0, -0.6, 0));
+        // En un escalon de un bloque caeria con el centro fuera, y de ahi se escurriria al siguiente sin saltar
+        double x = mob.getX() + dir.x * 1.5, z = mob.getZ() + dir.z * 1.5, y = mob.getY() - drop;
+        room &= !mob.level().noBlockCollision(mob, new net.minecraft.world.phys.AABB(x - 0.02, y - 0.6, z - 0.02, x + 0.02, y - 0.01, z + 0.02));
+        st.hop = dir;
+        st.hopSpeed = Math.max(room ? HOP : HOP_SHORT, Math.min(0.25, horizontalSpeed(mob)));
+        st.lastJump = st.lastDrop = mob.level().getGameTime();
+        mob.setDeltaMovement(dir.x * st.hopSpeed, HOP_UP, dir.z * st.hopSpeed);
+        mob.needsSync = true;
+    }
+
+    /** Al caer de un saltito, los puntos de la ruta que ha pasado por el aire ya no cuentan. */
+    private static void passed(Mob mob, State st) {
+        if (st.route == null || st.hop == null) return;
+        while (st.index < st.route.size() - 1) {
+            PathPoint p = st.route.get(st.index);
+            boolean behind = (p.x() - mob.getX()) * st.hop.x + (p.z() - mob.getZ()) * st.hop.z < 0.2;
+            if (!behind || p.horizontalDistance(mob.getX(), mob.getZ()) > 2.5 || p.y() < mob.getY() - 0.5) return;
+            st.index++;
+        }
+    }
+
+    private static void push(Mob mob, Vec3 dir, double speed) {
+        mob.setDeltaMovement(dir.x * speed, mob.getDeltaMovement().y, dir.z * speed);
+        mob.needsSync = true;
     }
 
     private static void applyInput(Mob mob, State st, Vec3 dir, boolean strafing, float dirFactor) {

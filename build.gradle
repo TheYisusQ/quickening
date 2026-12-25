@@ -33,4 +33,8 @@ tasks.register('publicar') {
     group = 'quickening'
     description = 'Sube los .jar de esta version a CurseForge'
     dependsOn ':quickening-api:publishMods', ':quickening-wildlife:publishMods'
+    // Nightfall se sube en cuanto su proyecto de CurseForge tenga id (curseforge_id_nightfall)
+    if (providers.gradleProperty('curseforge_id_nightfall').getOrElse('').trim()) {
+        dependsOn ':quickening-nightfall:publishMods'
+    }
 }

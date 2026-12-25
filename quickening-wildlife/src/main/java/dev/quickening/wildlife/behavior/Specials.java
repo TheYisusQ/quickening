@@ -118,6 +118,15 @@ public final class Specials {
     public static final class Ram implements ActionBehavior {
         private static final long PREPARE_TICKS = 20, CHARGE_TICKS = 40;
 
+        /** El bloque al que va de frente (o el de encima) rompe cuernos ({@code minecraft:snaps_goat_horn}). */
+        private static boolean hornBreakingBlockAhead(Goat goat) {
+            Vec3 dir = goat.getDeltaMovement().multiply(1, 0, 1);
+            if (dir.lengthSqr() < 1.0E-6) dir = Vec3.directionFromRotation(0, goat.getYRot());
+            net.minecraft.core.BlockPos ahead = net.minecraft.core.BlockPos.containing(goat.position().add(dir.normalize()));
+            var tag = net.minecraft.tags.BlockTags.SNAPS_GOAT_HORN;
+            return goat.level().getBlockState(ahead).is(tag) || goat.level().getBlockState(ahead.above()).is(tag);
+        }
+
         @Override
         public Status tick(Mob mob, EcoBrain brain, long now, float seconds) {
             LivingEntity target = foe(mob, brain, now);
@@ -152,10 +161,20 @@ public final class Specials {
                 return Status.SUCCESS;
             }
             Movement.follow(mob, target, 2.5);
+            if (mob instanceof Goat goat && mob.horizontalCollision && mob.level() instanceof ServerLevel server
+                    && hornBreakingBlockAhead(goat)) {
+                // Como en Minecraft: contra piedra, troncos, minerales... se le puede romper un cuerno.
+                mob.playSound(SoundEvents.GOAT_RAM_IMPACT, 1f, 1f);
+                if (goat.dropHorn()) mob.playSound(SoundEvents.GOAT_HORN_BREAK, 1f, 1f);
+                mob.level().broadcastEntityEvent(mob, (byte) 59);
+                brain.needs().add(Needs.FATIGUE, 0.1f);
+                return Status.SUCCESS;
+            }
             if (d2 < 2.0 * 2.0 && mob.level() instanceof ServerLevel server) {
                 Vec3 dir = target.position().subtract(mob.position()).normalize();
                 var source = mob.damageSources().mobAttack(mob);
                 float damage = mob instanceof Goat goat && goat.isScreamingGoat() ? 3f : 2f;
+                damage *= dev.quickening.api.world.Individuals.factor(mob, dev.quickening.api.genetics.Gene.STRENGTH);
                 target.hurtServer(server, source, damage);
                 target.knockback(2.5, -dir.x, -dir.z, source, damage);
                 mob.playSound(SoundEvents.GOAT_RAM_IMPACT, 1f, 1f);
@@ -277,7 +296,13 @@ public final class Specials {
                 fish.setPuffState(2);
                 mob.playSound(SoundEvents.PUFFER_FISH_BLOW_UP, 1f, 1f);
             }
-            if (brain.actionTimer() == 0L) brain.setActionTimer(now + 60);
+            if (brain.actionTimer() == 0L) {
+                brain.setActionTimer(now + 60);
+                // Minecraft lo deshincha solo (3 s hinchado, 2 s a medias) con un contador que solo ponia a
+                // cero su objetivo: sin esto, a partir de la segunda vez se deshinchaba al momento.
+                ((dev.quickening.wildlife.mixin.PufferfishAccessor) fish).quickening$setDeflateTimer(0);
+                ((dev.quickening.wildlife.mixin.PufferfishAccessor) fish).quickening$setInflateCounter(0);
+            }
             return now >= brain.actionTimer() ? Status.SUCCESS : Status.RUNNING;
         }
     }
@@ -342,7 +367,7 @@ public final class Specials {
             } else {
                 double near = crouchRange(prey);
                 // Ya agachado no se levanta hasta que la presa se aleja un poco mas (sin parpadeos).
-                double keep = CROUCHED.contains(mob) ? near + 3.0 : near;
+                double keep = mob.isShiftKeyDown() ? near + 3.0 : near;
                 boolean close = d2 < keep * keep;
                 crouch(mob, close);
                 // Agachado se ve peor (la vista del motor lo tiene en cuenta). Si la presa esta alerta
@@ -358,21 +383,10 @@ public final class Specials {
         }
 
         /**
-         * Los que van agachados. Minecraft los vuelve a poner de pie en cada tick (el zorro si no
-         * tiene objetivo; el gato y el ocelote segun su control de movimiento, que Quickening no usa), y
-         * el motor no piensa en todos los ticks: {@link #holdCrouch} lo repite al final de cada tick.
+         * Agacharse: el zorro con su postura propia; el gato y el ocelote con la de agachado. Minecraft
+         * ya no los pone de pie por su cuenta (fox_clear_crouch, feline_speed_pose en WildlifeSwitches).
          */
-        private static final java.util.Set<Mob> CROUCHED =
-                java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
-
-        /** Agacharse: el zorro con su postura propia; el gato y el ocelote con la de agachado. */
         private static void crouch(Mob mob, boolean down) {
-            if (down) CROUCHED.add(mob);
-            else CROUCHED.remove(mob);
-            applyCrouch(mob, down);
-        }
-
-        private static void applyCrouch(Mob mob, boolean down) {
             // Agachado pisa con cuidado: no se le oye (el gato y el ocelote ya lo hacen por su postura).
             if (mob.isShiftKeyDown() != down) mob.setShiftKeyDown(down);
             if (mob instanceof Fox fox) {
@@ -381,14 +395,6 @@ public final class Specials {
                 mob.setPose(Pose.CROUCHING);
             } else if (!down && mob.getPose() == Pose.CROUCHING) {
                 mob.setPose(Pose.STANDING);
-            }
-        }
-
-        /** Al final de cada tick de entidad: los que acechan siguen agachados. */
-        public static void holdCrouch(net.neoforged.neoforge.event.tick.EntityTickEvent.Post event) {
-            if (event.getEntity() instanceof Mob mob && !mob.level().isClientSide() && CROUCHED.contains(mob)) {
-                if (!mob.isAlive()) CROUCHED.remove(mob);
-                else applyCrouch(mob, true);
             }
         }
 

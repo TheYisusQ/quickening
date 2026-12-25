@@ -50,7 +50,8 @@ public final class BasicBehaviors {
     public static @Nullable Animal findMate(Mob mob, double range) {
         if (!(mob instanceof Animal animal) || !animal.isInLove()) return null;
         return mob.level().getEntitiesOfClass(Animal.class, mob.getBoundingBox().inflate(range),
-                        other -> other != animal && animal.canMate(other))
+                        other -> other != animal && animal.canMate(other)
+                                && dev.quickening.api.world.Individuals.canPair(animal, other))
                 .stream().min(Comparator.comparingDouble(mob::distanceToSqr)).orElse(null);
     }
 
@@ -117,6 +118,11 @@ public final class BasicBehaviors {
 
     /** Una cria va detras del adulto mas cercano de su especie. */
     public static final class FollowParent implements ActionBehavior {
+        @Override
+        public Posture.Settle settles(Mob mob, EcoBrain brain) {
+            return Posture.Settle.STANDING;
+        }
+
         @Override
         public Status tick(Mob mob, EcoBrain brain, long gameTime, float seconds) {
             Mob parent = findParent(mob, 12);

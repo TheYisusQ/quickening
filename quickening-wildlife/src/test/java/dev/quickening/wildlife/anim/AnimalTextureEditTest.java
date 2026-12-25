@@ -48,12 +48,6 @@ class AnimalTextureEditTest {
     }
 
     @Test
-    void vaca() throws Exception {
-        comparar("cow/cow_temperate", "vaca/vaca.png", AnimalTextureEdit.Kind.COW);
-        comparar("cow/cow_temperate_baby", "vaca_cria/vaca_cria.png", AnimalTextureEdit.Kind.COW_BABY);
-    }
-
-    @Test
     void oveja() throws Exception {
         comparar("sheep/sheep", "oveja/oveja.png", AnimalTextureEdit.Kind.SHEEP);
         comparar("sheep/sheep_baby", "oveja_cria/oveja_cria.png", AnimalTextureEdit.Kind.SHEEP_BABY);
@@ -98,8 +92,7 @@ class AnimalTextureEditTest {
 
     @Test
     void escalaDoble() throws Exception {
-        for (var kind : new Object[][] {{"cow/cow_temperate", AnimalTextureEdit.Kind.COW},
-                {"sheep/sheep", AnimalTextureEdit.Kind.SHEEP}, {"pig/pig_temperate_baby", AnimalTextureEdit.Kind.PIG_BABY}}) {
+        for (var kind : new Object[][] {{"sheep/sheep", AnimalTextureEdit.Kind.SHEEP}, {"pig/pig_temperate_baby", AnimalTextureEdit.Kind.PIG_BABY}}) {
             BufferedImage vanilla = vanilla((String) kind[0]);
             AnimalTextureEdit.Kind k = (AnimalTextureEdit.Kind) kind[1];
             int w = vanilla.getWidth(), h = vanilla.getHeight();

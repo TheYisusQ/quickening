@@ -38,8 +38,8 @@ public final class QuickeningWildlifeMod {
         Behaviors.register(Graze.NIBBLE_ID, new Graze(false));
         Behaviors.register(Graze.GENTLE_ID, new Graze(true, false));
         Behaviors.register(Roost.ID, new Roost());
+        dev.quickening.wildlife.behavior.WildlifeSwitches.register();
         Specials.registerAll();
-        NeoForge.EVENT_BUS.addListener(Specials.Stalk::holdCrouch);
         Bees.registerAll();
         NeoForge.EVENT_BUS.addListener(Bees::onDamage);
         Calls.registerAll();
@@ -53,7 +53,10 @@ public final class QuickeningWildlifeMod {
         Escape.registerAll();
         dev.quickening.wildlife.behavior.Fright.register(modBus);
         dev.quickening.wildlife.behavior.Support.register();
+        dev.quickening.wildlife.body.Comfort.register();
         dev.quickening.wildlife.behavior.Sprint.register(modBus);
+        dev.quickening.wildlife.behavior.Individuo.register();
+        dev.quickening.wildlife.cattle.Cattle.register(modBus);
         dev.quickening.wildlife.behavior.Posturas.register();
         dev.quickening.wildlife.behavior.Llamas.register();
         Pace.registerAll();

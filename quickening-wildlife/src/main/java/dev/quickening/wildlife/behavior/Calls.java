@@ -10,6 +10,7 @@ import dev.quickening.api.world.Signals;
 import dev.quickening.api.world.behavior.ActionBehavior;
 import dev.quickening.api.world.behavior.Behaviors;
 import dev.quickening.api.world.behavior.Movement;
+import dev.quickening.api.world.behavior.Posture;
 import dev.quickening.wildlife.QuickeningWildlifeMod;
 import dev.quickening.wildlife.WildlifeSounds;
 import net.minecraft.core.BlockPos;
@@ -79,6 +80,14 @@ public final class Calls {
         private static final java.util.Map<Mob, Integer> WARNED = new java.util.WeakHashMap<>();
         private static final long DURATION = 240;
         private static final double ALARM_RANGE = 24;
+
+        /** Se pone comodo antes de vigilar, salvo que ya haya visto algo. */
+        @Override
+        public Posture.Settle settles(Mob mob, EcoBrain brain) {
+            long now = mob.level().getGameTime();
+            return brain.memory().strongest(StimulusKinds.THREAT, now).isPresent() || brain.memory().strongest(StimulusKinds.UNKNOWN, now).isPresent()
+                    ? Posture.Settle.NO : Posture.Settle.STANDING;
+        }
 
         @Override
         public float perceptionFactor() {

@@ -34,6 +34,14 @@ public interface ActionBehavior {
         return 1f;
     }
 
+    /**
+     * Si ahora se queda en un sitio, y como. Un animal que se queda busca una postura comoda antes de
+     * seguir (ver {@link Posture}); mientras, no se llama a {@link #tick}.
+     */
+    default Posture.Settle settles(Mob mob, EcoBrain brain) {
+        return Posture.Settle.NO;
+    }
+
     enum Status {
         RUNNING,
         SUCCESS,

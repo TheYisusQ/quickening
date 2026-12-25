@@ -17,7 +17,9 @@ public enum Gene {
     /** Alcance de vista, oido y olfato. */
     SENSES,
     /** Altura de salto. */
-    JUMP;
+    JUMP,
+    /** Produccion de leche. */
+    MILK;
 
     private static final Gene[] VALUES = values();
 

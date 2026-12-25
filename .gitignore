@@ -45,3 +45,6 @@ entregas/
 ### Material local (no se publica)
 referencias/
 arte/blockbench/
+
+### Registros de las pruebas ###
+logs/

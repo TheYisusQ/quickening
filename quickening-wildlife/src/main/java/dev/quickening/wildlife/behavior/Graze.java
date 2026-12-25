@@ -5,6 +5,7 @@ import dev.quickening.api.core.EcoId;
 import dev.quickening.api.need.Needs;
 import dev.quickening.api.world.behavior.ActionBehavior;
 import dev.quickening.api.world.behavior.Movement;
+import dev.quickening.api.world.behavior.Posture;
 import dev.quickening.wildlife.QuickeningWildlifeMod;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -14,6 +15,7 @@ import net.minecraft.world.entity.animal.sheep.Sheep;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.EventHooks;
 
 /**
@@ -35,6 +37,11 @@ public final class Graze implements ActionBehavior {
     @Override
     public float perceptionFactor() {
         return 0.6f;
+    }
+
+    @Override
+    public Posture.Settle settles(Mob mob, EcoBrain brain) {
+        return Posture.Settle.STANDING;
     }
 
     public static final EcoId ID = EcoId.of(QuickeningWildlifeMod.MOD_ID, "graze");
@@ -141,13 +148,21 @@ public final class Graze implements ActionBehavior {
     /** Busca al azar un sitio con hierba donde ponerse. Devuelve la posicion de los pies. */
     private BlockPos findGrass(Mob mob, int radius) {
         Level level = mob.level();
-        BlockPos origin = mob.blockPosition();
+        BlockPos origin = mob.blockPosition(), best = null;
+        double worst = Double.MAX_VALUE;
         var random = mob.getRandom();
         for (int i = 0; i < SEARCH_TRIES; i++) {
             BlockPos feet = origin.offset(random.nextInt(radius * 2 + 1) - radius,
                     random.nextInt(3) - 1, random.nextInt(radius * 2 + 1) - radius);
-            if (isEdibleHere(level, feet) && level.getBlockState(feet.above()).isAir()) return feet;
+            if (!isEdibleHere(level, feet) || !level.getBlockState(feet.above()).isAir()) continue;
+            // Si puede elegir, donde este comodo
+            double bad = Posture.discomfortAt(mob, Vec3.atBottomCenterOf(feet));
+            if (bad < Posture.UNCOMFORTABLE) return feet;
+            if (bad < worst) {
+                worst = bad;
+                best = feet;
+            }
         }
-        return null;
+        return best;
     }
 }

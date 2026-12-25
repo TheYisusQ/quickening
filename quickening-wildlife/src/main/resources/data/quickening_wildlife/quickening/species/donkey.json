@@ -678,5 +678,30 @@
     },
     "default": 0.3,
     "threats": 6
+  },
+  "vanilla_off": {
+    "horse_graze": "always",
+    "rear_on_hit": "always",
+    "ambient_sound": [
+      "quickening:sleep"
+    ]
+  },
+  "stats": {
+    "speed": {
+      "wild": 0.12,
+      "max": 0.3
+    },
+    "stamina": {
+      "wild": 0.2,
+      "max": 0.6
+    },
+    "health": {
+      "wild": 0.2,
+      "max": 0.6
+    },
+    "jump": {
+      "wild": 0.15,
+      "max": 0.35
+    }
   }
 }

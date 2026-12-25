@@ -196,6 +196,8 @@ public final class Escape {
      */
     public static final class Retreat implements ActionBehavior {
         private static final long REPATH_TICKS = 30;
+        /** Bloques de cada tramo de la carrera. */
+        private static final int RUN_AHEAD = 14;
         /** Bloques que recula de una vez y pausa entre una vez y otra (encarando). */
         private static final int BACK_STEP = 3;
         private static final long PAUSE_TICKS = 50;
@@ -265,12 +267,18 @@ public final class Escape {
             long timer = brain.actionTimer();
             if (Movement.isDone(mob) || timer >= 0 || now >= -timer) {
                 Vec3 dir = new Vec3(mob.getX() - from.x, 0, mob.getZ() - from.z);
-                Vec3 away = dir.lengthSqr() < 1.0E-4 ? null : runToward(mob, dir.normalize(), 14);
+                Vec3 away = dir.lengthSqr() < 1.0E-4 ? null : runToward(mob, dir.normalize(), RUN_AHEAD);
                 if (away == null) away = Movement.awayFrom(mob, 16, from);
                 if (away != null) Movement.moveTo(mob, away.x, away.y, away.z, fleeSpeed(brain));
-                brain.setActionTimer(-(now + REPATH_TICKS));
+                brain.setActionTimer(-(now + repathTicks(mob)));
             }
             return Status.RUNNING;
+        }
+
+        /** Busca el siguiente tramo antes de llegar al final de este: si llega, frena (los rapidos corrian a tirones). */
+        private static long repathTicks(Mob mob) {
+            double speed = Math.max(Sprint.speedOf(mob), Sprint.ownRun(mob));
+            return speed <= 0 ? REPATH_TICKS : (long) Math.clamp(0.6 * RUN_AHEAD / speed * 20, 5, REPATH_TICKS);
         }
 
         /** Sin salida: no puede correr ni recto ni torcido (hasta 70 grados) lejos de la amenaza. */

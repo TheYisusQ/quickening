@@ -294,5 +294,16 @@
   },
   "path_costs": {
     "threats": 8
+  },
+  "stats": {
+    "speed": {
+      "wild": 0.08
+    },
+    "health": {
+      "wild": 0.15
+    },
+    "strength": {
+      "wild": 0.1
+    }
   }
 }

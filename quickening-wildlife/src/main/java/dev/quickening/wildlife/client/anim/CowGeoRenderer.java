@@ -1,25 +1,15 @@
 package dev.quickening.wildlife.client.anim;
 
-import dev.quickening.wildlife.anim.AnimalTextureEdit;
+import dev.quickening.wildlife.cattle.CowShape;
 import net.minecraft.client.renderer.entity.CowRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.CowRenderState;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.animal.cow.Cow;
 
-/** Vaca animada (modelos {@code cow} y {@code cow_baby}). Ver {@link CreatureGeoRenderer}. */
-public final class CowGeoRenderer extends CreatureGeoRenderer<Cow, CowRenderState> {
+/** Vaca, toro y ternero. Ver {@link CattleGeoRenderer}. */
+public final class CowGeoRenderer extends CattleGeoRenderer<Cow, CowRenderState> {
     public CowGeoRenderer(EntityRendererProvider.Context context) {
-        this(context, false);
-    }
-
-    private CowGeoRenderer(EntityRendererProvider.Context context, boolean baby) {
-        super(context, "cow", baby, baby ? null : new CowRenderer(context));
-    }
-
-    @Override
-    protected CreatureGeoRenderer<Cow, CowRenderState> createBaby(EntityRendererProvider.Context context) {
-        return new CowGeoRenderer(context, true);
+        super(context, new CowRenderer(context));
     }
 
     @Override
@@ -33,9 +23,7 @@ public final class CowGeoRenderer extends CreatureGeoRenderer<Cow, CowRenderStat
     }
 
     @Override
-    protected Identifier texture(CowRenderState state) {
-        if (state.variant == null) return null;
-        Identifier source = isBaby ? state.variant.babyTexture().texturePath() : state.variant.modelAndTexture().asset().texturePath();
-        return CreatureTextures.INSTANCE.get(source, isBaby ? AnimalTextureEdit.Kind.COW_BABY : AnimalTextureEdit.Kind.COW);
+    protected CowShape.Kind kind(Cow cow) {
+        return CowShape.Kind.COW;
     }
 }

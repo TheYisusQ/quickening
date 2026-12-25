@@ -9,6 +9,7 @@ import dev.quickening.wildlife.client.anim.GoatGeoRenderer;
 import dev.quickening.wildlife.client.anim.HorseGeoRenderer;
 import dev.quickening.wildlife.client.anim.LlamaGeoRenderer;
 import dev.quickening.wildlife.client.anim.MooshroomGeoRenderer;
+import dev.quickening.wildlife.client.anim.CowTails;
 import dev.quickening.wildlife.client.anim.CreatureAnimatable;
 import dev.quickening.wildlife.client.anim.CreatureTextures;
 import dev.quickening.wildlife.client.anim.PigGeoRenderer;
@@ -21,12 +22,14 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.common.NeoForge;
 
 /** Parte de cliente de Wildlife: animaciones (GeckoLib + capa procedural). */
 @Mod(value = QuickeningWildlifeMod.MOD_ID, dist = Dist.CLIENT)
 public final class WildlifeClient {
     /** Modelos animados; cada uno con su perfil en quickening/animation/<modelo>.json. */
-    private static final String[] MODELS = {"cow", "cow_baby", "sheep", "sheep_baby", "pig", "pig_baby", "goat", "goat_baby",
+    private static final String[] MODELS = {"cow", "sheep", "sheep_baby", "pig", "pig_baby", "goat", "goat_baby",
             "horse", "horse_baby", "donkey", "donkey_baby", "mule", "mule_baby", "llama", "llama_baby", "camel", "camel_baby"};
 
     public WildlifeClient(IEventBus modBus, net.neoforged.fml.ModContainer container) {
@@ -35,6 +38,7 @@ public final class WildlifeClient {
         modBus.addListener(WildlifeClient::renderers);
         modBus.addListener(WildlifeClient::reloadListeners);
         dev.quickening.wildlife.client.anim.Vocal.init();
+        NeoForge.EVENT_BUS.addListener((RenderFrameEvent.Post event) -> CowTails.flush());
     }
 
     private static void renderers(EntityRenderersEvent.RegisterRenderers event) {

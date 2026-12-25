@@ -667,7 +667,8 @@
     "strafe_speed": 0,
     "backward_speed": 0.3,
     "backward_max_distance": 3,
-    "separation": 0.5
+    "separation": 0.5,
+    "young_climb": 1
   },
   "vision": {
     "night_vision": 0.3
@@ -678,5 +679,52 @@
     },
     "default": 0.3,
     "threats": 6
+  },
+  "vanilla_off": {
+    "ambient_sound": [
+      "quickening:sleep"
+    ]
+  },
+  "stats": {
+    "speed": {
+      "wild": 0.1,
+      "max": 0.2
+    },
+    "stamina": {
+      "wild": 0.2,
+      "max": 0.4
+    },
+    "health": {
+      "wild": 0.2,
+      "max": 0.6
+    },
+    "milk": {
+      "wild": 0.5,
+      "max": 1.0
+    },
+    "size": {
+      "wild": 0.1,
+      "max": 0.1,
+      "low": 0.2
+    }
+  },
+  "sexes": {
+    "male_share": 0.3,
+    "male": {
+      "genes": {
+        "size": 0.4,
+        "health": 0.5,
+        "strength": 0.5
+      },
+      "personality": {
+        "boldness": 0.15,
+        "aggression": 0.15
+      }
+    },
+    "female": {
+      "genes": {
+        "size": -0.35
+      }
+    }
   }
 }

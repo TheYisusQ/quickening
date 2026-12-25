@@ -1,21 +1,58 @@
 # Cambios de Quickening (antes Ecotone)
 
-## 0.41.0 (en desarrollo)
+## 0.41.0 (25 de diciembre de 2026)
 
-Versión aún sin publicar: las pruebas salen como 0.41.0-alpha.1, alpha.2... Hacen falta los tres .jar de la misma prueba y GeckoLib 5.5.7 o superior.
+Hacen falta los tres .jar de esta versión y GeckoLib 5.5.7 o superior. Para Minecraft 26.3 con NeoForge 26.3.0.118 o superior.
 
 **Quickening: Wildlife**
 - Un golpe hace huir al momento al caballo, burro, mula, llama y camello que estaba comiendo: ya no se quedan clavados terminando el bocado ni se encabritan un segundo antes de salir corriendo. La forma de comer de Minecraft, que los dejaba quietos hasta 2,5 s, ya no se usa en los que controla Quickening (pastan con la de Wildlife).
 - Tumbado, un susto lo levanta de un salto (unas tres veces más rápido que al levantarse tranquilo y sin tropiezos de las crías) en vez de esperar al levantarse lento.
 - Tampoco se quedan clavados por un golpe el camello sentado (se pone de pie al momento en vez de tardar 2,5 s sin poder andar, y arranca algo más rápido), el panda sentado, comiendo, panza arriba o rodando, ni el zorro dormido.
 - Llamas que escupen como las de verdad. A una persona casi nunca a la primera: el primer golpe la asusta y se aparta con las orejas pegadas atrás; si la vuelven a molestar (otro golpe, o pegados a ella) avisa: se para encarada, sube la nariz, resopla. Si aun así insisten, escupe una vez y después pone "mal sabor de boca" un rato (labio colgando, orejas medio atrás). Las crías no escupen a nadie. Con un lobo o un zorro hace de guardiana: grito de alarma, va hacia él, le escupe y le da coces si se acerca; solo una por rebaño, las demás se apartan. Y de vez en cuando, pastando pegadas, la más dominante echa a otra con un aviso o un escupitajo que no le hace daño ni asusta al rebaño. Nueva opción `llamas.spit_at_people` (desactivada, solo avisan).
+- Los animales ya no hacen por su cuenta lo que Minecraft les mandaba fuera de su IA; ahora lo decide su comportamiento de Wildlife:
+  - el ajolote golpeado ya no se queda haciéndose el muerto para siempre, y cuando se hace el muerto por su cuenta se le ve tumbado y se levanta al acabar;
+  - el zorro dormido ya no se despierta solo con una tormenta (sí si le asustan), no se come al rato lo que lleva en la boca y ya no recoge objetos del suelo;
+  - el panda preocupado ya no se sienta solo con tormenta (antes, en pantalla, se le veía sentado mientras andaba), no se pone a comer al azar lo que tiene y ya no recoge objetos; el delfín tampoco;
+  - el armadillo ya no se enrolla solo con cada golpe;
+  - el gato y el ocelote ya no se ponen de pie mientras acechan;
+  - caballos, burros, mulas y camellos no se paran a comer al azar, y caballos, burros y mulas no se encabritan con un golpe;
+  - mientras duermen, se esconden, se hacen el muerto o acechan, no hacen sus ruidos.
+- El pez globo se vuelve a hinchar de verdad cada vez: a partir de la segunda se deshinchaba al momento.
+- La cabra que embiste contra piedra, troncos, minerales o hielo compacto puede perder un cuerno, como en Minecraft (con Quickening ya no los soltaba).
+- Cada animal es distinto. Unos corren más, aguantan más carrera, tienen más vida o pegan más fuerte que otros de su especie, y sus crías se les parecen. Un caballo salvaje arranca entre 11 y 15 bloques/s (antes todos a 13). Cruzando siempre a los mejores, las crías pueden pasar de lo natural hasta un límite, y cada mejora cuesta más que la anterior. Se puede apagar o ajustar en la configuración de Quickening API (`individuals`).
+- Los caballos, burros, mulas y llamas que ya había en un mundo conservan sus diferencias: el más rápido sigue siendo el más rápido. La variación propia de Minecraft ya no se suma a la de Quickening.
+- Razas de vaca: angus, hereford, holstein, jersey y charolais. Cada zona del mundo tiene la suya, según el bioma, y cada una da más o menos leche, tiene más o menos vida o es más grande o más pequeña. Las crías son mitad de cada padre. Las vacas que ya había en un mundo reciben raza y sexo y conservan sus genes.
+- Toros y vacas. Los toros son más grandes, tienen más vida y son más valientes. Para criar hacen falta un toro y una vaca.
+- Vacas nuevas, hechas desde cero: cuerpo, cabeza y hocico con las proporciones de una vaca de verdad, cuello propio, ojos a los lados y mandíbula que se mueve. Cada una tiene sus propias manchas y sus propios cuernos, que no cambian nunca. El color (negro, marrón, rojo, café claro, crema, gris o rojo claro), el dibujo (manchas, cara blanca o liso) y si tiene cuernos salen de sus genes, así que las crías se parecen a sus padres.
+- Los toros se distinguen a simple vista: más pecho, más cuello, morrillo y sin ubre; cuánto, según su raza.
+- Los terneros crecen poco a poco, con las mismas manchas que tendrán de mayores, en vez de cambiar de golpe al hacerse adultos.
+- Las champiñacas llevan las setas en relieve, distintas en cada una. Sus crías también, más pequeñas.
+- Animaciones nuevas para todas ellas: andar, trotar, galopar, pastar, beber, rumiar, tumbarse, dormirse con la cabeza en el costado, despertar y levantarse.
+- Cola de vaca de cinco tramos: el animal mueve la base y el resto cae por su peso, choca con las patas, la grupa y el suelo, y al espantar moscas da un latigazo sobre el lomo.
+- La vaca y la champiñaca dan un respingo con los golpes y se sacuden al salir del agua, y ya no levantan la cabeza de golpe al dejar de pastar o de beber.
+- Los cascos de la vaca y la champiñaca siguen el suelo que tienen debajo aunque el cuerpo se incline, y en llano ya no lo atraviesan ni al trotar ni al frenar. En losas, escaleras y bloques se hunden mucho menos y por menos tiempo, y las rodillas tiemblan bastante menos.
+- Dibujar muchas vacas juntas cuesta menos: comparten textura, se ahorran las caras que nadie ve y la física de la cola se calcula en otro hilo. Las animaciones de todos los animales cuestan algo menos.
+- La caja de choque de la vaca y la champiñaca está en sus patas delanteras y la grupa las sigue como un remolque: el cuerpo ya no atraviesa las paredes al girar o doblar una esquina. La grupa tiene su propia caja: se la puede golpear, ordeñar o dar de comer, y no deja construir dentro. Los jugadores no pueden atravesar a estos animales.
+- En cuestas, losas, escaleras y bloques, la vaca y la champiñaca inclinan el torso y apoyan las patas rectas. Quietas, ya no se balancean.
+- A los terneros les cuesta subir. Ante un bloque se paran, se agachan y miden el salto; a veces se quedan cortos y lo vuelven a intentar, y una vez arriba patean con las patas traseras hasta subir la grupa. En medio bloque solo van más despacio, y antes de bajar un bloque dudan. Todo mejora poco a poco hasta que son adultos, y con un susto lo hacen más deprisa.
+- La vaca y la champiñaca buscan una postura cómoda. Si se quedan con una pata colgando, a horcajadas de un escalón, en una cuesta fuerte o con el cuello torcido por una pared, se giran o dan unos pasos hasta un sitio mejor. Antes de tumbarse eligen dónde, y al pasear o pastar prefieren los sitios cómodos.
+- Un ternero ya no se queda parado a medias de un bloque, con las patas traseras encogidas y la grupa dentro de la piedra: acaba de subirlo o de bajarlo. Para bajar se asoma, tantea el borde con una mano, da un saltito y cae sobre las patas de delante, con animación propia; huyendo salta sin pensárselo. Al subir, las patas ya no asoman por encima del lomo ni se meten en la piedra. Con un bloque justo detrás, aparta el cuerpo y apoya las cuatro patas.
+- La oveja, el cerdo, la cabra, el caballo, el burro, la mula, la llama y el camello también dan el respingo con los golpes y se sacuden al salir del agua: antes la animación se cortaba antes de empezar.
+- Las vacas ya no dan leche sin parar: tras ordeñar a una hay que esperar medio día de juego, más o menos según su raza y sus genes. Los toros no dan. Nueva opción `cows.infinite_milk` para volver a la leche de Minecraft.
+- La carne de una vaca depende de su tamaño: una mediana da una vez y media la de Minecraft, y las grandes más. El cuero no cambia.
+- Moverse da hambre: cuanto más rápido va un animal, más energía gasta. Antes un caballo quieto y uno al galope gastaban lo mismo.
 
 **Quickening API**
+- Nuevo valor `young_climb` en `locomotion`: lo que le cuesta a una cría subir y bajar escalones y bloques.
+- `Posture`: cada mod puede decir qué posturas son cómodas para una especie, y el animal las busca cuando se queda en un sitio (`ActionBehavior.settles`).
 - Las crías heredan la personalidad de sus padres (valentía, sociabilidad, curiosidad...), con algo de variación. Antes les tocaba una al azar.
 - Un animal que se transforma en otro conserva su personalidad.
 - Genes por individuo: una especie puede declarar en su JSON qué características varían entre sus animales y cuánto (bloque `stats`, en `docs/json-stats.md`). Cada animal nace con las suyas, se guardan con él y sus crías las heredan. El motor las guarda y las hereda; aplicarlas es cosa de cada mod (`Individuals.factor`). Las especies sin `stats` no cambian.
-- Configuración nueva, `individuals`: activar las diferencias, su intensidad y si criando se puede pasar de lo natural.
-- `/quickening inspect` enseña los genes.
+- Razas: cualquier datapack puede añadir razas a una especie (`docs/json-razas.md`), con su bioma, sus características y sus genes de aspecto. Cada animal guarda sus razas en porcentaje.
+- Machos y hembras: una especie puede declarar en su JSON en qué se diferencian (bloque `sexes`). Las que no lo hacen siguen como estaban.
+- Los genes admiten leche (`milk`) y una variación distinta hacia abajo (`low`).
+- Configuración nueva, `individuals`: activar las diferencias, su intensidad, si criando se puede pasar de lo natural, las razas, los sexos y si hacen falta macho y hembra para criar.
+- `/quickening inspect` enseña los genes, las razas y el sexo.
 - Apagar lo que Minecraft hace por su cuenta fuera de su IA: una especie puede decir en su JSON (`vanilla_off`, en `docs/json-vanilla-off.md`) que no se ponga a comer al azar, no se encabrite con los golpes, no coja objetos o no haga ruidos, siempre o solo durante ciertas acciones. Otros mods pueden añadir los de sus criaturas (`VanillaSwitches`). Lo que no se declara sigue como en Minecraft.
 - Las memorias que Minecraft pone a una criatura por un golpe vuelven a caducar. Antes se quedaban para siempre en las que controla Quickening.
 - Los potros ya no calculan a cada momento una ruta hacia su madre que nadie usaba.

@@ -14,7 +14,7 @@ import net.minecraft.resources.Identifier;
  * cerdo frio, {@code pig_cold}): el renderizador la deja en el estado de render ({@link #MODEL}),
  * igual que la textura compuesta de la variante ({@link CreatureTextures}).
  */
-public final class CreatureGeoModel extends GeoModel<CreatureAnimatable> {
+public class CreatureGeoModel extends GeoModel<CreatureAnimatable> {
     public static final DataTicket<Identifier> TEXTURE = DataTicket.create("quickening_wildlife_texture", Identifier.class);
     public static final DataTicket<Identifier> MODEL = DataTicket.create("quickening_wildlife_model", Identifier.class);
     private final Identifier model;

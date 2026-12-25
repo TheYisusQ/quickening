@@ -8,8 +8,13 @@ import dev.quickening.api.core.EcoId;
 import dev.quickening.api.decision.ActionDefinition;
 import dev.quickening.api.decision.Consideration;
 import dev.quickening.api.decision.ResponseCurve;
+import dev.quickening.api.genetics.Alleles;
+import dev.quickening.api.genetics.Ancestry;
 import dev.quickening.api.genetics.Gene;
 import dev.quickening.api.genetics.GeneRange;
+import dev.quickening.api.genetics.Lineage;
+import dev.quickening.api.genetics.Sex;
+import dev.quickening.api.genetics.Sexes;
 import dev.quickening.api.genetics.StatRanges;
 import dev.quickening.api.path.Locomotion;
 import dev.quickening.api.path.PathCosts;
@@ -100,9 +105,10 @@ public final class EcoCodecs {
             Codec.FLOAT.optionalFieldOf("strafe_speed", -1f).forGetter(Locomotion::strafeSpeed),
             Codec.FLOAT.optionalFieldOf("backward_speed", -1f).forGetter(Locomotion::backwardSpeed),
             Codec.FLOAT.optionalFieldOf("backward_max_distance", -1f).forGetter(Locomotion::backwardMaxDistance),
-            Codec.FLOAT.optionalFieldOf("separation", -1f).forGetter(Locomotion::separation)
-    ).apply(i, (turn, sprint, accel, pivot, strafe, back, backMax, sep) ->
-            new Locomotion(turn, sprint, accel, pivot.map(b -> b ? 1 : 0).orElse(-1), strafe, back, backMax, sep)));
+            Codec.FLOAT.optionalFieldOf("separation", -1f).forGetter(Locomotion::separation),
+            Codec.FLOAT.optionalFieldOf("young_climb", -1f).forGetter(Locomotion::youngClimb)
+    ).apply(i, (turn, sprint, accel, pivot, strafe, back, backMax, sep, climb) ->
+            new Locomotion(turn, sprint, accel, pivot.map(b -> b ? 1 : 0).orElse(-1), strafe, back, backMax, sep, climb)));
 
     /** Bloque "vision": vision nocturna y silueta propia. */
     public static final Codec<dev.quickening.api.species.Vision> VISION = RecordCodecBuilder.create(i -> i.group(
@@ -118,16 +124,46 @@ public final class EcoCodecs {
             Codec.FLOAT.optionalFieldOf("threats", 0f).forGetter(PathCosts::threats)
     ).apply(i, PathCosts::new));
 
+    /** Un numero por gen: {@code {"size": 0.4}}. */
+    public static final Codec<java.util.Map<Gene, Float>> GENE_VALUES = Codec.unboundedMap(lowerEnum(Gene.class), Codec.FLOAT);
+    /** Un numero por rasgo de personalidad: {@code {"boldness": 0.15}}. */
+    public static final Codec<java.util.Map<dev.quickening.api.personality.Trait, Float>> TRAIT_VALUES =
+            Codec.unboundedMap(lowerEnum(dev.quickening.api.personality.Trait.class), Codec.FLOAT);
+
+    private static final Codec<Sexes.Shift> SEX_SHIFT = RecordCodecBuilder.<Sexes.Shift>create(i -> i.group(
+            GENE_VALUES.optionalFieldOf("genes", java.util.Map.of()).forGetter(Sexes.Shift::genes),
+            TRAIT_VALUES.optionalFieldOf("personality", java.util.Map.of()).forGetter(Sexes.Shift::personality)
+    ).apply(i, Sexes.Shift::new));
+
+    /** Bloque "sexes": parte de machos y lo propio de cada sexo. */
+    public static final Codec<Sexes> SEXES = RecordCodecBuilder.create(i -> i.group(
+            Codec.floatRange(0f, 1f).optionalFieldOf("male_share", 0.5f).forGetter(Sexes::maleShare),
+            SEX_SHIFT.optionalFieldOf("male", Sexes.Shift.NONE).forGetter(Sexes::male),
+            SEX_SHIFT.optionalFieldOf("female", Sexes.Shift.NONE).forGetter(Sexes::female)
+    ).apply(i, Sexes::new));
+
+    private static final Codec<Ancestry> ANCESTRY = Codec.unboundedMap(ID, Codec.FLOAT).xmap(Ancestry::of, Ancestry::parts);
+    private static final Codec<Alleles> ALLELES = Codec.unboundedMap(Codec.STRING, Codec.STRING.listOf(2, 2)).xmap(Alleles::of, Alleles::copies);
+
+    /** Como se guarda y se envia el linaje de un individuo. */
+    public static final com.mojang.serialization.MapCodec<Lineage> LINEAGE = RecordCodecBuilder.mapCodec(i -> i.group(
+            ANCESTRY.optionalFieldOf("ancestry", Ancestry.NONE).forGetter(Lineage::ancestry),
+            ALLELES.optionalFieldOf("alleles", Alleles.NONE).forGetter(Lineage::alleles),
+            Codec.LONG.optionalFieldOf("seed", 0L).forGetter(Lineage::seed),
+            lowerEnum(Sex.class).optionalFieldOf("sex").forGetter(l -> java.util.Optional.ofNullable(l.sex()))
+    ).apply(i, (ancestry, alleles, seed, sex) -> new Lineage(ancestry, alleles, seed, sex.orElse(null))));
+
     private static final Codec<GeneRange> GENE_RANGE = RecordCodecBuilder.<float[]>create(i -> i.group(
             Codec.FLOAT.fieldOf("wild").forGetter(r -> r[0]),
-            Codec.FLOAT.optionalFieldOf("max", -1f).forGetter(r -> r[1])
-    ).apply(i, (wild, max) -> new float[]{wild, max})).comapFlatMap(r -> {
+            Codec.FLOAT.optionalFieldOf("max", -1f).forGetter(r -> r[1]),
+            Codec.FLOAT.optionalFieldOf("low", -1f).forGetter(r -> r[2])
+    ).apply(i, (wild, max, low) -> new float[]{wild, max, low})).comapFlatMap(r -> {
         try {
-            return DataResult.success(new GeneRange(r[0], r[1] < 0f ? r[0] : r[1]));
+            return DataResult.success(new GeneRange(r[0], r[1] < 0f ? r[0] : r[1], r[2] < 0f ? r[0] : r[2]));
         } catch (IllegalArgumentException e) {
             return DataResult.error(e::getMessage);
         }
-    }, r -> new float[]{r.wild(), r.max()});
+    }, r -> new float[]{r.wild(), r.max(), r.low()});
 
     /** Bloque "stats": que varia entre individuos. Sin {@code max}, criando no se pasa de lo natural. */
     public static final Codec<StatRanges> STATS =

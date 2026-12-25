@@ -4,7 +4,9 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.geckolib.animation.RawAnimation;
 import dev.quickening.wildlife.QuickeningWildlifeMod;
+import dev.quickening.wildlife.anim.AnimSync;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 
@@ -13,6 +15,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Parametros de animacion de una especie, de {@code assets/<ns>/quickening/animation/<especie>.json}:
@@ -24,6 +27,9 @@ public final class AnimProfile {
 
     // Huesos
     public String head = "head", body = "body", tail;
+    /** Hueso del cuello, padre de la cabeza (null: el modelo no tiene), y la parte del giro de mirar que hace el. */
+    public String neck;
+    public float neckShare = 0.5f;
     public String[] eyelids = {"right_eyelid", "left_eyelid"};
     public String[] pupils = {"right_pupil", "left_pupil"};
     public String[] ears = {"right_ear", "left_ear"};
@@ -142,6 +148,8 @@ public final class AnimProfile {
     public float modelScale = 1f;
     /** Pupilas en los lados de la cabeza (caballos): se mueven en Z, adelante y atras, en vez de en X. */
     public boolean pupilSide;
+    /** Con pupilas a los lados, lo que pueden ir hacia delante (negativo) y hacia atras desde su sitio (pixeles). */
+    public float pupilMin = Float.NEGATIVE_INFINITY, pupilMax = Float.POSITIVE_INFINITY;
     // Respiracion
     public float breathRest = 0.28f, breathRun = 0.9f, breathAmount = 0.015f;
     // Golpe
@@ -177,27 +185,112 @@ public final class AnimProfile {
     public float clumsyLieRate = 1.6f, clumsyGetUpFail = 0.7f;
     /** Patas temblando al quedarse de pie (s y grados) y equilibrio: lo que se pasa al ladearse (fraccion). */
     public float clumsyShakyTime = 1.6f, clumsyShaky = 3, clumsyBalance = 0.5f;
+    /** Subir escalones siendo cria: lo que se agacha al coger impulso (px), lo que baja la cabeza y patean las patas de atras (grados). */
+    public float climbCrouch, climbHead, climbKick;
+    /** Lo que bota el cuerpo al dejarse caer para tumbarse (fraccion). */
+    public float clumsyThud = 1;
+    /** Lo que duran los clips de tumbarse y levantarse (s). */
+    public float lieDownTime = 2f, getUpTime = 1.6f;
+    /** Lo que duran los clips de dormirse y despertar, entre tumbado y dormido (s; 0: no tiene, cambia sin mas). */
+    public float fallAsleepTime = 0, wakeTime = 0;
     public final Map<String, String> clips = new HashMap<>();
+    /** Animaciones ya montadas de cada papel ({@link CreatureAnimatable}). */
+    final Map<String, RawAnimation> raw = new ConcurrentHashMap<>();
+    /**
+     * Un perfil por edad (y por sexo) para los modelos que crecen poco a poco con la misma geometria
+     * (bloque {@code ages}): distancias y zancadas al tamano de sus patas y los clips de su edad. Vacio
+     * si la cria es un modelo aparte.
+     */
+    private AnimProfile[] ages = new AnimProfile[0];
+    /** Si es uno de los de {@link #ages}. */
+    private boolean aged;
 
     public String clip(String role) {
         return clips.getOrDefault(role, role);
+    }
+
+    /** Nombre del disparo de una animacion suelta: cada edad tiene los suyos. */
+    public String trigger(String role) {
+        return aged ? clip(role) : role;
+    }
+
+    /** Si cada edad tiene sus propias animaciones. */
+    boolean aged() {
+        return aged;
+    }
+
+    /** El perfil de esta edad (de 0 a {@link AnimSync#GROWN}), o este mismo si no cambia con ella. */
+    public AnimProfile at(int growth, boolean male) {
+        if (ages.length == 0) return this;
+        return ages[Math.clamp(growth, 0, AnimSync.GROWN) * 2 + (male ? 1 : 0)];
+    }
+
+    /** Todos los de {@link #at}, o solo este. */
+    List<AnimProfile> variants() {
+        return ages.length == 0 ? List.of(this) : List.of(ages);
     }
 
     /** Lee el perfil; si no existe o esta mal, devuelve los valores de la vaca. */
     public static AnimProfile load(ResourceManager manager, Identifier id) {
         AnimProfile p = new AnimProfile();
         try (Reader reader = manager.openAsReader(id)) {
-            p.read(JsonParser.parseReader(reader).getAsJsonObject());
+            JsonObject json = JsonParser.parseReader(reader).getAsJsonObject();
+            p.read(json);
+            JsonObject ages = obj(json, "ages");
+            if (ages != null) p.readAges(json, ages);
         } catch (Exception e) {
             QuickeningWildlifeMod.LOGGER.error("No se pudo leer el perfil de animacion {}", id, e);
         }
         return p;
     }
 
+    /**
+     * Los clips llevan la edad en el nombre: {@code <clip>_g01}, {@code _g03}... hasta {@code _g15}, y
+     * cada edad par usa los de la siguiente. {@code male_clips}: los que el macho, desde la edad
+     * {@code male_from}, tiene propios ({@code <clip>_m13}, {@code _m15}).
+     */
+    private void readAges(JsonObject json, JsonObject o) {
+        float newborn = f(o, "leg", 1), power = f(o, "leg_power", 1);
+        int maleFrom = (int) f(o, "male_from", 99);
+        List<String> male = List.of(strs(o, "male_clips", new String[0]));
+        AnimProfile[] list = new AnimProfile[(AnimSync.GROWN + 1) * 2];
+        for (int i = 0; i < list.length; i++) {
+            int growth = i / 2, level = growth | 1;
+            AnimProfile p = new AnimProfile();
+            p.read(json);
+            p.aged = true;
+            p.scaleLegs(newborn + (1 - newborn) * (float) Math.pow(growth / (double) AnimSync.GROWN, power));
+            if (growth == AnimSync.GROWN) p.clumsy = p.clumsyGrown = 0;
+            for (JsonElement clip : o.getAsJsonArray("clips")) {
+                String name = clip.getAsString();
+                boolean own = i % 2 == 1 && growth >= maleFrom && male.contains(name);
+                p.clips.put(name, name + (own ? "_m" : "_g") + (level < 10 ? "0" : "") + level);
+            }
+            list[i] = p;
+        }
+        ages = list;
+    }
+
+    /** Pasa a patas {@code k} veces mas cortas todo lo que va con ellas. */
+    private void scaleLegs(float k) {
+        stepLiftFront *= k;
+        stepLiftHind *= k;
+        stepMaxShift *= k;
+        legLength *= k;
+        legUp *= k;
+        legDown *= k;
+        terrainPivotY *= k;
+        flinchDrop *= k;
+        List<Gait> list = new ArrayList<>();
+        for (Gait g : gaits) list.add(new Gait(g.clip(), g.from(), g.to(), g.stride() * k, g.length()));
+        gaits = list;
+    }
+
     private void read(JsonObject o) {
         JsonObject b = obj(o, "bones");
         if (b != null) {
             head = str(b, "head", head);
+            neck = str(b, "neck", neck);
             body = str(b, "body", body);
             tail = str(b, "tail", tail);
             eyelids = strs(b, "eyelids", eyelids);
@@ -376,7 +469,19 @@ public final class AnimProfile {
         }
         modelScale = f(o, "scale", modelScale);
         rearAngle = f(o, "rear_angle", rearAngle);
-        if (l != null) pupilSide = "z".equals(str(l, "pupil_axis", "x"));
+        if (l != null) {
+            pupilSide = "z".equals(str(l, "pupil_axis", "x"));
+            pupilMin = f(l, "pupil_min", pupilMin);
+            pupilMax = f(l, "pupil_max", pupilMax);
+            neckShare = f(l, "neck_share", neckShare);
+        }
+        JsonObject ly = obj(o, "lying");
+        if (ly != null) {
+            lieDownTime = f(ly, "lie_down", lieDownTime);
+            getUpTime = f(ly, "get_up", getUpTime);
+            fallAsleepTime = f(ly, "fall_asleep", fallAsleepTime);
+            wakeTime = f(ly, "wake", wakeTime);
+        }
         JsonObject br = obj(o, "breath");
         if (br != null) {
             breathRest = f(br, "rate_rest", breathRest);
@@ -434,7 +539,11 @@ public final class AnimProfile {
             clumsyGetUpFail = f(cl, "get_up_fail", clumsyGetUpFail);
             clumsyShakyTime = f(cl, "shaky_time", clumsyShakyTime);
             clumsyShaky = f(cl, "shaky", clumsyShaky);
+            climbCrouch = f(cl, "climb_crouch", climbCrouch);
+            climbHead = f(cl, "climb_head", climbHead);
+            climbKick = f(cl, "climb_kick", climbKick);
             clumsyBalance = f(cl, "balance", clumsyBalance);
+            clumsyThud = f(cl, "thud", clumsyThud);
         }
         JsonObject c = obj(o, "clips");
         if (c != null) {

@@ -5,6 +5,7 @@
     "AbstractHorseMixin",
     "BatMixin",
     "BrainMixin",
+    "CanMateMixin",
     "MobMixin"
   ],
   "client": [],

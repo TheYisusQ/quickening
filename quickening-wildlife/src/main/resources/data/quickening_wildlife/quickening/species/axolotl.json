@@ -438,5 +438,22 @@
   "path_costs": {
     "open_sky": 0.5,
     "threats": 4
+  },
+  "vanilla_off": {
+    "quickening_wildlife:axolotl_play_dead": "always",
+    "ambient_sound": [
+      "quickening_wildlife:play_dead"
+    ]
+  },
+  "stats": {
+    "speed": {
+      "wild": 0.08
+    },
+    "health": {
+      "wild": 0.15
+    },
+    "strength": {
+      "wild": 0.1
+    }
   }
 }

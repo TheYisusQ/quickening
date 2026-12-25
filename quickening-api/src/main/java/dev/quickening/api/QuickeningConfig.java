@@ -54,6 +54,13 @@ public final class QuickeningConfig {
     /** Si criando se puede pasar de lo que se da en la naturaleza. */
     public final ModConfigSpec.BooleanValue breedBeyondWild;
 
+    /** Si las razas cambian a los animales. */
+    public final ModConfigSpec.BooleanValue breeds;
+    /** Si machos y hembras son distintos. */
+    public final ModConfigSpec.BooleanValue sexes;
+    /** Si hacen falta un macho y una hembra para criar. */
+    public final ModConfigSpec.BooleanValue oppositeSexToBreed;
+
     private QuickeningConfig(ModConfigSpec.Builder b) {
         b.comment("Domesticacion por animal. true = se puede domesticar; false = el animal ignora por completo",
                         "cualquier intento (comida, montarlo...). Los ya domesticados no cambian.",
@@ -117,6 +124,21 @@ public final class QuickeningConfig {
                         "false = las crias nunca salen de lo natural.")
                 .translation("quickening_api.configuration.individuals.breed_beyond_wild")
                 .define("breed_beyond_wild", true);
+        breeds = b
+                .comment("true = en las especies con razas, cada raza tiene sus caracteristicas.",
+                        "false = no se notan. Cada animal conserva la suya por si se vuelven a activar.")
+                .translation("quickening_api.configuration.individuals.breeds")
+                .define("breeds", true);
+        sexes = b
+                .comment("true = en las especies que los distinguen, machos y hembras son distintos.",
+                        "false = no se nota. Cada animal conserva el suyo por si se vuelve a activar.")
+                .translation("quickening_api.configuration.individuals.sexes")
+                .define("sexes", true);
+        oppositeSexToBreed = b
+                .comment("true = para criar hacen falta un macho y una hembra (en las especies que los distinguen).",
+                        "false = crian dos cualesquiera, como en Minecraft.")
+                .translation("quickening_api.configuration.individuals.opposite_sex_to_breed")
+                .define("opposite_sex_to_breed", true);
         b.pop();
     }
 

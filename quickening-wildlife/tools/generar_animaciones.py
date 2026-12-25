@@ -1,5 +1,5 @@
 """Escribe los clips de los animales animados (GeckoLib, formato de animacion de Bedrock 1.8.0):
-vaca, oveja y cerdo, adultos y crias.
+oveja, cerdo y los que siguen, adultos y crias. Los de la vaca no salen de aqui.
 
 Uso: python quickening-wildlife/tools/generar_animaciones.py
 Salida: quickening-wildlife/src/main/resources/assets/quickening_wildlife/geckolib/animations/entity/
@@ -30,7 +30,6 @@ DIR = os.path.join(os.path.dirname(__file__), '..', 'src', 'main', 'resources', 
 
 # modelo: (especie, escala de las posiciones = patas / 12)
 MODELOS = {
-    'cow': ('vaca', 1.0), 'cow_baby': ('vaca', 0.5),
     'sheep': ('oveja', 1.0), 'sheep_baby': ('oveja', 5 / 12),
     'pig': ('cerdo', 0.5), 'pig_baby': ('cerdo', 2 / 12),
     'goat': ('cabra', 10 / 12), 'goat_baby': ('cabra', 5 / 12),

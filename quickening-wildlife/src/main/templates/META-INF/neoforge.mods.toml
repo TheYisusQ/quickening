@@ -13,6 +13,9 @@ Realistic behaviour for Minecraft's animals, powered by Quickening API: herds, f
 sleep, hunting, fleeing and new animations.
 '''
 
+[[mixins]]
+config="quickening_wildlife.mixins.json"
+
 [[dependencies.${mod_id}]]
     modId="neoforge"
     type="required"

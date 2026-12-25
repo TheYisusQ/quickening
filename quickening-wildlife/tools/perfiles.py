@@ -1,5 +1,5 @@
 """Escribe los perfiles de animacion (quickening/animation/<modelo>.json) de la tanda 2 de animales a
-partir de los de la vaca (cow.json para las adultas, cow_baby.json para las crias) con lo que cambia en
+partir de unos comunes (tools/base: cow.json para las adultas, cow_baby.json para las crias) con lo que cambia en
 cada especie. Los de la vaca, la oveja y el cerdo se mantienen a mano.
 
 Uso: python quickening-wildlife/tools/perfiles.py
@@ -21,7 +21,7 @@ ESCALAN = {'turn': ['step_lift_front', 'step_lift_hind', 'step_max_shift', 'leg_
 
 
 def leer(nombre):
-    with open(os.path.join(DIR, nombre + '.json'), encoding='utf-8') as f:
+    with open(os.path.join(os.path.dirname(__file__), 'base', nombre + '.json'), encoding='utf-8') as f:
         return json.load(f)
 
 

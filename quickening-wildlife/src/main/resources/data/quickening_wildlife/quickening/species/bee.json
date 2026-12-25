@@ -368,5 +368,16 @@
   },
   "vision": {
     "night_vision": 0.1
+  },
+  "stats": {
+    "speed": {
+      "wild": 0.08
+    },
+    "health": {
+      "wild": 0.15
+    },
+    "strength": {
+      "wild": 0.1
+    }
   }
 }

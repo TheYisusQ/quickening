@@ -523,5 +523,26 @@
   "path_costs": {
     "open_sky": 0.3,
     "threats": 4
+  },
+  "vanilla_off": {
+    "quickening_wildlife:feline_speed_pose": "always",
+    "ambient_sound": [
+      "quickening:sleep",
+      "quickening_wildlife:stalk"
+    ]
+  },
+  "stats": {
+    "speed": {
+      "wild": 0.1,
+      "max": 0.25
+    },
+    "health": {
+      "wild": 0.2,
+      "max": 0.5
+    },
+    "strength": {
+      "wild": 0.15,
+      "max": 0.45
+    }
   }
 }

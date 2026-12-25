@@ -1,0 +1,24 @@
+{
+  "required": true,
+  "package": "dev.quickening.wildlife.mixin",
+  "mixins": [
+    "AbstractCowMixin",
+    "LevelMixin",
+    "CrammingMixin",
+    "PlayerMoveMixin",
+    "ArmadilloMixin",
+    "AxolotlMixin",
+    "CatMixin",
+    "FoxMixin",
+    "OcelotMixin",
+    "PandaMixin",
+    "PufferfishAccessor"
+  ],
+  "client": [
+    "HitboxMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "minVersion": "0.8"
+}

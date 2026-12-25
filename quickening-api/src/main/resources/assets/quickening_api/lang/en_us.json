@@ -62,5 +62,11 @@
   "quickening_api.configuration.individuals.intensity": "Strength of the differences",
   "quickening_api.configuration.individuals.intensity.tooltip": "0 = none, 1 = as each species declares, 2 = double.",
   "quickening_api.configuration.individuals.breed_beyond_wild": "Improve by breeding",
-  "quickening_api.configuration.individuals.breed_beyond_wild.tooltip": "On: breeding the best animals can go beyond what is found in the wild, up to a limit. Off: young never leave the natural range."
+  "quickening_api.configuration.individuals.breed_beyond_wild.tooltip": "On: breeding the best animals can go beyond what is found in the wild, up to a limit. Off: young never leave the natural range.",
+  "quickening_api.configuration.individuals.breeds": "Breeds",
+  "quickening_api.configuration.individuals.breeds.tooltip": "On: in species that have breeds, each breed has its own traits. Off: breeds make no difference, but every animal keeps its own.",
+  "quickening_api.configuration.individuals.sexes": "Males and females",
+  "quickening_api.configuration.individuals.sexes.tooltip": "On: in species that tell them apart, males and females are different. Off: it makes no difference, but every animal keeps its own.",
+  "quickening_api.configuration.individuals.opposite_sex_to_breed": "Male and female to breed",
+  "quickening_api.configuration.individuals.opposite_sex_to_breed.tooltip": "On: breeding takes a male and a female, in species that tell them apart. Off: any two can breed, as in Minecraft."
 }

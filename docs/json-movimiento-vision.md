@@ -26,6 +26,7 @@ Referencia de los bloques `locomotion`, `path_costs` y `vision` del JSON de una 
 | `strafe_speed` | Velocidad de lado, como fracción de la de frente. 0 = no anda de lado. |
 | `backward_speed` | Velocidad de espaldas, como fracción de la de frente. 0 = no recula. |
 | `backward_max_distance` | Bloques que puede recular seguidos. 0 = sin límite. |
+| `young_climb` | Lo que le cuesta a una cría recién nacida subir y bajar escalones y bloques, de 0 (nada) a 1. Se para a coger impulso, a veces falla el salto y sube despacio. Baja hasta 0 al hacerse adulta. |
 | `separation` | Cuánto se aparta de los vecinos de su especie al andar. 0 = nada, 0,4 = normal, 1 = mucho. |
 
 Si una especie no pone un campo, ese aspecto queda sin limitar, como en Minecraft: gira hasta 90° por tick, arranca y frena al momento, no gira parado, no anda de lado ni recula y no se aparta de los vecinos. Es decir, el motor no impone ningún valor propio.

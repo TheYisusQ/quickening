@@ -2,6 +2,7 @@ package dev.quickening.wildlife.client.anim;
 
 import com.geckolib.animatable.manager.AnimatableManager;
 import com.geckolib.animation.state.BoneSnapshot;
+import com.geckolib.animation.state.ControllerState;
 import com.geckolib.cache.model.BakedGeoModel;
 import com.geckolib.cache.model.GeoBone;
 import com.geckolib.constant.DataTickets;
@@ -60,7 +61,13 @@ public abstract class CreatureGeoRenderer<E extends Mob, S extends LivingEntityR
      */
     protected CreatureGeoRenderer(EntityRendererProvider.Context context, String name, boolean isBaby,
                                   EntityRenderer<? super E, S> vanilla) {
-        super(context, new CreatureGeoModel(isBaby ? name + "_baby" : name), CreatureAnimatable.of(isBaby ? name + "_baby" : name));
+        this(context, name, isBaby, vanilla, new CreatureGeoModel(isBaby ? name + "_baby" : name));
+    }
+
+    /** Con otro origen de la geometria ({@code model}). */
+    protected CreatureGeoRenderer(EntityRendererProvider.Context context, String name, boolean isBaby,
+                                  EntityRenderer<? super E, S> vanilla, CreatureGeoModel model) {
+        super(context, model, CreatureAnimatable.of(isBaby ? name + "_baby" : name));
         this.anim = CreatureAnimatable.of(isBaby ? name + "_baby" : name);
         this.isBaby = isBaby;
         this.vanilla = vanilla;
@@ -68,7 +75,7 @@ public abstract class CreatureGeoRenderer<E extends Mob, S extends LivingEntityR
         this.shadowRadius = isBaby ? 0.35f : 0.7f;
     }
 
-    /** El renderizador de las crias de esta especie. */
+    /** El renderizador de las crias de esta especie, o null si las dibuja este mismo. */
     protected abstract CreatureGeoRenderer<E, S> createBaby(EntityRendererProvider.Context context);
 
     protected abstract S newState();
@@ -87,6 +94,19 @@ public abstract class CreatureGeoRenderer<E extends Mob, S extends LivingEntityR
 
     /** Ultimo retoque de los huesos (cuernos que faltan, embestida...); se llama en todos los LOD. */
     protected void speciesBones(S state, BakedGeoModel model, BoneSnapshots snapshots, CreatureAnimState st) {}
+
+    /** El perfil de este animal en este fotograma. */
+    protected AnimProfile profile(E entity, AnimSync sync, CreatureAnimState st) {
+        return anim.profile();
+    }
+
+    /**
+     * Medidas de las patas para apoyar los cascos con exactitud, en el orden de {@link AnimProfile#legs}, o
+     * null: pivote de la pata, pivote del tramo de abajo y bordes de la suela (x0, x1, y, z0, z1).
+     */
+    protected float[][] hooves(CreatureAnimState st) {
+        return null;
+    }
 
     /** Otra geometria con los mismos huesos para esta variante, o null para la de siempre. */
     protected Identifier modelFor(S state) {
@@ -124,7 +144,6 @@ public abstract class CreatureGeoRenderer<E extends Mob, S extends LivingEntityR
     @Override
     public void addRenderData(CreatureAnimatable animatable, E entity, S state, float partialTick) {
         if (entity == null) return;
-        AnimProfile profile = animatable.profile();
         AnimatableManager<?> manager = state.getGeckolibData(DataTickets.ANIMATABLE_MANAGER);
         if (manager == null) return;
         CreatureAnimState st = manager.getAnimatableData(CreatureAnimatable.STATE);
@@ -133,6 +152,9 @@ public abstract class CreatureGeoRenderer<E extends Mob, S extends LivingEntityR
             manager.setAnimatableData(CreatureAnimatable.STATE, st);
         }
         AnimSync sync = entity.getExistingDataOrNull(AnimTracker.ANIM.get());
+        if (sync == null) sync = AnimSync.NONE;
+        AnimProfile profile = profile(entity, sync, st);
+        st.profile = profile;
         try {
             st.forceLie = false;
             st.forceRole = null;
@@ -141,8 +163,16 @@ public abstract class CreatureGeoRenderer<E extends Mob, S extends LivingEntityR
             beforeUpdate(entity, st);
             int vocal = Vocal.take(entity);
             if (vocal != 0) st.vocal(vocal);
-            st.update(entity, sync == null ? AnimSync.NONE : sync, state.bodyRot, state.yRot, state.xRot,
-                    state.distanceToCameraSq, partialTick, profile, feet(profile));
+            float[][] hooves = hooves(st);
+            if (hooves != null && !st.planted) {
+                st.planted = true;
+                for (int i = 0; i < 4; i++) {
+                    st.hoofAt[i * 2] = hooves[i][0];
+                    st.hoofAt[i * 2 + 1] = hooves[i][2];
+                }
+            }
+            st.update(entity, sync, state.bodyRot, state.yRot, state.xRot,
+                    state.distanceToCameraSq, partialTick, profile, feet(profile, st));
         } catch (RuntimeException e) {
             // Un fallo de la capa procedural no puede parar los clips: se queda sin ella.
             st.fail(e);
@@ -152,10 +182,11 @@ public abstract class CreatureGeoRenderer<E extends Mob, S extends LivingEntityR
         if (model != null) state.addGeckolibData(CreatureGeoModel.MODEL, model);
         Identifier texture = texture(state);
         if (texture != null) state.addGeckolibData(CreatureGeoModel.TEXTURE, texture);
-        if (st.triggerBase != null) manager.tryTriggerAnimation(CreatureAnimatable.BASE, st.triggerBase);
+        if (st.triggerBase != null) manager.tryTriggerAnimation(CreatureAnimatable.BASE, profile.trigger(st.triggerBase));
     }
 
-    private float[] feet(AnimProfile profile) {
+    /** x, z de cada pata (pixeles del modelo), en el orden de {@link AnimProfile#legs}. */
+    protected float[] feet(AnimProfile profile, CreatureAnimState st) {
         BakedGeoModel model = getGeoModel().getBakedModel(getGeoModel().getModelResource(null));
         if (feet == null || model != feetModel) {
             float[] f = {4, -5, -4, -5, 4, 7, -4, 7};
@@ -191,25 +222,44 @@ public abstract class CreatureGeoRenderer<E extends Mob, S extends LivingEntityR
     @Override
     public void adjustRenderPose(RenderPassInfo<S> info) {
         super.adjustRenderPose(info);
-        float scale = anim.profile().modelScale;
-        if (scale != 1f) info.poseStack().scale(scale, scale, scale);
         CreatureAnimState st = info.getGeckolibData(CreatureAnimatable.STATE);
-        if (st != null && st.rear > 0f && anim.profile().rearAngle != 0f && feet != null) {
+        lean(info, st);
+        if (st != null && st.shift != 0f) info.poseStack().translate(0f, 0f, st.shift / 16f);
+    }
+
+    private void lean(RenderPassInfo<S> info, CreatureAnimState st) {
+        AnimProfile p = st == null || st.profile == null ? anim.profile() : st.profile;
+        float scale = p.modelScale;
+        if (scale != 1f) info.poseStack().scale(scale, scale, scale);
+        if (st != null && st.rear > 0f && p.rearAngle != 0f && feet != null) {
             // Encabritarse: gira todo sobre la linea de las patas de atras
             PoseStack pose = info.poseStack();
             float z = (feet[5] + feet[7]) / 2f / 16f;
             pose.translate(0f, 0f, z);
-            pose.rotateDegrees(Axis.XP, anim.profile().rearAngle * st.rear);
+            pose.rotateDegrees(Axis.XP, p.rearAngle * st.rear);
             pose.translate(0f, 0f, -z);
         }
         if (st == null || st.lod != CreatureAnimState.LOD_FULL) return;
         if (st.modelPitch == 0f && st.modelRoll == 0f && st.modelDrop == 0f) return;
         PoseStack pose = info.poseStack();
-        float pivot = anim.profile().terrainPivotY / 16f;
+        float pivot = p.terrainPivotY / 16f;
         pose.translate(0f, st.modelDrop / 16f + pivot, 0f);
         pose.rotateDegrees(Axis.XP, st.modelPitch);
         pose.rotateDegrees(Axis.ZP, st.modelRoll);
         pose.translate(0f, -pivot, 0f);
+    }
+
+    /** Las cuentas de GeckoLib, mas deprisa. */
+    @Override
+    public void applyAnimationControllers(RenderPassInfo<S> info, BoneSnapshots snapshots) {
+        ControllerState[] states = info.getGeckolibData(DataTickets.ANIMATION_CONTROLLER_STATES);
+        if (states == null) return;
+        try {
+            ClipSampler.apply(states, info.model(), snapshots);
+        } catch (RuntimeException e) {
+            CreatureAnimState st = info.getGeckolibData(CreatureAnimatable.STATE);
+            if (st != null) st.fail(e);
+        }
     }
 
     /** Modificadores procedurales sobre la pose que dejan los clips. */
@@ -231,14 +281,26 @@ public abstract class CreatureGeoRenderer<E extends Mob, S extends LivingEntityR
     }
 
     private void applyProcedural(RenderPassInfo<S> info, BoneSnapshots snapshots, CreatureAnimState st) {
-        AnimProfile p = anim.profile();
+        AnimProfile p = st.profile;
         BakedGeoModel model = info.model();
 
-        BoneSnapshot head = snap(model, snapshots, p.head);
+        BoneSnapshot head = snap(model, snapshots, p.head), neck = snap(model, snapshots, p.neck);
+        // El cuello, si lo hay, hace una parte del giro y es el que baja con el cuerpo
+        float share = neck == null ? 0f : st.neckShare;
+        if (neck != null) {
+            neck.setRotY(neck.getRotY() + st.headYaw * share);
+            neck.setRotX(neck.getRotX() + st.headPitch * share);
+            // Con el torso inclinado, la cabeza sigue casi derecha
+            if (st.shift != 0f) neck.setRotX(neck.getRotX() - 0.6f * st.modelPitch * Mth.DEG_TO_RAD);
+            if (st.wallYaw != 0f) neck.setRotY(neck.getRotY() + 0.6f * st.wallYaw);
+            if (st.wallPull != 0f) neck.setTranslateZ(neck.getTranslateZ() + st.wallPull);
+            neck.setTranslateY(neck.getTranslateY() - st.flinch * p.flinchDrop);
+        }
         if (head != null) {
-            head.setRotY(head.getRotY() + st.headYaw);
-            head.setRotX(head.getRotX() + st.headPitch + st.noseUp + st.flinch * p.flinchHead * Mth.DEG_TO_RAD);
-            head.setTranslateY(head.getTranslateY() - st.flinch * p.flinchDrop);
+            head.setRotY(head.getRotY() + st.headYaw * (1f - share));
+            head.setRotX(head.getRotX() + st.headPitch * (1f - share) + st.noseUp + st.flinch * p.flinchHead * Mth.DEG_TO_RAD);
+            if (neck != null && st.wallYaw != 0f) head.setRotY(head.getRotY() + 0.4f * st.wallYaw);
+            if (neck == null) head.setTranslateY(head.getTranslateY() - st.flinch * p.flinchDrop);
         }
         // Mandibula: clip + sonido, con limites duros para que nunca atraviese la cabeza. En el convenio
         // interno X negativa baja la punta (abre); cerrada del todo es 0.
@@ -272,8 +334,8 @@ public abstract class CreatureGeoRenderer<E extends Mob, S extends LivingEntityR
                 // Ojos a los lados (caballos): la pupila esta en el borde de detras del ojo y va hacia
                 // delante (-Z) a centrarse; mirar a la derecha la lleva atras en el ojo derecho y
                 // adelante en el izquierdo.
-                if (r != null) r.setTranslateZ(r.getTranslateZ() - p.pupilCenterX + st.pupilX);
-                if (l != null) l.setTranslateZ(l.getTranslateZ() - p.pupilCenterX - st.pupilX);
+                if (r != null) r.setTranslateZ(r.getTranslateZ() + Mth.clamp(-p.pupilCenterX + st.pupilX, p.pupilMin, p.pupilMax));
+                if (l != null) l.setTranslateZ(l.getTranslateZ() + Mth.clamp(-p.pupilCenterX - st.pupilX, p.pupilMin, p.pupilMax));
             } else {
                 moveX(r, -p.pupilCenterX + st.pupilX);
                 moveX(l, p.pupilCenterX + st.pupilX);
@@ -304,6 +366,7 @@ public abstract class CreatureGeoRenderer<E extends Mob, S extends LivingEntityR
             BoneSnapshot s = snap(model, snapshots, p.maneBones[i]);
             if (s != null) s.setRotY(Mth.clamp(s.getRotY() + st.maneSide[i], -maneMax, maneMax));
         }
+        float[][] hooves = hooves(st);
         for (int i = 0; i < 4 && i < p.legs.length; i++) {
             BoneSnapshot leg = snap(model, snapshots, p.legs[i]);
             if (leg == null) continue;
@@ -311,6 +374,11 @@ public abstract class CreatureGeoRenderer<E extends Mob, S extends LivingEntityR
             // Recular (swingX negativo: el ciclo va al reves) o de lado (el vaiven pasa a Z)
             float stride = st.strideScale[i] * st.strideJitter[i];
             float swing = leg.getRotX() * stride;
+            BoneSnapshot low = snap(model, snapshots, p.legsLower[i]);
+            if (hooves != null && low != null) {
+                plant(leg, low, st, p, i, swing, hooves[i]);
+                continue;
+            }
             leg.setRotX(swing * st.swingX + st.legSwing[i]);
             // Paso de giro: el pie se va de lado girando la pata desde la cadera (Z+ lo lleva a la derecha);
             // las crias, ademas, abren las patas
@@ -319,7 +387,6 @@ public abstract class CreatureGeoRenderer<E extends Mob, S extends LivingEntityR
             if (side != 0f) leg.setRotZ(leg.getRotZ() + side);
             // Reculando o de lado el clip levanta menos el pie (liftScale)
             float up = st.legOffset[i] + st.footLift[i];
-            BoneSnapshot low = snap(model, snapshots, p.legsLower[i]);
             if (low == null) {
                 if (up != 0f || st.liftScale != 1f) leg.setTranslateY(leg.getTranslateY() * st.liftScale + up);
                 continue;
@@ -329,8 +396,94 @@ public abstract class CreatureGeoRenderer<E extends Mob, S extends LivingEntityR
             float total = leg.getTranslateY() * st.liftScale + up;
             leg.setTranslateY(Math.min(0f, total));
             low.setRotX(low.getRotX() * st.liftScale);
-            knee(model, leg, low, p, i, Math.max(0f, total));
+            float a = Math.max(1f, (float) Math.floor(p.legLength / 2f + 0.5f)); // la mitad redondeada hacia arriba (como lo corta tools/rodillas.py)
+            knee(leg, low, p, i, Math.max(0f, total), a, Math.max(1f, p.legLength - a), 0.6f * p.legLength);
         }
+    }
+
+    /** Lo que una pata sube o baja metiendo la cadera en el cuerpo, sin doblar la rodilla (pixeles). */
+    private static final float HIP_PLAY = 2.5f;
+
+    /**
+     * Pata con medidas ({@link #hooves}): gira lo mismo que las demas y despues sube o baja el casco hasta
+     * dejarlo a la altura que le da el clip sobre el suelo que tiene debajo, contando con lo inclinado y lo
+     * bajo que este el cuerpo en ese momento. Lo que sube lo hace doblando la rodilla y, un poco, metiendo
+     * la cadera, que va tapada.
+     */
+    private static void plant(BoneSnapshot leg, BoneSnapshot low, CreatureAnimState st, AnimProfile p, int i, float swing, float[] m) {
+        float lift = Math.max(0f, hoofHeight(leg, low, m, null, null, 0)) * st.liftScale + st.extraLift[i] + st.footLift[i] + st.jump;
+        // La coz de una cabriola (patas de atras) si levanta el casco
+        boolean kick = i >= 2;
+        // A remolque el torso se inclina con la cuesta y las patas siguen a plomo
+        float plumb = st.shift == 0f ? 0f : -st.modelPitch * Mth.DEG_TO_RAD;
+        if (kick && st.hang > 0f) {
+            // Al subir un bloque cuelgan rectas o hacia atras: hacia delante se meterian en la piedra
+            swing = Mth.lerp(st.hang, swing, Math.min(swing, 0f) * 0.5f - 0.3f);
+            low.setRotX(low.getRotX() * (1f - 0.8f * st.hang));
+        }
+        leg.setRotX(swing * st.swingX + plumb + (kick ? 0f : st.legSwing[i]));
+        float side = st.legSplay[i] + swing * st.swingZ;
+        if (st.footShift[i] != 0f) side += (float) Math.atan2(st.footShift[i], p.legLength);
+        leg.setRotZ(leg.getRotZ() + side);
+        low.setRotX(low.getRotX() * st.liftScale);
+        float a = m[1] - m[4], b = m[4] - m[8], max = 0.6f * (a + b);
+        float upright = Mth.cos(st.modelPitch * Mth.DEG_TO_RAD) * Mth.cos(st.modelRoll * Mth.DEG_TO_RAD);
+        float goal = st.hoofGround[i] + lift;
+        // A remolque, lo primero lo pone la cadera y la rodilla solo lo que pase de ahi
+        // Una cria con el torso inclinado en un bloque entero casi no puede: el muslo asomaria por encima del lomo
+        float play = st.clumsy > 0f ? HIP_PLAY * (1f - st.steep * Mth.clamp((Math.abs(st.modelPitch) - 8f) / 14f, 0f, 0.8f)) : HIP_PLAY;
+        float hip = st.shift == 0f ? 0f : play, down = st.shift == 0f ? p.legDown : 2f * p.legDown;
+        float now = hoofHeight(leg, low, m, st, p, i), need = (goal - now) / upright;
+        need = need > 0f ? Math.min(need, max) : Math.max(need * st.standOn, -down);
+        float base = leg.getTranslateY();
+        // Lo poco se arregla con la cadera. La flexion crece con la raiz de lo que sube el pie: con el cubo,
+        // la rodilla empieza a doblarse despacio y no tiembla con decimas de pixel. Va con algo de inercia, y
+        // la cadera pone lo que falte: la suela no se mueve de su sitio
+        float bend = Math.max(0f, need - hip);
+        float raise = st.kneeRaise[i] += (st.standOn * bend * bend * bend / (bend * bend + 1f) - st.kneeRaise[i]) * st.kneeFollow;
+        if (need > 0f || raise > 0.001f) knee(leg, low, p, i, raise, a, b, max);
+        if (need != 0f || raise > 0.001f) {
+            float rest = ((need > 0f ? goal : now + need * upright) - hoofHeight(leg, low, m, st, p, i)) / upright;
+            // A una cria, lo que no alcance la rodilla no se lo da la cadera: la pata saldria por encima del lomo
+            leg.setTranslateY(base + Mth.clamp(rest, -down, st.clumsy > 0f && st.shift != 0f ? play + 1f - 0.5f * st.steep : max));
+        }
+        if (kick) leg.setRotX(leg.getRotX() + st.legSwing[i]);
+    }
+
+    /**
+     * Altura de lo mas bajo de la suela en esta pose: en el modelo sin inclinar o, con {@code st}, tal como
+     * se va a dibujar (y apunta en {@link CreatureAnimState#hoofAt} donde queda el casco {@code i}).
+     */
+    private static float hoofHeight(BoneSnapshot leg, BoneSnapshot low, float[] m, CreatureAnimState st, AnimProfile p, int i) {
+        float lx = low.getRotX(), sl = Mth.sin(lx), cl = Mth.cos(lx);
+        float x = leg.getRotX(), y = leg.getRotY(), z = leg.getRotZ();
+        float ca = Mth.cos(x), sa = Mth.sin(x), cb = Mth.cos(y), sb = Mth.sin(y), cc = Mth.cos(z), sc = Mth.sin(z);
+        float sp = 0f, cp = 1f, sr = 0f, cr = 1f, pivot = 0f, drop = 0f;
+        if (st != null) {
+            float pitch = st.modelPitch * Mth.DEG_TO_RAD, roll = st.modelRoll * Mth.DEG_TO_RAD;
+            sp = Mth.sin(pitch);
+            cp = Mth.cos(pitch);
+            sr = Mth.sin(roll);
+            cr = Mth.cos(roll);
+            pivot = p.terrainPivotY;
+            drop = st.modelDrop;
+        }
+        float best = Float.MAX_VALUE, midX = 0f, midZ = 0f;
+        for (int corner = 0; corner < 4; corner++) {
+            float px = m[6 + (corner & 1)] - m[0], dy = m[8] - m[4], dz = m[9 + (corner >> 1)] - m[5];
+            float py = m[4] + dy * cl - dz * sl + low.getTranslateY() - m[1], pz = m[5] + dy * sl + dz * cl + low.getTranslateZ() - m[2];
+            float ox = cc * cb * px + (cc * sb * sa - sc * ca) * py + (cc * sb * ca + sc * sa) * pz + m[0];
+            float oy = sc * cb * px + (sc * sb * sa + cc * ca) * py + (sc * sb * ca - cc * sa) * pz + m[1] + leg.getTranslateY();
+            float oz = -sb * px + cb * sa * py + cb * ca * pz + m[2] + leg.getTranslateZ();
+            best = Math.min(best, (ox * sr + (oy - pivot) * cr) * cp - oz * sp + pivot + drop);
+            midX += ox / 4f;
+            midZ += ((ox * sr + (oy - pivot) * cr) * sp + oz * cp) / 4f;
+        }
+        if (st != null) {
+            st.hoofAt[i * 2] = midX;
+            st.hoofAt[i * 2 + 1] = midZ;
+        }
+        return best;
     }
 
     /**
@@ -338,16 +491,16 @@ public abstract class CreatureGeoRenderer<E extends Mob, S extends LivingEntityR
      * debajo de la cadera, y luego aplica los limites duros de la articulacion. Delante es el carpo
      * (apunta adelante: el tramo de abajo lleva el pie hacia atras); detras, el corvejon (apunta atras:
      * el tramo de abajo lleva el pie hacia delante). Convenio interno: X positiva lleva el pie adelante.
+     *
+     * @param a   largo del tramo de arriba
+     * @param b   largo del de abajo
+     * @param max lo mas que puede subir el pie
      */
-    private static void knee(BakedGeoModel model, BoneSnapshot leg, BoneSnapshot low, AnimProfile p, int i, float raise) {
+    private static void knee(BoneSnapshot leg, BoneSnapshot low, AnimProfile p, int i, float raise, float a, float b, float max) {
         boolean front = i < 2;
         float sign = front ? -1f : 1f;
-        if (raise > 0.01f) {
-            // Tramo de arriba: la mitad redondeada hacia arriba (como lo corta tools/rodillas.py)
-            float len = p.legLength;
-            float a = Math.max(1f, (float) Math.floor(len / 2f + 0.5f));
-            float b = Math.max(1f, len - a);
-            float dist = Math.max(Math.abs(a - b) + 0.5f, Math.min(a + b, a + b - Math.min(raise, 0.6f * len)));
+        if (raise > 1e-4f) {
+            float dist = Math.max(Math.abs(a - b) + 0.5f, Math.min(a + b, a + b - Math.min(raise, max)));
             float cosInside = Mth.clamp((a * a + b * b - dist * dist) / (2f * a * b), -1f, 1f);
             float flex = (float) (Math.PI - Math.acos(cosInside));
             float alpha = (float) Math.atan2(b * Math.sin(flex), a + b * Math.cos(flex));

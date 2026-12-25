@@ -32,7 +32,8 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
  *
  * <p>Solo cuando esta quieto en el suelo (no corrige a mitad de un paseo). Lo que queda entre medias (un
  * escalon de un bloque bajo las patas de atras) lo resuelve la capa de terreno del cliente, que
- * inclina el cuerpo como mucho 18 grados. Opcion {@code body.support_fix}.
+ * inclina el cuerpo como mucho 18 grados. Opcion {@code body.support_fix}. La vaca y la champinaca, con su
+ * caja en las patas de delante, lo hacen de otra manera: {@link dev.quickening.wildlife.body.Comfort}.
  */
 public final class Support {
     private Support() {}
@@ -41,7 +42,6 @@ public final class Support {
     private record Feet(double side, double front, double hind) {}
 
     private static final Map<EntityType<?>, Feet> ADULT = Map.of(
-            EntityTypes.COW, new Feet(0.25, 0.31, 0.44), EntityTypes.MOOSHROOM, new Feet(0.25, 0.31, 0.44),
             EntityTypes.HORSE, new Feet(0.21, 0.68, 0.55), EntityTypes.DONKEY, new Feet(0.16, 0.54, 0.43),
             EntityTypes.MULE, new Feet(0.17, 0.57, 0.46), EntityTypes.LLAMA, new Feet(0.22, 0.31, 0.38),
             EntityTypes.TRADER_LLAMA, new Feet(0.22, 0.31, 0.38), EntityTypes.CAMEL, new Feet(0.31, 0.66, 0.59));

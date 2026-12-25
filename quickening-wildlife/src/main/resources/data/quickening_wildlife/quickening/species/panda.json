@@ -554,5 +554,27 @@
   },
   "vision": {
     "night_vision": 0.35
+  },
+  "vanilla_off": {
+    "pick_up_loot": "always",
+    "quickening_wildlife:panda_worried_sit": "always",
+    "quickening_wildlife:panda_eat_held": "always",
+    "ambient_sound": [
+      "quickening:sleep"
+    ]
+  },
+  "stats": {
+    "speed": {
+      "wild": 0.1,
+      "max": 0.25
+    },
+    "health": {
+      "wild": 0.2,
+      "max": 0.5
+    },
+    "strength": {
+      "wild": 0.15,
+      "max": 0.45
+    }
   }
 }
