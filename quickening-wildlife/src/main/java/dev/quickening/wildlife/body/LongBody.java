@@ -132,7 +132,7 @@ public final class LongBody {
         size = mob.getScale() * (0.5 + 0.5 * age);
         length = Mth.lerp(age, bornLength, grownLength) / 16 * mob.getScale();
         double dx = Double.isNaN(x) ? 0 : mob.getX() - x, dz = Double.isNaN(x) ? 0 : mob.getZ() - z;
-        boolean jump = Double.isNaN(x) || dx * dx + dz * dz > 4 || Math.abs(mob.getY() - y) > 4;
+        boolean jump = Double.isNaN(x) || dx * dx + dz * dz > 1 || Math.abs(mob.getY() - y) > 4;
         boolean same = dx == 0 && dz == 0 && mob.getY() == y;
         x = mob.getX();
         y = mob.getY();
@@ -175,6 +175,10 @@ public final class LongBody {
         if (!mob.isBaby() || length >= 1 || mob.isNoAi() || !mob.isAlive() || mob.getDeltaMovement().horizontalDistanceSqr() > 1e-4
                 || !Navigator.isDone(mob) || !Posture.halfway(mob)) return;
         double rad = mob.getYRot() * Mth.DEG_TO_RAD;
+        if (Comfort.leaning(mob)) {
+            Navigator.hopDown(mob, new Vec3(-Math.sin(rad), 0, Math.cos(rad)));
+            return;
+        }
         mob.move(MoverType.SELF, new Vec3(-Math.sin(rad) * FINISH, 0, Math.cos(rad) * FINISH));
     }
 

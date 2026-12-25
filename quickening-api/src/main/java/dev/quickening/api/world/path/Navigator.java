@@ -90,6 +90,9 @@ public final class Navigator {
         long separationTick = -1000;
         long lastJump = -1000, lastDrop = -1000;
         boolean shortJump, leap;
+        /** Hacia donde baja de un saltito, mientras esta en el aire. */
+        @Nullable Vec3 hop;
+        double hopSpeed;
         /** Tics que lleva acabando de pasar un bloque sin tener ya a donde ir. */
         int finishing;
         final ClimbEffort climb = new ClimbEffort();
@@ -350,6 +353,16 @@ public final class Navigator {
             return false;
         }
         if (st.mode.is3D()) return tick3D(mob, st, now);
+        if (st.hop != null) {
+            // En el aire de un saltito para bajar: sigue adelante hasta tocar el suelo
+            if (now > st.lastJump + 1 && mob.onGround() || now - st.lastJump > 30 || mob.isInWater()) st.hop = null;
+            else {
+                push(mob, st.hop, st.hopSpeed);
+                mob.setZza(0f);
+                mob.setXxa(0f);
+                return true;
+            }
+        }
         if (st.vanilla) {
             // Tras un rato con la ruta de Minecraft, vuelve a probar con la suya.
             if (now - st.vanillaSince < 100 || !mob.getNavigation().isDone() && now - st.vanillaSince < 200) return false;
@@ -517,6 +530,10 @@ public final class Navigator {
         double climb = targetFloor - mob.getY();
         if (mob.isInWater() && !mob.onGround()) {
             if (climb > mob.maxUpStep() + 0.05 && dist < mob.getBbWidth() * 0.5 + 1.1) mob.getJumpControl().jump();
+        } else if (climb < -0.7 && dist < 2.2 && mob.isBaby() && st.loco.youngClimb() > 0f) {
+            // Una cria mira abajo desde el borde y baja de un saltito
+            if (mob.onGround() && now - st.lastJump >= 8 && angle < Math.toRadians(40) && !floorNear(mob, move, EDGE)
+                    && st.climb.jump(now, true, mob.getRandom()::nextDouble) == ClimbEffort.Jump.FULL) hopDown(mob, move);
         } else if (mob.onGround() && st.throttle > 0.2f && now - st.lastJump >= 8) {
             boolean routeGoesUp = climb > mob.maxUpStep() + 0.05 && dist < mob.getBbWidth() * 0.5 + 1.1;
             boolean blocked = mob.horizontalCollision && !last && climb > -0.5;
@@ -644,6 +661,34 @@ public final class Navigator {
             if (rise > 0.05) return rise <= mob.maxUpStep();
         }
         return false;
+    }
+
+    /** A que distancia del borde se para una cria a mirar antes de bajar. */
+    private static final double EDGE = 0.25;
+    /** Impulso de su saltito (bloques por tic): hacia arriba, hacia delante y hacia delante con poco sitio. */
+    private static final double HOP_UP = 0.22, HOP = 0.14, HOP_SHORT = 0.1;
+
+    /** Si a esa distancia en esa direccion el suelo sigue a menos de medio bloque de los pies. */
+    private static boolean floorNear(Mob mob, Vec3 dir, double at) {
+        double x = mob.getX() + dir.x * at, z = mob.getZ() + dir.z * at;
+        return !mob.level().noBlockCollision(mob, new net.minecraft.world.phys.AABB(x - 0.02, mob.getY() - 0.6, z - 0.02, x + 0.02, mob.getY() - 0.01, z + 0.02));
+    }
+
+    /**
+     * Baja de un bloque de un saltito, lo bastante largo para que la grupa caiga ya por delante del borde. Con una
+     * pared o un hueco donde iba a caer, salta mas corto.
+     */
+    public static void hopDown(Mob mob, Vec3 dir) {
+        State st = state(mob);
+        double drop = 0;
+        while (drop < 3 && mob.level().noBlockCollision(mob, mob.getBoundingBox().move(dir.x * 0.8, -drop - 0.5, dir.z * 0.8))) drop += 0.5;
+        var landing = mob.getBoundingBox().move(dir.x * 1.35, -drop, dir.z * 1.35);
+        boolean room = mob.level().noBlockCollision(mob, landing.deflate(0.05)) && !mob.level().noBlockCollision(mob, landing.move(0, -0.6, 0));
+        st.hop = dir;
+        st.hopSpeed = Math.max(room ? HOP : HOP_SHORT, Math.min(0.25, horizontalSpeed(mob)));
+        st.lastJump = st.lastDrop = mob.level().getGameTime();
+        mob.setDeltaMovement(dir.x * st.hopSpeed, HOP_UP, dir.z * st.hopSpeed);
+        mob.needsSync = true;
     }
 
     private static void push(Mob mob, Vec3 dir, double speed) {

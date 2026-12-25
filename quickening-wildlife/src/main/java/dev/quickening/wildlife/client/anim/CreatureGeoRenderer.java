@@ -437,7 +437,8 @@ public abstract class CreatureGeoRenderer<E extends Mob, S extends LivingEntityR
         if (need > 0f || raise > 0.001f) knee(leg, low, p, i, raise, a, b, max);
         if (need != 0f || raise > 0.001f) {
             float rest = ((need > 0f ? goal : now + need * upright) - hoofHeight(leg, low, m, st, p, i)) / upright;
-            leg.setTranslateY(base + Mth.clamp(rest, -down, max));
+            // A una cria, lo que no alcance la rodilla no se lo da la cadera: la pata saldria por encima del lomo
+            leg.setTranslateY(base + Mth.clamp(rest, -down, st.clumsy > 0f && st.shift != 0f ? HIP_PLAY + 1f : max));
         }
         if (kick) leg.setRotX(leg.getRotX() + st.legSwing[i]);
     }

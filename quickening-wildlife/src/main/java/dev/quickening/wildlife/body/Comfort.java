@@ -145,8 +145,7 @@ public final class Comfort {
             double ahead = floor(mob, mob.getX() + fx, y, mob.getZ() + fz);
             if (Double.isNaN(ahead)) return false;
             // Asomada al borde, con las de delante ya en el aire: acaba de bajar
-            double under = floor(mob, mob.getX(), y, mob.getZ());
-            if (under < y - 0.6 && Math.abs(ahead - under) < 0.6) return true;
+            if (leaning(mob)) return true;
             if (Math.abs(ahead - y) >= 0.6) return false;
             if (apart) return true;
             // De medio lado, una de atras arriba y otra abajo; si anda a lo largo del borde, seguir no lo arregla
@@ -176,6 +175,13 @@ public final class Comfort {
             return body == null || body.turns(mob.yBodyRot, yaw);
         }
     };
+
+    /** Si esta asomado a un borde: la caja aun pisa arriba, pero bajo las patas de delante ya no hay suelo. */
+    static boolean leaning(Mob mob) {
+        double y = mob.getY(), rad = mob.getYRot() * Mth.DEG_TO_RAD, under = BODY.floor(mob, mob.getX(), y, mob.getZ());
+        double ahead = BODY.floor(mob, mob.getX() - Math.sin(rad) * 0.5, y, mob.getZ() + Math.cos(rad) * 0.5);
+        return under < y - 0.6 && Math.abs(ahead - under) < 0.6;
+    }
 
     public static void register() {
         Posture.register(EntityTypes.COW, BODY);
