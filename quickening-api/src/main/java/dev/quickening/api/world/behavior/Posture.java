@@ -67,8 +67,12 @@ public final class Posture {
     private static final int RANGE = 4, WALK_TICKS = 160, TURN_TICKS = 80;
     /** Cada cuanto se mira a si mismo, y cada cuanto si no se ha movido. */
     private static final int CHECK = 10, CHECK_STILL = 100;
-    /** Lo que espera entre un intento y otro; se dobla cada vez que no lo consigue. */
-    private static final int REST = 50, REST_MAX = 1600;
+    /**
+     * Lo que espera entre un intento y otro. Se dobla con cada uno en el mismo sitio (en un corral lleno los demas
+     * lo mueven todo el rato), y se olvida al irse a esa distancia o al pasar ese tiempo.
+     */
+    private static final int REST = 50, REST_MAX = 1600, REST_FORGET = 2400;
+    private static final double REST_PLACE = 3;
     private static final double SPEED = 0.7;
 
     private static final class State {
@@ -78,6 +82,10 @@ public final class Posture {
         double before;
         float yaw;
         int failures;
+        /** Intentos en este sitio, donde y cuando fue el ultimo. */
+        int tries;
+        double triedX, triedZ;
+        long triedAt;
         boolean lying;
         /** A donde va, o a donde gira (si no hay punto). */
         @Nullable Vec3 target;
@@ -160,7 +168,7 @@ public final class Posture {
             st.since = now + 10 + mob.getRandom().nextInt(20) + (now0 < 0.6 ? 20 : 0);
             return false;
         }
-        return now >= st.since && search(mob, body, st, 0.25, now);
+        return now >= st.since && search(mob, body, st, 0.15, now);
     }
 
     private static double discomfort(Mob mob, Body body) {
@@ -184,16 +192,24 @@ public final class Posture {
         Movement.stopFacing(mob);
         double bad = discomfort(mob, body);
         st.failures = bad < UNCOMFORTABLE || bad < st.before - 0.2 ? 0 : st.failures + 1;
-        rest(st, now);
+        rest(mob, st, now);
         // Va mejor, pero aun no esta comodo: sigue enseguida
-        if (bad >= UNCOMFORTABLE && st.failures == 0) st.notBefore = now + CHECK;
+        if (bad >= UNCOMFORTABLE && st.failures == 0) {
+            st.notBefore = now + CHECK;
+            st.tries--;
+        }
         // Aun no se ha echado: puede probar en otro sitio
         if (lying && bad >= UNCOMFORTABLE_LYING && st.failures < LYING_TRIES) return search(mob, body, st, 0.1, now);
         return false;
     }
 
-    private static void rest(State st, long now) {
-        st.notBefore = now + Math.min(REST_MAX, (long) REST << Math.min(5, st.failures));
+    private static void rest(Mob mob, State st, long now) {
+        boolean here = now - st.triedAt < REST_FORGET && Mth.square(mob.getX() - st.triedX) + Mth.square(mob.getZ() - st.triedZ) < REST_PLACE * REST_PLACE;
+        st.tries = here ? st.tries + 1 : 1;
+        st.triedX = mob.getX();
+        st.triedZ = mob.getZ();
+        st.triedAt = now;
+        st.notBefore = now + Math.min(REST_MAX, (long) REST << Math.min(5, st.tries));
     }
 
     private static void face(Mob mob, float yaw) {
@@ -259,7 +275,7 @@ public final class Posture {
         }
         st.failures++;
         st.since = -1;
-        rest(st, now);
+        rest(mob, st, now);
         return false;
     }
 
