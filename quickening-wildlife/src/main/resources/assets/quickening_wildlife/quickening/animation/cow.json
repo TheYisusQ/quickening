@@ -189,7 +189,10 @@
       "wake",
       "alert",
       "startle",
-      "shake"
+      "shake",
+      "hop_ready",
+      "hop_down",
+      "hop_land"
     ],
     "male_clips": [
       "lie_down",

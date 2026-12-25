@@ -317,6 +317,8 @@ public final class CreatureAnimState {
             if (entity.hurtTime > lastHurtTime) flinchSpring.kick(9f);
             flinch = Mth.clamp(flinchSpring.update(0f, p.flinchStiffness, p.flinchDamping, dt), -0.3f, 1.2f);
         } else {
+            dropping = brink = false;
+            landing = 0f;
             wallYaw = wallPull = 0f;
             modelPitch = modelRoll = modelDrop = breath = flinch = shiver = 0f;
             for (int i = 0; i < tailLift.length; i++) { tailLift[i] = 0f; tailSide[i] = 0f; }
@@ -446,6 +448,24 @@ public final class CreatureAnimState {
         if (forceRole != null) {
             baseRole = forceRole;
             baseRate = forceRate;
+            return;
+        }
+        // Bajar un bloque de un salto: se asoma, salta y cae
+        if (dropping) {
+            baseRole = "hop_down";
+            return;
+        }
+        if (landing > 0f) {
+            landing -= lastDt;
+            // Si echa a andar o a correr, no espera a acabar de ponerse firme
+            if (landing > 0f && (speed < 0.5f || landing > LAND - 0.25f)) {
+                baseRole = "hop_land";
+                return;
+            }
+            landing = 0f;
+        }
+        if (peeking(sync)) {
+            baseRole = "hop_ready";
             return;
         }
         // Locomocion: el clip y su velocidad siguen a la velocidad real (sin patinar).
@@ -889,6 +909,22 @@ public final class CreatureAnimState {
     /** A que altura se dibujo la ultima vez, para los hombros y para los cascos. */
     private double lastDrawn, lastHoofDrawn;
 
+    /** Lo que dura el clip de caer (segundos) y lo que le queda. */
+    private static final float LAND = 0.9f;
+    private float landing;
+    /** Si tiene delante un bloque que bajar. */
+    private boolean brink;
+
+    /** Asomada al borde, pensandose el salto. */
+    private boolean peeking(AnimSync sync) {
+        return brink && speed < 0.6f && sync.has(AnimSync.CLIMBING);
+    }
+
+    private static boolean brink(LivingEntity entity, float bodyRot) {
+        double fx = -Mth.sin(bodyRot * Mth.DEG_TO_RAD) * 0.5, fz = Mth.cos(bodyRot * Mth.DEG_TO_RAD) * 0.5;
+        return groundHeight(entity.level(), entity.getX() + fx, entity.getY(), entity.getZ() + fz, 0.6, 1.0, -1f) < -0.6f;
+    }
+
     private boolean dropping(LivingEntity entity, float bodyRot) {
         if (entity.onGround() || entity.isInWater() || entity.isPassenger() || !entity.isBaby() || Double.isNaN(perch)) {
             perch = entity.getY();
@@ -1017,7 +1053,10 @@ public final class CreatureAnimState {
             }
             frontY = entity.getY() + front;
             hindY = entity.getY() + hind;
+            boolean was = dropping;
             dropping = clumsy > 0f && dropping(entity, bodyRot);
+            if (was && !dropping && entity.onGround()) landing = LAND;
+            brink = clumsy > 0f && entity.onGround() && brink(entity, bodyRot);
         }
         if (dropping) java.util.Arrays.fill(groundTarget, 0f);
         // Alturas respecto al dibujo, que va por debajo de la entidad mientras sube un escalon.
@@ -1110,8 +1149,8 @@ public final class CreatureAnimState {
         kneeFollow = 1f - (float) Math.exp(-dt * 32f);
         for (int i = 0; i < 4; i++) {
             if (dropping) {
-                // Las patas cuelgan estiradas
-                hoofY[i] = Double.isNaN(hoofY[i]) ? y : y - 0.1 + (hoofY[i] - lastHoofDrawn + 0.1) * Math.exp(-dt * 20f);
+                // Las patas van como diga el clip del salto
+                hoofY[i] = Double.isNaN(hoofY[i]) ? y : y + (hoofY[i] - lastHoofDrawn) * Math.exp(-dt * 25f);
                 hoofGround[i] = (float) ((hoofY[i] - y) * 16 - climb.value) / size;
                 continue;
             }
@@ -1403,8 +1442,6 @@ public final class CreatureAnimState {
 
     /** Lo que tiene de cogiendo impulso, de en el aire y de subiendo las patas de atras (0 a 1). */
     private float gather, airborne, haul;
-    /** Lo que lleva las patas de atras estiradas hacia atras al bajar de un saltito (0 a 1). */
-    private float stretch;
     private double takeOff = Double.NaN, highest;
 
     /**
@@ -1414,9 +1451,9 @@ public final class CreatureAnimState {
     private void struggle(LivingEntity entity, AnimSync sync, AnimProfile p, float dt, float t) {
         float c = clumsy;
         boolean ground = entity.onGround(), standing = lying == Lying.STAND && !entity.isInWater();
-        boolean ready = standing && ground && speed < 0.6f && sync.has(AnimSync.CLIMBING);
+        boolean ready = standing && ground && speed < 0.6f && sync.has(AnimSync.CLIMBING) && !brink;
         gather = approach(gather, ready ? 1f : 0f, dt * (ready ? 4.5f : 9f));
-        airborne = approach(airborne, standing && !ground ? 1f : 0f, dt * 8f);
+        airborne = approach(airborne, standing && !ground && !dropping ? 1f : 0f, dt * 8f);
         if (!ground) {
             if (Double.isNaN(takeOff)) takeOff = highest = entity.yo;
             highest = Math.max(highest, entity.getY());
@@ -1424,7 +1461,9 @@ public final class CreatureAnimState {
             // Ha caido: de un bloque, o en el mismo sitio del que salto
             boolean fell = highest - entity.getY() > 0.6;
             boolean failed = highest - takeOff > 0.15 && entity.getY() - takeOff < 0.3 && sync.has(AnimSync.CLIMBING);
-            if (standing && (fell || failed)) {
+            // Del salto ya cae el clip; aqui solo le tiemblan las patas
+            if (standing && landing > 0f) shakyTimer = Math.max(shakyTimer, 0.35f * c);
+            else if (standing && (fell || failed)) {
                 stumbleLeg = random.nextInt(2);
                 stumble.kick(-13f * c);
                 shakyTimer = Math.max(shakyTimer, 0.5f * c);
@@ -1440,9 +1479,6 @@ public final class CreatureAnimState {
         float tuck = c * airborne;
         legSwing[0] += tuck * 0.5f;
         legSwing[1] += tuck * 0.35f;
-        stretch = approach(stretch, dropping ? 1f : 0f, dt * 8f);
-        legSwing[2] -= stretch * 0.35f;
-        legSwing[3] -= stretch * 0.25f;
 
         // Las de delante arriba y las de atras abajo: patea, primero con una y luego con la otra
         float below = standing && ground ? Mth.clamp((float) (frontY - hindY - 0.25) / 0.5f, 0f, 1f) : 0f;

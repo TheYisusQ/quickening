@@ -23,8 +23,10 @@ public final class ClimbEffort {
     static final int FORGET = 60;
     static final int MAX_FAILS = 2;
     private static final int SHORT_JUMP = 12;
+    /** Tics que se queda clavada una recien nacida al caer. */
+    private static final int LANDING = 9;
 
-    private long ready = -1, last = Long.MIN_VALUE / 2, trying = Long.MIN_VALUE / 2, hauling = Long.MIN_VALUE / 2;
+    private long ready = -1, last = Long.MIN_VALUE / 2, trying = Long.MIN_VALUE / 2, hauling = Long.MIN_VALUE / 2, landed = Long.MIN_VALUE / 2;
     private int fails;
     private float effort;
     private double y = Double.NaN;
@@ -39,6 +41,8 @@ public final class ClimbEffort {
         if (!onGround) return;
         double rise = Double.isNaN(this.y) ? 0 : y - this.y;
         this.y = y;
+        // Ha caido de un bloque: se queda un momento donde ha caido
+        if (rise < -0.7) landed = now + Math.round(LANDING * effort);
         // Las patas de delante ya estan arriba: ahora, las de atras
         if (rise > 0.2 && rise < 1.6 && effort > NONE) hauling = now + Math.round((rise > 0.7 ? 18 : 7) * effort);
         if (rise > 0.7) {
@@ -52,7 +56,7 @@ public final class ClimbEffort {
         if (effort <= NONE) return Jump.FULL;
         last = now;
         if (now < trying) return Jump.WAIT;
-        if (ready < 0) ready = now + Math.round((down ? 6 + 10 * random.getAsDouble() : 9 + 13 * random.getAsDouble()) * effort);
+        if (ready < 0) ready = now + Math.round((down ? 11 + 10 * random.getAsDouble() : 9 + 13 * random.getAsDouble()) * effort);
         if (now < ready) return Jump.WAIT;
         ready = -1;
         trying = now + SHORT_JUMP;
@@ -80,7 +84,7 @@ public final class ClimbEffort {
 
     /** Lo mas deprisa que puede ir ahora, como fraccion de lo que pide. */
     public float limit(long now) {
-        if (gathering(now)) return 0f;
+        if (gathering(now) || now < landed) return 0f;
         return now < hauling ? 1f - 0.65f * effort : 1f;
     }
 }

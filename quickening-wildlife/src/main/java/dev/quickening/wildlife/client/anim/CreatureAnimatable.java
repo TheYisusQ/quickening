@@ -29,7 +29,9 @@ public final class CreatureAnimatable implements GeoReplacedEntity {
     public static final String BASE = "base", MOUTH = "mouth";
     /** Clips que se encadenan con otro al terminar. */
     private static final Map<String, String> THEN = Map.of("lie_down", "lie", "get_up", "idle",
-            "fall_asleep", "sleep", "wake", "lie");
+            "fall_asleep", "sleep", "wake", "lie", "hop_land", "idle");
+    /** Tics que tarda en pasar de un clip a otro, y al salto de una cria, que dura poco. */
+    private static final int BLEND = 5, BLEND_HOP = 1;
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private volatile AnimProfile profile = new AnimProfile();
@@ -62,7 +64,8 @@ public final class CreatureAnimatable implements GeoReplacedEntity {
         RawAnimation a = p.raw.get(role);
         if (a == null) {
             String then = THEN.get(role);
-            a = then == null ? RawAnimation.begin().thenLoop(p.clip(role))
+            a = role.equals("hop_down") ? RawAnimation.begin().thenPlayAndHold(p.clip(role))
+                    : then == null ? RawAnimation.begin().thenLoop(p.clip(role))
                     : RawAnimation.begin().thenPlay(p.clip(role)).thenLoop(p.clip(then));
             p.raw.put(role, a);
         }
@@ -71,7 +74,7 @@ public final class CreatureAnimatable implements GeoReplacedEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        AnimationController<CreatureAnimatable> base = new AnimationController<CreatureAnimatable>(BASE, 5, this::base).receiveTriggeredAnimations();
+        AnimationController<CreatureAnimatable> base = new AnimationController<CreatureAnimatable>(BASE, BLEND, this::base).receiveTriggeredAnimations();
         for (AnimProfile p : profile.variants()) {
             for (String role : new String[] {"startle", "shake"}) {
                 base.triggerableAnim(p.trigger(role), RawAnimation.begin().thenPlay(p.clip(role)));
@@ -96,6 +99,7 @@ public final class CreatureAnimatable implements GeoReplacedEntity {
         controller.stopTriggeredAnimation();
         if (st == null) return test.setAndContinue(anim(profile.at(AnimSync.GROWN, false), "idle"));
         test.setControllerSpeed(st.baseRate);
+        controller.setTransitionTicks(st.baseRole.equals("hop_down") || st.baseRole.equals("hop_land") ? BLEND_HOP : BLEND);
         return test.setAndContinue(anim(st.profile, st.baseRole));
     }
 
