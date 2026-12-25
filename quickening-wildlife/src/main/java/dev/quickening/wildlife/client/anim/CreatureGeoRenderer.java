@@ -416,6 +416,11 @@ public abstract class CreatureGeoRenderer<E extends Mob, S extends LivingEntityR
         boolean kick = i >= 2;
         // A remolque el torso se inclina con la cuesta y las patas siguen a plomo
         float plumb = st.shift == 0f ? 0f : -st.modelPitch * Mth.DEG_TO_RAD;
+        if (kick && st.hang > 0f) {
+            // Al subir un bloque cuelgan rectas o hacia atras: hacia delante se meterian en la piedra
+            swing = Mth.lerp(st.hang, swing, Math.min(swing, 0f) * 0.5f - 0.3f);
+            low.setRotX(low.getRotX() * (1f - 0.8f * st.hang));
+        }
         leg.setRotX(swing * st.swingX + plumb + (kick ? 0f : st.legSwing[i]));
         float side = st.legSplay[i] + swing * st.swingZ;
         if (st.footShift[i] != 0f) side += (float) Math.atan2(st.footShift[i], p.legLength);

@@ -462,6 +462,11 @@ public final class Navigator {
         double dist = horizontal(pos, target);
         // Si el saltito la ha dejado un poco mas alla de a donde iba, ya vale: no se da la vuelta
         boolean hopped = last && !st.direct && st.chase == null && now - st.lastDrop < 25 && dist < HOP_PAST && mob.onGround();
+        // Ni si lo ha pasado de largo al subir de un salto
+        if (last && !st.direct && st.chase == null && now - st.lastJump < 30 && dist < 0.7 && mob.onGround() && mob.isBaby()) {
+            double rad = mob.getYRot() * Mth.DEG_TO_RAD;
+            hopped |= (target.x - mob.getX()) * -Math.sin(rad) + (target.z - mob.getZ()) * Math.cos(rad) < 0;
+        }
         if ((last && dist < arrive || hopped) && Math.abs(target.y - mob.getY()) < 0.7 + (hopped ? 0 : 0.8)) {
             if (!st.direct) {
                 st.route = null;

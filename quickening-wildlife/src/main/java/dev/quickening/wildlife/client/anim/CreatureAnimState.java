@@ -1460,6 +1460,8 @@ public final class CreatureAnimState {
     /** Lo que tiene de cogiendo impulso, de en el aire y de subiendo las patas de atras (0 a 1). */
     private float gather, airborne, haul;
     private double takeOff = Double.NaN, highest;
+    /** Cuanto le cuelgan las patas de atras ante la cara del bloque al que sube (0 a 1). */
+    float hang;
 
     /**
      * La cria ante un escalon: se agacha y lo mira antes de saltar, encoge las patas de delante en el aire,
@@ -1492,6 +1494,9 @@ public final class CreatureAnimState {
         float g = c * gather * gather * (3f - 2f * gather), dip = g * (0.75f + 0.25f * Mth.sin(t * 11f));
         modelDrop -= dip * p.climbCrouch;
         headPitch -= g * p.climbHead * Mth.DEG_TO_RAD;
+
+        boolean hanging = c > 0f && standing && !dropping && speed > 0.08f && sheer > 0.6f && frontY - hipY > 0.55;
+        hang = approach(hang, hanging ? 1f : 0f, dt * 12f);
 
         float tuck = c * airborne;
         legSwing[0] += tuck * 0.5f;
