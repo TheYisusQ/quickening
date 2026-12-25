@@ -139,11 +139,29 @@ public final class Comfort {
                 double hind = floor(mob, mob.getX() + sin * back, y, mob.getZ() - cos * back);
                 apart = !Double.isNaN(hind) && Math.abs(hind - y) > body.length() * LongBody.STEEP;
             }
-            if (!apart) return false;
             // Hacia donde anda, no hacia donde le ha quedado el cuerpo; y sin meterse en otro escalon
             rad = mob.getYRot() * Mth.DEG_TO_RAD;
-            double ahead = floor(mob, mob.getX() - Math.sin(rad) * 0.5, y, mob.getZ() + Math.cos(rad) * 0.5);
-            return !Double.isNaN(ahead) && Math.abs(ahead - y) < 0.6;
+            double fx = -Math.sin(rad) * 0.5, fz = Math.cos(rad) * 0.5;
+            double ahead = floor(mob, mob.getX() + fx, y, mob.getZ() + fz);
+            if (Double.isNaN(ahead)) return false;
+            // Asomada al borde, con las de delante ya en el aire: acaba de bajar
+            double under = floor(mob, mob.getX(), y, mob.getZ());
+            if (under < y - 0.6 && Math.abs(ahead - under) < 0.6) return true;
+            if (Math.abs(ahead - y) >= 0.6) return false;
+            if (apart) return true;
+            // De medio lado, una de atras arriba y otra abajo; si anda a lo largo del borde, seguir no lo arregla
+            return uneven(mob, body, mob.getX(), y, mob.getZ(), sin, cos) && !uneven(mob, body, mob.getX() + fx, y, mob.getZ() + fz, sin, cos);
+        }
+
+        /** Si una pata de atras quedaria mucho mas alta que la otra. */
+        private boolean uneven(Mob mob, LongBody body, double x, double y, double z, double sin, double cos) {
+            double side = SIDE * body.size();
+            for (int i = 0; i < 2; i++) {
+                double back = body.length() + i * 0.25 * body.size(), hx = x + sin * back, hz = z - cos * back;
+                double l = floor(mob, hx + cos * side, y, hz + sin * side), r = floor(mob, hx - cos * side, y, hz - sin * side);
+                if (Math.abs(l - r) > body.length() * LongBody.STEEP) return true;
+            }
+            return false;
         }
 
         @Override

@@ -138,7 +138,8 @@ public final class LongBody {
         y = mob.getY();
         z = mob.getZ();
         groundX = Double.NaN;
-        if (jump) {
+        // Recien llegada, el cliente aun no sabe la edad de una cria: al saberla, el cuerpo se coloca de nuevo
+        if (jump || Math.abs(length - lastLength) > 0.05) {
             trunk.reset(mob.getYRot(), room);
             dx = dz = 0;
         }
