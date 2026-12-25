@@ -1062,7 +1062,7 @@ public final class CreatureAnimState {
                 rumpY = entity.getY() + under;
                 // Al subir un bloque, la grupa se levanta antes de que lleguen las patas de atras: si no, los
                 // muslos asomarian por encima del lomo inclinado
-                if (walk > 0.1f && entity.onGround() && front - hind > 0.6f) {
+                if (walk > 0.1f && sheer > 0.6f && front - hind > 0.15f) {
                     float soon = groundHeight(entity.level(), entity.getX() + hx * (back - 0.3), entity.getY(), entity.getZ() + hz * (back - 0.3), 1.05, 2.4, hind);
                     if (soon > hind) hind = Math.max(hind, soon - 0.1f);
                 }
@@ -1505,7 +1505,7 @@ public final class CreatureAnimState {
             float beat = Mth.sin(t * 17f);
             for (int i = 2; i < 4; i++) {
                 float up = Math.max(0f, i == 2 ? beat : -beat);
-                legSwing[i] += h * (up - 0.35f) * p.climbKick * Mth.DEG_TO_RAD;
+                legSwing[i] += h * 0.6f * (up - 1f) * p.climbKick * Mth.DEG_TO_RAD;
                 extraLift[i] += h * up * 3f;
             }
             // Empuja con la cabeza por delante
