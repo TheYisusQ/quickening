@@ -129,6 +129,19 @@ public final class Comfort {
         }
 
         @Override
+        public boolean halfway(Mob mob) {
+            LongBody body = LongBody.of(mob);
+            if (body == null || !mob.onGround() || mob.isInWater() || mob.isPassenger()) return false;
+            double rad = mob.yBodyRot * Mth.DEG_TO_RAD, sin = Math.sin(rad), cos = Math.cos(rad), y = mob.getY();
+            double hind = floor(mob, mob.getX() + sin * body.length(), y, mob.getZ() - cos * body.length());
+            if (Double.isNaN(hind) || Math.abs(hind - y) <= body.length() * LongBody.STEEP) return false;
+            // Hacia donde anda, no hacia donde le ha quedado el cuerpo; y sin meterse en otro escalon
+            rad = mob.getYRot() * Mth.DEG_TO_RAD;
+            double ahead = floor(mob, mob.getX() - Math.sin(rad) * 0.5, y, mob.getZ() + Math.cos(rad) * 0.5);
+            return !Double.isNaN(ahead) && Math.abs(ahead - y) < 0.6;
+        }
+
+        @Override
         public double length(Mob mob) {
             LongBody body = LongBody.of(mob);
             return body == null ? 0.5 : body.length();

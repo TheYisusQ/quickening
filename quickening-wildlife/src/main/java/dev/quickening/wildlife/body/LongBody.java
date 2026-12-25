@@ -33,7 +33,8 @@ public final class LongBody {
 
         @Override
         public boolean overSteps(float yaw) {
-            return LongBody.this.fits(yaw, true);
+            // Una cria parada no se queda con la grupa contra un bloque: se aparta como de una pared
+            return (idle < 5 || !mob.isBaby()) && LongBody.this.fits(yaw, true);
         }
     };
     public final Rump rump;
@@ -85,6 +86,9 @@ public final class LongBody {
         return new Vec3(-Math.sin(n) * NECK - Math.sin(h) * HEAD - Math.cos(h) * side * HEAD_HALF, 0,
                 Math.cos(n) * NECK + Math.cos(h) * HEAD - Math.sin(h) * side * HEAD_HALF).scale(size);
     }
+
+    /** Desnivel entre las patas de delante y las de atras, comparado con lo que las separa, que una cria no puede salvar parada. */
+    public static final double STEEP = 0.95;
 
     /** Lo mas que se aparta por tic a un jugador que se ha quedado dentro del cuerpo. */
     private static final double SHOVE = 0.25;
@@ -211,6 +215,11 @@ public final class LongBody {
         return ground;
     }
 
+    /** Lo mas alto que puede tener el suelo de la grupa sobre el de las patas de delante: para una cria, un bloque es una pared. */
+    private double step() {
+        return mob.isBaby() ? Math.min(1.05, length * STEEP) : 1.05;
+    }
+
     private double findGround(double gx, double gz) {
         Level level = mob.level();
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
@@ -220,7 +229,7 @@ public final class LongBody {
             VoxelShape shape = level.getBlockState(pos).getCollisionShape(level, pos);
             if (shape.isEmpty()) continue;
             double h = by + shape.max(Direction.Axis.Y, gz - bz, gx - bx);
-            if (h < by || h > y + 1.05) continue;
+            if (h < by || h > y + step()) continue;
             // Lo que tiene algo encima no es suelo, es una pared
             if (h > y + 0.5 && !level.getBlockState(pos.setY(by + 1)).getCollisionShape(level, pos).isEmpty()) return y;
             return Math.max(h, y - 1.3);

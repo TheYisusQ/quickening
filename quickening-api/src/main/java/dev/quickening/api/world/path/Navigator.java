@@ -31,6 +31,7 @@ import net.minecraft.world.entity.animal.fish.AbstractFish;
 import net.minecraft.world.entity.animal.squid.Squid;
 import dev.quickening.api.path.ThetaStar3D;
 import dev.quickening.api.world.behavior.Movement;
+import dev.quickening.api.world.behavior.Posture;
 import net.minecraft.world.entity.animal.camel.Camel;
 import net.minecraft.world.entity.animal.fox.Fox;
 import net.minecraft.world.entity.animal.panda.Panda;
@@ -62,6 +63,8 @@ public final class Navigator {
 
     /** Ticks que dura una orden de mirar (el comportamiento la renueva cada vez que piensa). */
     private static final int FACE_TICKS = 40;
+    /** Lo que insiste una cria en acabar de pasar un bloque. */
+    private static final int FINISH_TICKS = 30;
     /** Distancia a la que, si hay linea libre, persigue directo sin ruta. */
     private static final double DIRECT_RANGE = 10.0;
 
@@ -87,6 +90,8 @@ public final class Navigator {
         long separationTick = -1000;
         long lastJump = -1000, lastDrop = -1000;
         boolean shortJump, leap;
+        /** Tics que lleva acabando de pasar un bloque sin tener ya a donde ir. */
+        int finishing;
         final ClimbEffort climb = new ClimbEffort();
         Locomotion loco;
         PathAgent agent;
@@ -415,6 +420,15 @@ public final class Navigator {
 
         if (target == null) {
             // Sin destino: frena poco a poco y despues lo deja.
+            // Una cria no se queda a medias de un bloque: acaba de pasarlo
+            if (st.loco.youngClimb() > 0f && mob.isBaby() && !st.active() && st.finishing < FINISH_TICKS && !mob.horizontalCollision
+                    && Posture.halfway(mob)) {
+                st.finishing++;
+                st.speed = 1.0;
+                st.throttle = Math.min(1f, st.throttle + accel * 2f);
+                applyInput(mob, st, Vec3.directionFromRotation(0, mob.getYRot()), false, 1f);
+                return true;
+            }
             st.throttle = Math.max(0f, st.throttle - accel * 2f);
             if (st.throttle <= 0.05f) {
                 if (!st.active() && now - st.faceTick > FACE_TICKS) STATES.remove(mob);
@@ -426,6 +440,7 @@ public final class Navigator {
             return true;
         }
 
+        st.finishing = 0;
         double dist = horizontal(pos, target);
         if (last && dist < arrive && Math.abs(target.y - mob.getY()) < 1.5) {
             if (!st.direct) {

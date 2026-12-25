@@ -36,6 +36,11 @@ public final class Posture {
         /** Altura del suelo en ese punto, cerca de {@code y}, o NaN si no hay. */
         double floor(Mob mob, double x, double y, double z);
 
+        /** Si tiene las patas de delante y las de atras a alturas tan distintas que ahi no puede quedarse, y sitio delante. */
+        default boolean halfway(Mob mob) {
+            return false;
+        }
+
         /** De las patas de delante a las de atras (bloques), si lo que se mueve son las de delante y el resto las sigue. */
         default double length(Mob mob) {
             return 0.5;
@@ -45,6 +50,12 @@ public final class Posture {
         default boolean turns(Mob mob, float yaw) {
             return true;
         }
+    }
+
+    /** Si va por la mitad de un escalon que no puede quedarse pisando y puede acabar de pasarlo andando recto. */
+    public static boolean halfway(Mob mob) {
+        Body body = BODIES.get(mob.getType());
+        return body != null && body.halfway(mob);
     }
 
     /** Como se queda un animal con un comportamiento. */
@@ -58,6 +69,8 @@ public final class Posture {
     }
 
     public static final double UNCOMFORTABLE = 0.35;
+    /** Desde aqui no se espera ni un momento. */
+    private static final double UNBEARABLE = 0.8;
     /** Para echarse es mas exigente: en una cuesta que de pie no molesta, tumbado queda torcido. */
     private static final double UNCOMFORTABLE_LYING = 0.18;
     /** Los sitios que prueba antes de echarse donde este. */
@@ -162,11 +175,10 @@ public final class Posture {
             st.since = -1;
             return false;
         }
-        st.nextCheck = now + CHECK;
+        st.nextCheck = now + (now0 >= UNBEARABLE ? 1 : CHECK);
         if (st.since < 0) {
-            // Tarda un momento en darse cuenta, mas cuanto menos le molesta
-            st.since = now + 10 + mob.getRandom().nextInt(20) + (now0 < 0.6 ? 20 : 0);
-            return false;
+            // Tarda un momento en darse cuenta, mas cuanto menos le molesta; de lo que no se aguanta, se quita ya
+            st.since = now0 >= UNBEARABLE ? now : now + 10 + mob.getRandom().nextInt(20) + (now0 < 0.6 ? 20 : 0);
         }
         return now >= st.since && search(mob, body, st, 0.15, now);
     }
