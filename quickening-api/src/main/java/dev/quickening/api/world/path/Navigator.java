@@ -701,6 +701,9 @@ public final class Navigator {
         while (drop < 3 && mob.level().noBlockCollision(mob, mob.getBoundingBox().move(dir.x * 0.8, -drop - 0.5, dir.z * 0.8))) drop += 0.5;
         var landing = mob.getBoundingBox().move(dir.x * 1.35, -drop, dir.z * 1.35);
         boolean room = mob.level().noBlockCollision(mob, landing.deflate(0.05)) && !mob.level().noBlockCollision(mob, landing.move(0, -0.6, 0));
+        // En un escalon de un bloque caeria con el centro fuera, y de ahi se escurriria al siguiente sin saltar
+        double x = mob.getX() + dir.x * 1.5, z = mob.getZ() + dir.z * 1.5, y = mob.getY() - drop;
+        room &= !mob.level().noBlockCollision(mob, new net.minecraft.world.phys.AABB(x - 0.02, y - 0.6, z - 0.02, x + 0.02, y - 0.01, z + 0.02));
         st.hop = dir;
         st.hopSpeed = Math.max(room ? HOP : HOP_SHORT, Math.min(0.25, horizontalSpeed(mob)));
         st.lastJump = st.lastDrop = mob.level().getGameTime();

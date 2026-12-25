@@ -425,7 +425,9 @@ public abstract class CreatureGeoRenderer<E extends Mob, S extends LivingEntityR
         float upright = Mth.cos(st.modelPitch * Mth.DEG_TO_RAD) * Mth.cos(st.modelRoll * Mth.DEG_TO_RAD);
         float goal = st.hoofGround[i] + lift;
         // A remolque, lo primero lo pone la cadera y la rodilla solo lo que pase de ahi
-        float hip = st.shift == 0f ? 0f : HIP_PLAY, down = st.shift == 0f ? p.legDown : 2f * p.legDown;
+        // Una cria con el torso inclinado casi no puede: el muslo asomaria por encima del lomo
+        float play = st.clumsy > 0f ? HIP_PLAY * (1f - Mth.clamp((Math.abs(st.modelPitch) - 8f) / 14f, 0f, 0.8f)) : HIP_PLAY;
+        float hip = st.shift == 0f ? 0f : play, down = st.shift == 0f ? p.legDown : 2f * p.legDown;
         float now = hoofHeight(leg, low, m, st, p, i), need = (goal - now) / upright;
         need = need > 0f ? Math.min(need, max) : Math.max(need * st.standOn, -down);
         float base = leg.getTranslateY();
@@ -438,7 +440,7 @@ public abstract class CreatureGeoRenderer<E extends Mob, S extends LivingEntityR
         if (need != 0f || raise > 0.001f) {
             float rest = ((need > 0f ? goal : now + need * upright) - hoofHeight(leg, low, m, st, p, i)) / upright;
             // A una cria, lo que no alcance la rodilla no se lo da la cadera: la pata saldria por encima del lomo
-            leg.setTranslateY(base + Mth.clamp(rest, -down, st.clumsy > 0f && st.shift != 0f ? HIP_PLAY + 1f : max));
+            leg.setTranslateY(base + Mth.clamp(rest, -down, st.clumsy > 0f && st.shift != 0f ? play + 0.5f : max));
         }
         if (kick) leg.setRotX(leg.getRotX() + st.legSwing[i]);
     }

@@ -1060,6 +1060,12 @@ public final class CreatureAnimState {
                     under = Math.max(under, groundHeight(entity.level(), entity.getX() + hx * at, entity.getY(), entity.getZ() + hz * at, 1.05, 2.4, under));
                 }
                 rumpY = entity.getY() + under;
+                // Al subir un bloque, la grupa se levanta antes de que lleguen las patas de atras: si no, los
+                // muslos asomarian por encima del lomo inclinado
+                if (walk > 0.1f && entity.onGround() && front - hind > 0.6f) {
+                    float soon = groundHeight(entity.level(), entity.getX() + hx * (back - 0.3), entity.getY(), entity.getZ() + hz * (back - 0.3), 1.05, 2.4, hind);
+                    if (soon > hind) hind = Math.max(hind, soon - 0.1f);
+                }
             }
             frontY = entity.getY() + front;
             hindY = entity.getY() + hind;
