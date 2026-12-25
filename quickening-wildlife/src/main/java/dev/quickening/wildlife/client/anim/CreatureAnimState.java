@@ -925,6 +925,14 @@ public final class CreatureAnimState {
         return groundHeight(entity.level(), entity.getX() + fx, entity.getY(), entity.getZ() + fz, 0.6, 1.0, -1f) < -0.6f;
     }
 
+    /**
+     * Un bloque al que las manos de una cria no llegan desde donde pisa: suben cuando la lleva el salto. Si
+     * no, para alcanzarlo se le saldrian por encima del lomo.
+     */
+    private boolean beyond(LivingEntity entity, float h) {
+        return clumsy > 0f && h > 0.35f && !Double.isNaN(perch) && entity.getY() + h - perch > 0.6;
+    }
+
     private boolean dropping(LivingEntity entity, float bodyRot) {
         if (entity.onGround() || entity.isInWater() || entity.isPassenger() || !entity.isBaby() || Double.isNaN(perch)) {
             perch = entity.getY();
@@ -1020,7 +1028,7 @@ public final class CreatureAnimState {
                 // Parada, una cria no puede tener la grupa en lo alto de un bloque: apoya las cuatro patas abajo
                 if (i >= 2 && clumsy > 0f && walk < 0.3f && h - none > tooHigh(entity, feet)) h = none;
                 if (fore) h = Math.max(h, groundHeight(entity.level(), wx - fx, entity.getY(), wz - fz, 1.05, 1.3, h));
-                groundTarget[i] = h;
+                groundTarget[i] = i < 2 && beyond(entity, h) ? 0f : h;
             }
             float front = (groundTarget[0] + groundTarget[1]) / 2f, hind = (groundTarget[2] + groundTarget[3]) / 2f;
             // Una cria cabe en un solo escalon: tambien parada sigue la rampa
@@ -1142,6 +1150,7 @@ public final class CreatureAnimState {
                 // Con la cadera ya fuera del bloque, el casco que se queda atras no sigue apuntando arriba
                 if (i >= 2 && clumsy > 0f && entity.getY() + h - hipY > 0.6) h = (float) (hipY - entity.getY());
                 if (i >= 2 && clumsy > 0f && speed < 0.24f && entity.getY() + h - frontY > hindMost) h = (float) (frontY - entity.getY());
+                if (i < 2 && beyond(entity, h)) h = 0f;
                 hoofGoal[i] = entity.getY() + h;
                 // Con la grupa ya encima del bloque, la pata que colgaba sube al borde en vez de quedarse dentro
                 if (i >= 2 && clumsy > 0f && frontY - hoofGoal[i] > 0.6 && hipY - hoofGoal[i] > 0.6 && hipY - entity.getY() < 0.1) hoofGoal[i] = hipY;
