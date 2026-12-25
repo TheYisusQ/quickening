@@ -1014,6 +1014,8 @@ public final class CreatureAnimState {
                 // hay por delante solo cuenta si sube: al bajar, primero llegan las patas
                 float none = i < 2 ? 0f : (groundTarget[0] + groundTarget[1]) / 2f;
                 float h = entity.isInWater() ? 0f : groundHeight(entity.level(), wx, entity.getY(), wz, 1.05, i < 2 ? 1.3 : 2.4, none);
+                // Asomada a un borde, una cria no baja el pecho al vacio
+                if (i < 2 && entity.isBaby() && entity.onGround() && h < -0.6f) h = 0f;
                 if (i >= 2 && none - h > TRAIL_DROP) h = none;
                 // Parada, una cria no puede tener la grupa en lo alto de un bloque: apoya las cuatro patas abajo
                 if (i >= 2 && clumsy > 0f && walk < 0.3f && h - none > tooHigh(entity, feet)) h = none;

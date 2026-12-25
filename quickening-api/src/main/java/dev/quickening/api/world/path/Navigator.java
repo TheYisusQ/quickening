@@ -355,8 +355,10 @@ public final class Navigator {
         if (st.mode.is3D()) return tick3D(mob, st, now);
         if (st.hop != null) {
             // En el aire de un saltito para bajar: sigue adelante hasta tocar el suelo
-            if (now > st.lastJump + 1 && mob.onGround() || now - st.lastJump > 30 || mob.isInWater()) st.hop = null;
-            else {
+            if (now > st.lastJump + 1 && mob.onGround() || now - st.lastJump > 30 || mob.isInWater()) {
+                passed(mob, st);
+                st.hop = null;
+            } else {
                 push(mob, st.hop, st.hopSpeed);
                 mob.setZza(0f);
                 mob.setXxa(0f);
@@ -534,8 +536,16 @@ public final class Navigator {
             if (climb > mob.maxUpStep() + 0.05 && dist < mob.getBbWidth() * 0.5 + 1.1) mob.getJumpControl().jump();
         } else if (climb < -0.7 && dist < 2.2 && mob.isBaby() && st.loco.youngClimb() > 0f) {
             // Una cria mira abajo desde el borde y baja de un saltito
-            if (mob.onGround() && now - st.lastJump >= 8 && angle < Math.toRadians(40) && !floorNear(mob, move, EDGE)
-                    && st.climb.jump(now, true, mob.getRandom()::nextDouble) == ClimbEffort.Jump.FULL) hopDown(mob, move);
+            if (mob.onGround() && !floorNear(mob, move, EDGE)) {
+                if (now - st.lastJump >= 8 && angle < Math.toRadians(40)
+                        && st.climb.jump(now, true, mob.getRandom()::nextDouble) == ClimbEffort.Jump.FULL) hopDown(mob, move);
+                else {
+                    // Mientras se lo piensa no sigue andando, o caeria sin saltar
+                    st.throttle = 0f;
+                    mob.setZza(0f);
+                    mob.setXxa(0f);
+                }
+            }
         } else if (mob.onGround() && st.throttle > 0.2f && now - st.lastJump >= 8) {
             boolean routeGoesUp = climb > mob.maxUpStep() + 0.05 && dist < mob.getBbWidth() * 0.5 + 1.1;
             boolean blocked = mob.horizontalCollision && !last && climb > -0.5;
@@ -693,6 +703,17 @@ public final class Navigator {
         st.lastJump = st.lastDrop = mob.level().getGameTime();
         mob.setDeltaMovement(dir.x * st.hopSpeed, HOP_UP, dir.z * st.hopSpeed);
         mob.needsSync = true;
+    }
+
+    /** Al caer de un saltito, los puntos de la ruta que ha pasado por el aire ya no cuentan. */
+    private static void passed(Mob mob, State st) {
+        if (st.route == null || st.hop == null) return;
+        while (st.index < st.route.size() - 1) {
+            PathPoint p = st.route.get(st.index);
+            boolean behind = (p.x() - mob.getX()) * st.hop.x + (p.z() - mob.getZ()) * st.hop.z < 0.2;
+            if (!behind || p.horizontalDistance(mob.getX(), mob.getZ()) > 2.5 || p.y() < mob.getY() - 0.5) return;
+            st.index++;
+        }
     }
 
     private static void push(Mob mob, Vec3 dir, double speed) {
