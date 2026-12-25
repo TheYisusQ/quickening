@@ -455,7 +455,9 @@ public final class Navigator {
 
         st.finishing = 0;
         double dist = horizontal(pos, target);
-        if (last && dist < arrive && Math.abs(target.y - mob.getY()) < 1.5) {
+        // Si el saltito la ha dejado un poco mas alla de a donde iba, ya vale: no se da la vuelta
+        boolean hopped = last && !st.direct && st.chase == null && now - st.lastDrop < 25 && dist < HOP_PAST && mob.onGround();
+        if ((last && dist < arrive || hopped) && Math.abs(target.y - mob.getY()) < 0.7 + (hopped ? 0 : 0.8)) {
             if (!st.direct) {
                 st.route = null;
                 st.goal = st.chase == null ? null : st.goal;
@@ -664,7 +666,9 @@ public final class Navigator {
     }
 
     /** A que distancia del borde se para una cria a mirar antes de bajar. */
-    private static final double EDGE = 0.25;
+    private static final double EDGE = 0.4;
+    /** Lo que puede pasarse de su destino al caer sin que tenga que volver. */
+    private static final double HOP_PAST = 1.8;
     /** Impulso de su saltito (bloques por tic): hacia arriba, hacia delante y hacia delante con poco sitio. */
     private static final double HOP_UP = 0.22, HOP = 0.14, HOP_SHORT = 0.1;
 
