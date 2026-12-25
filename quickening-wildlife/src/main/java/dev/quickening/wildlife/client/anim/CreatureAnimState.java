@@ -1462,6 +1462,8 @@ public final class CreatureAnimState {
     private double takeOff = Double.NaN, highest;
     /** Cuanto le cuelgan las patas de atras ante la cara del bloque al que sube (0 a 1). */
     float hang;
+    /** Cuanto cuenta para una cria que lo que pisa sea un bloque entero, y no una losa o una escalera (0 a 1). */
+    float steep;
 
     /**
      * La cria ante un escalon: se agacha y lo mira antes de saltar, encoge las patas de delante en el aire,
@@ -1497,6 +1499,7 @@ public final class CreatureAnimState {
 
         boolean hanging = c > 0f && standing && !dropping && speed > 0.08f && sheer > 0.6f && frontY - hipY > 0.55;
         hang = approach(hang, hanging ? 1f : 0f, dt * 12f);
+        steep = approach(steep, sheer > 0.6f ? 1f : 0f, dt * 8f);
 
         float tuck = c * airborne;
         legSwing[0] += tuck * 0.5f;
